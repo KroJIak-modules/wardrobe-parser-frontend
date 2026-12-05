@@ -62,7 +62,14 @@ export function useSiteProductHeroState(product: SiteProductDetailItem) {
   );
   const selectedGalleryItem =
     gallery.find((item) => item.id === selectedGalleryItemId) ?? gallery[0] ?? null;
+  // Кнопка выбора источника нужна товару-дубликату: у объединённых товаров
+  // размеры приходят от разных источников, поэтому одного размера с
+  // несколькими источниками может не быть вовсе.
   const hasMultipleSourceVariants = Boolean(product.sourceVariants?.some((variant) => variant.sources.length > 1));
+  const hasMultipleSources = Boolean(product.sourceVariants?.some((variant) => variant.sources.length > 0))
+    && new Set(
+      (product.sourceVariants ?? []).flatMap((variant) => variant.sources.map((source) => source.id.split("-")[0] ?? source.id)),
+    ).size > 1;
 
   useEffect(() => {
     if (product.sizes.length === 1) {
@@ -259,6 +266,7 @@ export function useSiteProductHeroState(product: SiteProductDetailItem) {
 
   return {
     hasMultipleSourceVariants,
+    hasMultipleSources,
     isSourcesDialogOpen,
     mainImageViewportRef: setMainImageViewportRef,
     selectedGalleryIndex,

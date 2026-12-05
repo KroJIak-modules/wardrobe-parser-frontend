@@ -11,8 +11,8 @@ const bundle = await build({
 });
 const format = await import(`data:text/javascript;base64,${Buffer.from(bundle.outputFiles[0].text).toString("base64")}`);
 
-test("price gets the 'От' prefix only when variant prices differ", () => {
-  assert.equal(format.formatSitePriceFrom(25800, true), "От 25\u00a0800 ₽");
+test("price gets the 'от' prefix only when variant prices differ", () => {
+  assert.equal(format.formatSitePriceFrom(25800, true), "от 25\u00a0800 ₽");
   assert.equal(format.formatSitePriceFrom(25800, false), "25\u00a0800 ₽");
 });
 

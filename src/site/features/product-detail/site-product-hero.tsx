@@ -29,6 +29,7 @@ export function SiteProductHero({
   const [summaryExpansionHeightPx, setSummaryExpansionHeightPx] = useState(0);
   const {
     hasMultipleSourceVariants,
+    hasMultipleSources,
     isSourcesDialogOpen,
     mainImageViewportRef,
     selectedGalleryIndex,
@@ -228,10 +229,10 @@ export function SiteProductHero({
 
         <SiteProductDescription description={product.description} onExpand={() => setIsDescriptionExpanded(true)} />
 
-        {product.sourceUrl || hasMultipleSourceVariants ? (
-          hasMultipleSourceVariants ? (
+        {product.sourceUrl || hasMultipleSourceVariants || hasMultipleSources ? (
+          hasMultipleSourceVariants || hasMultipleSources ? (
             <button type="button" className="site-product-detail__source-button" onClick={openSourcesDialog}>
-              Открыть источник товара
+              Выбрать источник товара
             </button>
           ) : (
             <a

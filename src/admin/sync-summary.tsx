@@ -45,6 +45,7 @@ function issueKindLabel(kind: string): string {
     browser_runtime_failed: "Проверка в браузере",
     source_registry_unavailable: "Настройки источников",
     source_failed: "Ошибка источника",
+    source_password_required: "Сайт запаролен",
     backend_restarted: "Перезапуск сервера",
     canceled: "Запуск отменён",
   };
