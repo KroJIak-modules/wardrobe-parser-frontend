@@ -84,6 +84,31 @@ export function resolveSiteProductDetailInitialSourceVariant(product: SiteProduc
   return product.sourceVariants.find((variant) => variant.sources.length > 1) ?? product.sourceVariants[0] ?? null;
 }
 
+// Идентификатор источника в карточке: составной id варианта, из которого
+// берётся только id источника (`<source id>-<variant id>`).
+function siteProductDetailSourceKey(source: SiteProductDetailSourceItem): string {
+  const [sourceId] = source.id.split("-");
+  return sourceId || source.id;
+}
+
+// Сколько разных источников у товара. У объединённого товара размеры
+// приходят от разных магазинов, поэтому одного размера с несколькими
+// источниками может не быть вовсе.
+export function countSiteProductDetailSources(product: SiteProductDetailItem): number {
+  const sourceIds = new Set<string>();
+  for (const variant of product.sourceVariants ?? []) {
+    for (const source of variant.sources) {
+      sourceIds.add(siteProductDetailSourceKey(source));
+    }
+  }
+  return sourceIds.size;
+}
+
+// Товар с несколькими источниками: клиенту нужно показать окно выбора.
+export function hasSiteProductDetailMultipleSources(product: SiteProductDetailItem): boolean {
+  return countSiteProductDetailSources(product) > 1;
+}
+
 export function resolveSiteProductDetailSourceUrl(
   product: SiteProductDetailItem,
   size: string | null,

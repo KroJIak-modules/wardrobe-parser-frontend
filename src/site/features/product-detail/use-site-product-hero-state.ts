@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { buildSiteImageSource } from "../image/site-image-source";
 import type { SiteProductDetailGalleryItem, SiteProductDetailItem } from "../../runtime/site-product-detail";
-import { resolveSiteProductDetailSource, resolveSiteProductDetailSourceVariant } from "../../runtime/site-product-detail";
+import { resolveSiteProductDetailSource, resolveSiteProductDetailSourceVariant, hasSiteProductDetailMultipleSources } from "../../runtime/site-product-detail";
 
 const GALLERY_WHEEL_THROTTLE_MS = 240;
 const GALLERY_SCROLL_GUARD_MS = 450;
@@ -65,11 +65,7 @@ export function useSiteProductHeroState(product: SiteProductDetailItem) {
   // Кнопка выбора источника нужна товару-дубликату: у объединённых товаров
   // размеры приходят от разных источников, поэтому одного размера с
   // несколькими источниками может не быть вовсе.
-  const hasMultipleSourceVariants = Boolean(product.sourceVariants?.some((variant) => variant.sources.length > 1));
-  const hasMultipleSources = Boolean(product.sourceVariants?.some((variant) => variant.sources.length > 0))
-    && new Set(
-      (product.sourceVariants ?? []).flatMap((variant) => variant.sources.map((source) => source.id.split("-")[0] ?? source.id)),
-    ).size > 1;
+  const hasMultipleSources = hasSiteProductDetailMultipleSources(product);
 
   useEffect(() => {
     if (product.sizes.length === 1) {
@@ -265,7 +261,6 @@ export function useSiteProductHeroState(product: SiteProductDetailItem) {
   }, [handleGalleryWheel, isMobileGallery]);
 
   return {
-    hasMultipleSourceVariants,
     hasMultipleSources,
     isSourcesDialogOpen,
     mainImageViewportRef: setMainImageViewportRef,

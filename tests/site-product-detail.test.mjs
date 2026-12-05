@@ -50,3 +50,29 @@ test("missing price cannot become a zero-priced cart item", () => {
   };
   assert.throws(() => detail.buildSiteCartItemFromProduct(missingPrice, "M"), /без цены/);
 });
+
+test("merged product with sizes from different stores has several sources", () => {
+  // У объединённого товара размеры приходят от разных магазинов, поэтому
+  // одного размера с несколькими источниками нет — источник выбрать надо.
+  const merged = {
+    ...product,
+    sourceVariants: [
+      { size: "M", sources: [{ id: "11-201", variantId: 201, priceRub: 100, imageUrls: ["a.jpg"], url: "https://a.example/1" }] },
+      { size: "L", sources: [{ id: "22-202", variantId: 202, priceRub: 200, imageUrls: ["b.jpg"], url: "https://b.example/2" }] },
+    ],
+  };
+  assert.equal(detail.countSiteProductDetailSources(merged), 2);
+  assert.equal(detail.hasSiteProductDetailMultipleSources(merged), true);
+});
+
+test("product of a single store is not treated as a multi-source product", () => {
+  const single = {
+    ...product,
+    sourceVariants: [
+      { size: "M", sources: [{ id: "11-201", variantId: 201, priceRub: 100, imageUrls: ["a.jpg"], url: "https://a.example/1" }] },
+      { size: "L", sources: [{ id: "11-202", variantId: 202, priceRub: 200, imageUrls: ["b.jpg"], url: "https://a.example/2" }] },
+    ],
+  };
+  assert.equal(detail.countSiteProductDetailSources(single), 1);
+  assert.equal(detail.hasSiteProductDetailMultipleSources(single), false);
+});

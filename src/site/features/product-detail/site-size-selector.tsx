@@ -5,9 +5,13 @@ import { useSitePageScrollLock } from "../shared/use-site-page-scroll-lock";
 
 const SITE_SIZE_SELECTOR_MOBILE_QUERY = "(max-width: 640px)";
 const SITE_SIZE_SELECTOR_SHEET_EXIT_MS = 220;
+// Геометрия списка должна совпадать с CSS:
+// .site-product-detail__size-option — высота 21px,
+// .site-product-detail__size-menu-list — зазор 10px,
+// .site-product-detail__size-menu-surface — отступы 20px сверху и 7px снизу.
 const SITE_SIZE_OPTION_HEIGHT = 21;
 const SITE_SIZE_OPTION_GAP = 10;
-const SITE_SIZE_LIST_TOP_INSET = 22;
+const SITE_SIZE_LIST_TOP_INSET = 20;
 const SITE_SIZE_LIST_BOTTOM_INSET = 7;
 // Минимальная высота выпадающего списка и отступ от края окна.
 const SITE_SIZE_MENU_MIN_HEIGHT = 180;
@@ -69,12 +73,12 @@ export function SiteSizeSelector({
     }
 
     const spaceBelow = viewportHeight - trigger.getBoundingClientRect().bottom - SITE_SIZE_MENU_VIEWPORT_MARGIN;
-    // Минимальная высота нужна только длинному списку. Короткий список
-    // растягивать незачем: пункты тогда разъезжаются по пустому месту.
-    const capped =
-      panelHeight > SITE_SIZE_MENU_MIN_HEIGHT
-        ? Math.max(SITE_SIZE_MENU_MIN_HEIGHT, Math.floor(spaceBelow))
-        : panelHeight;
+    // Высота панели определяется содержимым списка, а не свободным местом под
+    // триггером: иначе панель растягивается на всю высоту окна и под последним
+    // пунктом появляется большой пустой отступ, который ещё и меняется при
+    // прокрутке страницы. Если содержимое не помещается под триггером, высота
+    // ограничивается доступным местом, и список скроллится внутри панели.
+    const capped = Math.min(panelHeight, Math.max(SITE_SIZE_MENU_MIN_HEIGHT, Math.floor(spaceBelow)));
     setMenuHeightPx(capped);
   }, [sizes.length]);
 
@@ -177,6 +181,7 @@ export function SiteSizeSelector({
         type="button"
         role="option"
         aria-selected={selectedSize === size}
+        title={size}
         className={isActive ? "site-product-detail__size-option site-product-detail__size-option--active" : "site-product-detail__size-option"}
         onMouseEnter={() => setActiveSize(size)}
         onFocus={() => setActiveSize(size)}

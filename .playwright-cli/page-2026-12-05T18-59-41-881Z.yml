@@ -1,0 +1,9 @@
+- generic [ref=e4]:
+  - heading "Вход в панель управления" [level=2] [ref=e5]
+  - generic [ref=e6]:
+    - text: Логин
+    - textbox "Логин" [ref=e7]
+  - generic [ref=e8]:
+    - text: Пароль
+    - textbox "Пароль" [ref=e9]
+  - button "Войти" [disabled] [ref=e10]

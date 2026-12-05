@@ -361,6 +361,10 @@
   align-items: center;
   justify-content: center;
   width: 100%;
+  /* Пункт занимает ровно одну строку 21px: длинная подпись не должна
+     растягивать пункт, иначе расстояние между вариантами получается разным,
+     а текст наезжает на соседний пункт. */
+  height: 21px;
   min-height: 21px;
   padding: 0;
   border: 0;
@@ -369,8 +373,11 @@
   font-family: var(--site-font-ui);
   font-size: 18px;
   font-weight: 400;
-  line-height: normal;
+  line-height: 21px;
   text-align: center;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
   cursor: pointer;
 }
 
@@ -1334,6 +1341,7 @@
   }
 
   .site-product-detail__size-option {
+    height: 21px;
     min-height: 21px;
     font-size: 16px;
   }
@@ -1343,6 +1351,7 @@
   }
 
   .site-product-detail__size-select--mobile-sheet .site-product-detail__size-option {
+    height: 21px;
     min-height: 21px;
     font-size: 18px;
   }
