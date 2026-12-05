@@ -10,24 +10,47 @@ type Props = {
   payment: Payment | null;
   userId: number | null;
   busy: boolean;
+  // Черновик незакрытой формы: описание и реквизиты не должны молча
+  // подменяться шаблоном при повторном открытии окна.
+  draft?: PaymentDraft | null;
   onClose: () => void;
   onCreate: (draft: PaymentDraft, key: string) => Promise<void>;
+  // Сообщаем содержимое формы наружу, чтобы черновик пережил закрытие окна.
+  onDraftChange?: (draft: PaymentDraft) => void;
 };
 
-export function PaymentModal({ payment, userId, busy, onClose, onCreate }: Props) {
+export function PaymentModal({ payment, userId, busy, draft, onClose, onCreate, onDraftChange }: Props) {
   useAdminBodyScrollLock(true);
   const initial = payment;
-  const [title, setTitle] = useState(initial?.title ?? "");
-  const [amount, setAmount] = useState(initial ? String(initial.amount) : "");
-  const [description, setDescription] = useState(initial?.description ?? DESCRIPTION_TEMPLATE);
-  const [email, setEmail] = useState(initial?.email ?? "");
-  const [phone, setPhone] = useState(initial?.phone ?? "");
-  const [customerName, setCustomerName] = useState(initial?.customer_name ?? "");
+  const [title, setTitle] = useState(initial?.title ?? draft?.title ?? "");
+  const [amount, setAmount] = useState(initial ? String(initial.amount) : (draft?.amount !== undefined ? String(draft.amount) : ""));
+  const [description, setDescription] = useState(initial?.description ?? draft?.description ?? DESCRIPTION_TEMPLATE);
+  const [email, setEmail] = useState(initial?.email ?? draft?.email ?? "");
+  const [phone, setPhone] = useState(initial?.phone ?? draft?.phone ?? "");
+  const [customerName, setCustomerName] = useState(initial?.customer_name ?? draft?.customer_name ?? "");
   const [error, setError] = useState("");
   const [now, setNow] = useState(() => Date.now());
   const dialogRef = useRef<HTMLDivElement>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
   const readOnly = Boolean(payment);
+
+  // Черновик уходит наружу на лету: закрытие окна не должно стирать
+  // введённое описание и реквизиты.
+  useEffect(() => {
+    if (!onDraftChange || payment) {
+      return;
+    }
+    const numericAmount = Number(amount.replace(",", "."));
+    onDraftChange({
+      title: title.trim(),
+      amount: Number.isFinite(numericAmount) ? numericAmount : 0,
+      description,
+      email: email.trim(),
+      phone: phone.trim(),
+      customer_name: customerName.trim(),
+      address: "",
+    });
+  }, [onDraftChange, payment, title, amount, description, email, phone, customerName]);
 
   useEffect(() => {
     if (!payment) return;
@@ -64,8 +87,17 @@ export function PaymentModal({ payment, userId, busy, onClose, onCreate }: Props
     const bytes = crypto.getRandomValues(new Uint8Array(16));
     const key = Array.from(bytes, (byte) => byte.toString(16).padStart(2, "0")).join("");
     setError("");
+    const paymentDraft: PaymentDraft = {
+      title: title.trim(),
+      amount: numericAmount,
+      description,
+      email: email.trim(),
+      phone: phone.trim(),
+      customer_name: customerName.trim(),
+      address: "",
+    };
     try {
-      await onCreate({ title: title.trim(), amount: numericAmount, description, email: email.trim(), phone: phone.trim(), customer_name: customerName.trim(), address: "" }, key);
+      await onCreate(paymentDraft, key);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Не удалось создать платёж");
     }

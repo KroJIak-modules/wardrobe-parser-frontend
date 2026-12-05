@@ -21,6 +21,9 @@ export function AdminPaymentsTab({ pushToast }: { pushToast: (message: string) =
   const [paymentReadiness, setPaymentReadiness] = useState<boolean | null>(null);
   const [userId, setUserId] = useState<number | null>(null);
   const [modal, setModal] = useState<Payment | "create" | null>(null);
+  // Черновик формы: после неудачного создания описание и реквизиты не
+  // должны молча подменяться шаблоном при повторном открытии окна.
+  const [draft, setDraft] = useState<PaymentDraft | null>(null);
   const [version, setVersion] = useState(0);
   const [now, setNow] = useState(() => Date.now());
   const itemsRef = useRef<Payment[]>([]);
@@ -86,10 +89,11 @@ export function AdminPaymentsTab({ pushToast }: { pushToast: (message: string) =
     setVersion((value) => value + 1);
   }, []);
 
-  async function handleCreate(draft: PaymentDraft, idempotencyKey: string) {
+  async function handleCreate(paymentDraft: PaymentDraft, idempotencyKey: string) {
     setBusy(true);
     try {
-      const created = await createPayment(draft, idempotencyKey);
+      const created = await createPayment(paymentDraft, idempotencyKey);
+      setDraft(null);
       if (created.payment_url) {
         try {
           await navigator.clipboard.writeText(created.payment_url);
@@ -209,7 +213,18 @@ export function AdminPaymentsTab({ pushToast }: { pushToast: (message: string) =
         </table>
       </div>
       {listError ? <button type="button" className="payments-retry ghost" onClick={reload}>Повторить загрузку</button> : null}
-      {modal ? <PaymentModal key={modal === "create" ? "create" : String(modal.id)} payment={modal === "create" ? null : modal} userId={userId} busy={busy} onClose={() => setModal(null)} onCreate={handleCreate} /> : null}
+      {modal ? (
+        <PaymentModal
+          key={modal === "create" ? "create" : String(modal.id)}
+          payment={modal === "create" ? null : modal}
+          userId={userId}
+          busy={busy}
+          draft={modal === "create" ? draft : null}
+          onClose={() => setModal(null)}
+          onCreate={handleCreate}
+          onDraftChange={setDraft}
+        />
+      ) : null}
     </section>
   );
 }
