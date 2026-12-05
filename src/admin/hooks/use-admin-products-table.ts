@@ -622,8 +622,10 @@ export function useAdminProductsTable(params: UseAdminProductsTableParams) {
           tableOffsetRef.current = 0;
           setTableOffset(0);
         } else {
+          // Подтверждение просмотра снимает и бейдж AGAIN: появление товара
+          // тоже считается просмотренным.
           setTableProducts((previous) => previous.map((item) => (
-            item.is_new ? { ...item, is_new: false } : item
+            item.is_new || item.is_again ? { ...item, is_new: false, is_again: false } : item
           )));
         }
       });

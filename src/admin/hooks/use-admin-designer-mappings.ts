@@ -206,11 +206,15 @@ export function useAdminDesignerMappings(tab: string, pushToast: (message: strin
     setMarkAllViewedPending(kind);
     try {
       const marked = await markAllAdminDesignerViewsViewed(kind);
+      // Подтверждение просмотра снимает и бейдж AGAIN: появление бренда
+      // или дизайнера тоже считается просмотренным.
       if (kind === "brands") {
-        setRows((prev) => prev.map((row) => (row.is_new ? { ...row, is_new: false } : row)));
+        setRows((prev) => prev.map((row) => (
+          row.is_new || row.is_again ? { ...row, is_new: false, is_again: false } : row
+        )));
       } else {
         setDesigners((prev) => prev.map((designer) => (
-          designer.is_new ? { ...designer, is_new: false } : designer
+          designer.is_new || designer.is_again ? { ...designer, is_new: false, is_again: false } : designer
         )));
       }
       pushToast(marked > 0 ? `Отмечено просмотренным: ${marked}` : "Всё уже просмотрено");

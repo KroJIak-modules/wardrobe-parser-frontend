@@ -31,6 +31,8 @@ export async function markAllAdminProductsViewed(query: ProductsQueryState): Pro
   if (!response.ok) {
     throw new Error(`Mark all viewed API error: ${response.status}`);
   }
-  const payload = (await response.json()) as { marked?: number };
-  return typeof payload.marked === "number" ? payload.marked : 0;
+  const payload = (await response.json()) as { marked?: number; marked_again?: number };
+  const marked = typeof payload.marked === "number" ? payload.marked : 0;
+  const markedAgain = typeof payload.marked_again === "number" ? payload.marked_again : 0;
+  return marked + markedAgain;
 }

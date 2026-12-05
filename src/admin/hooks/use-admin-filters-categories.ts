@@ -404,10 +404,17 @@ function mergeProductLookup(previous: Record<number, AdminRuleManualProduct>, it
 }
 
 function applyVisibility(items: AdminRuleManualProduct[], hiddenProductIds: Set<number>): AdminRuleManualProduct[] {
-  return items.map((item) => ({
-    ...item,
-    visibility_status: hiddenProductIds.has(item.product_id) ? "hidden" : item.visibility_status,
-  }));
+  return items.map((item) => {
+    // Ручное скрытие живёт отдельным флагом, а скрытие брендом или
+    // источником — другое дело: такой товар из этого списка показать нельзя.
+    const isManuallyHidden = hiddenProductIds.has(item.product_id);
+    const hiddenByBrandOrSource = item.visibility_status === "hidden" && item.is_manually_hidden !== true;
+    return {
+      ...item,
+      is_manually_hidden: isManuallyHidden,
+      visibility_status: isManuallyHidden || hiddenByBrandOrSource ? "hidden" : "visible",
+    };
+  });
 }
 
 function buildCategoryAttachment(kind: AdminCategoryAttachment["kind"], refId: number, categoryId: number): AdminCategoryAttachment {
@@ -831,8 +838,12 @@ export function useAdminFiltersCategories(onToast?: (message: string) => void) {
     );
   };
 
-  const toggleManualProductHidden = (productId: number) => {
-    const nextVisibility = hiddenProductIdSet.has(productId) ? "visible" : "hidden";
+  const toggleManualProductHidden = (productId: number, isManuallyHidden?: boolean | null) => {
+    // Переключаем ручное скрытие: товар, скрытый брендом или источником,
+    // показывается только после включения бренда, поэтому его кнопка
+    // заблокирована.
+    const currentlyHidden = Boolean(isManuallyHidden);
+    const nextVisibility = currentlyHidden ? "visible" : "hidden";
     setHiddenProductIds((prev) => {
       const next = new Set(prev);
       if (nextVisibility === "hidden") {
@@ -849,18 +860,19 @@ export function useAdminFiltersCategories(onToast?: (message: string) => void) {
       }
       return {
         ...prev,
-        [productId]: { ...item, visibility_status: nextVisibility },
+        [productId]: { ...item, is_manually_hidden: !currentlyHidden, visibility_status: nextVisibility },
       };
     });
     setManualSearchResults((prev) => prev.map((item) => (
-      item.product_id === productId ? { ...item, visibility_status: nextVisibility } : item
+      item.product_id === productId ? { ...item, is_manually_hidden: !currentlyHidden, visibility_status: nextVisibility } : item
     )));
     setCatalogSearchResults((prev) => prev.map((item) => (
-      item.product_id === productId ? { ...item, visibility_status: nextVisibility } : item
+      item.product_id === productId ? { ...item, is_manually_hidden: !currentlyHidden, visibility_status: nextVisibility } : item
     )));
     setFilters((prev) =>
       updateManualProductInFilters(prev, productId, (item) => ({
         ...item,
+        is_manually_hidden: !currentlyHidden,
         visibility_status: nextVisibility,
       }))
     );
@@ -868,7 +880,7 @@ export function useAdminFiltersCategories(onToast?: (message: string) => void) {
       ...catalog,
       manual_products: catalog.manual_products.map((item) => (
         item.product_id === productId
-          ? { ...item, visibility_status: nextVisibility }
+          ? { ...item, is_manually_hidden: !currentlyHidden, visibility_status: nextVisibility }
           : item
       )),
     })));

@@ -882,7 +882,7 @@ function ManualProductList({
   items: AdminRuleManualProduct[];
   actionLabel: string;
   onAction: (productId: number) => void;
-  onToggleHidden: (productId: number) => void;
+  onToggleHidden: (productId: number, isManuallyHidden?: boolean | null) => void;
   disabled: boolean;
 }) {
   return (
@@ -890,6 +890,9 @@ function ManualProductList({
       {items.map((item) => {
         const isUnavailable = String(item.orderability_status || "").trim().toLowerCase() === "unavailable";
         const unavailableTitle = isUnavailable ? unavailableReasonRu(item.status_reason) : null;
+        // Товар, скрытый брендом или источником, нельзя показать из этого
+        // списка: его скрытие снимается только там.
+        const hiddenByBrandOrSource = item.visibility_status === "hidden" && item.is_manually_hidden !== true;
 
         return (
           <div
@@ -932,7 +935,13 @@ function ManualProductList({
               >
                 {actionLabel}
               </button>
-              <button type="button" className="manual-product-action-btn manual-product-action-btn--secondary" disabled={disabled} onClick={() => onToggleHidden(item.product_id)}>
+              <button
+                type="button"
+                className="manual-product-action-btn manual-product-action-btn--secondary"
+                disabled={disabled || hiddenByBrandOrSource}
+                title={hiddenByBrandOrSource ? "Товар скрыт брендом или источником — сначала включите их" : undefined}
+                onClick={() => onToggleHidden(item.product_id, item.is_manually_hidden)}
+              >
                 {item.visibility_status === "hidden" ? <IconEye className="icon-svg icon-svg--sm" /> : <IconEyeOff className="icon-svg icon-svg--sm" />}
                 {item.visibility_status === "hidden" ? "Показать" : "Скрыть"}
               </button>

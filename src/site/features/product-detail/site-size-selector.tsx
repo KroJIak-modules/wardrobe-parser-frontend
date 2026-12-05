@@ -7,10 +7,10 @@ const SITE_SIZE_SELECTOR_MOBILE_QUERY = "(max-width: 640px)";
 const SITE_SIZE_SELECTOR_SHEET_EXIT_MS = 220;
 // Геометрия списка должна совпадать с CSS:
 // .site-product-detail__size-option — высота 21px,
-// .site-product-detail__size-menu-list — зазор 10px,
+// .site-product-detail__size-menu-list — зазор 4px,
 // .site-product-detail__size-menu-surface — отступы 20px сверху и 7px снизу.
 const SITE_SIZE_OPTION_HEIGHT = 21;
-const SITE_SIZE_OPTION_GAP = 10;
+const SITE_SIZE_OPTION_GAP = 4;
 const SITE_SIZE_LIST_TOP_INSET = 20;
 const SITE_SIZE_LIST_BOTTOM_INSET = 7;
 // Минимальная высота выпадающего списка и отступ от края окна.

@@ -6,6 +6,8 @@ export type AdminRuleManualProduct = {
   title: string;
   image_url: string | null;
   visibility_status: "visible" | "hidden";
+  // Ручное скрытие отличается от скрытия брендом или источником.
+  is_manually_hidden?: boolean;
   orderability_status: "orderable" | "sold_out" | "unavailable";
   status_reason?: string | null;
   assigned_filter_titles: string[];
