@@ -974,6 +974,23 @@
   width: 325px;
 }
 
+.site-product-detail__source-info {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+/* Размеры источника показываем, пока размер не выбран. */
+.site-product-detail__source-sizes {
+  font-size: 13px;
+  font-weight: 400;
+  color: rgba(0, 0, 0, 0.5);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .site-product-detail__source-logo-frame {
   position: relative;
   overflow: hidden;

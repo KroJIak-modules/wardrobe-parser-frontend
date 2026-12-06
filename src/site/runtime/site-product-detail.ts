@@ -109,6 +109,29 @@ export function hasSiteProductDetailMultipleSources(product: SiteProductDetailIt
   return countSiteProductDetailSources(product) > 1;
 }
 
+export type SiteProductDetailSourceGroup = {
+  key: string;
+  variants: { size: string; source: SiteProductDetailSourceItem }[];
+};
+
+// Источники одного магазина собираем в одну карточку: у одного магазина
+// размеры приходят отдельными вариантами.
+export function groupSiteProductDetailSources(product: SiteProductDetailItem): SiteProductDetailSourceGroup[] {
+  const groups: SiteProductDetailSourceGroup[] = [];
+  for (const variant of product.sourceVariants ?? []) {
+    for (const source of variant.sources) {
+      const key = `${siteProductDetailSourceKey(source)}|${source.url}`;
+      const existing = groups.find((group) => group.key === key);
+      if (existing) {
+        existing.variants.push({ size: variant.size, source });
+        continue;
+      }
+      groups.push({ key, variants: [{ size: variant.size, source }] });
+    }
+  }
+  return groups;
+}
+
 export function resolveSiteProductDetailSourceUrl(
   product: SiteProductDetailItem,
   size: string | null,

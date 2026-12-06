@@ -1,7 +1,8 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { formatSiteRubles } from "../../app/site-format";
-import type { SiteProductDetailItem } from "../../runtime/site-product-detail";
+import type { SiteProductDetailItem, SiteProductDetailSourceItem } from "../../runtime/site-product-detail";
 import {
+  groupSiteProductDetailSources,
   resolveSiteProductDetailInitialSourceVariant,
   resolveSiteProductDetailSourceVariant,
 } from "../../runtime/site-product-detail";
@@ -29,6 +30,45 @@ export function SiteProductSourcesDialog({
   const [isClosing, setIsClosing] = useState(false);
   const closeTimeoutRef = useRef<number | null>(null);
   const activeVariant = resolveSiteProductDetailSourceVariant(product, modalSize);
+  const allSourceEntries = useMemo(() => groupSiteProductDetailSources(product), [product]);
+  // Пока размер не выбран, показываем все источники товара списком. Когда
+  // размер выбран — только источники этого размера.
+  const sourceCards = useMemo(() => {
+    if (showsSelectedSize && activeVariant) {
+      return activeVariant.sources.map((source) => ({
+        key: source.id,
+        source,
+        size: activeVariant.size,
+        priceRub: source.priceRub,
+        sizesLabel: "",
+      }));
+    }
+    return allSourceEntries.map((entry) => {
+      // Показываем цену самого дешёвого варианта источника и выбираем
+      // именно этот размер, чтобы цена и размер совпадали.
+      const cheapest = entry.variants.reduce<{ size: string; source: SiteProductDetailSourceItem } | null>(
+        (best, variant) => {
+          const price = variant.source.priceRub;
+          if (price === null) {
+            return best;
+          }
+          if (!best || best.source.priceRub === null || price < best.source.priceRub) {
+            return variant;
+          }
+          return best;
+        },
+        null,
+      );
+      const chosen = cheapest ?? entry.variants[0];
+      return {
+        key: entry.key,
+        source: chosen.source,
+        size: chosen.size,
+        priceRub: cheapest ? cheapest.source.priceRub : chosen.source.priceRub,
+        sizesLabel: entry.variants.map((variant) => variant.size).join(", "),
+      };
+    });
+  }, [activeVariant, allSourceEntries, showsSelectedSize]);
 
   useSitePageScrollLock(true);
 
@@ -117,29 +157,34 @@ export function SiteProductSourcesDialog({
             />
 
             <div className="site-product-detail__sources-list">
-              {activeVariant ? activeVariant.sources.map((source) => (
-                <article key={source.id} className="site-product-detail__source-card">
+              {sourceCards.length ? sourceCards.map((card) => (
+                <article key={card.key} className="site-product-detail__source-card">
                   <div className="site-product-detail__source-row">
-                    {source.logoSrc ? (
-                      <div
-                        className="site-product-detail__source-logo-frame"
-                        data-source-id={source.id}
-                        data-source-label={source.label}
-                        aria-label={source.label}
-                        role="img"
-                      >
-                        <SiteImage
-                          src={source.logoSrc}
-                          alt=""
-                          aria-hidden="true"
-                          className="site-product-detail__source-logo-image"
-                          fillContainer
-                        />
-                      </div>
-                    ) : (
-                      <p className="site-product-detail__source-label">{source.label}</p>
-                    )}
-                    <p className="site-product-detail__source-price">{source.priceRub === null ? "Цена недоступна" : `${formatSiteRubles(source.priceRub)} ₽`}</p>
+                    <div className="site-product-detail__source-info">
+                      {card.source.logoSrc ? (
+                        <div
+                          className="site-product-detail__source-logo-frame"
+                          data-source-id={card.source.id}
+                          data-source-label={card.source.label}
+                          aria-label={card.source.label}
+                          role="img"
+                        >
+                          <SiteImage
+                            src={card.source.logoSrc}
+                            alt=""
+                            aria-hidden="true"
+                            className="site-product-detail__source-logo-image"
+                            fillContainer
+                          />
+                        </div>
+                      ) : (
+                        <p className="site-product-detail__source-label">{card.source.label}</p>
+                      )}
+                      {card.sizesLabel ? (
+                        <p className="site-product-detail__source-sizes">{card.sizesLabel}</p>
+                      ) : null}
+                    </div>
+                    <p className="site-product-detail__source-price">{card.priceRub === null ? "Цена недоступна" : `${formatSiteRubles(card.priceRub)} ₽`}</p>
                   </div>
 
                   <div className="site-product-detail__source-actions">
@@ -147,8 +192,8 @@ export function SiteProductSourcesDialog({
                       type="button"
                       className="site-product-detail__source-action-button"
                       onClick={() => {
-                        onChooseSource(activeVariant.size, source.id);
-                        window.open(source.url, "_blank", "noopener,noreferrer");
+                        onChooseSource(card.size, card.source.id);
+                        window.open(card.source.url, "_blank", "noopener,noreferrer");
                         requestClose();
                       }}
                     >
@@ -158,7 +203,7 @@ export function SiteProductSourcesDialog({
                       type="button"
                       className="site-product-detail__source-action-button"
                       onClick={() => {
-                        onChooseSource(activeVariant.size, source.id);
+                        onChooseSource(card.size, card.source.id);
                         requestClose();
                       }}
                     >

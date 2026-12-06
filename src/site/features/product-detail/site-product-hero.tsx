@@ -231,7 +231,7 @@ export function SiteProductHero({
         {product.sourceUrl || hasMultipleSources ? (
           hasMultipleSources ? (
             <button type="button" className="site-product-detail__source-button" onClick={openSourcesDialog}>
-              Выбрать источник товара
+              Открыть источник товара
             </button>
           ) : (
             <a

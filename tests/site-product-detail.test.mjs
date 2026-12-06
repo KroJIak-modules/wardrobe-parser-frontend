@@ -76,3 +76,20 @@ test("product of a single store is not treated as a multi-source product", () =>
   assert.equal(detail.countSiteProductDetailSources(single), 1);
   assert.equal(detail.hasSiteProductDetailMultipleSources(single), false);
 });
+
+test("sources of one store are grouped into a single card with all its sizes", () => {
+  // Один магазин, два товара: в окне источников это одна карточка со
+  // списком размеров, а не две.
+  const merged = {
+    ...product,
+    sourceVariants: [
+      { size: "38", sources: [{ id: "11-201", variantId: 201, priceRub: 100, imageUrls: ["a.jpg"], url: "https://a.example/1" }] },
+      { size: "40", sources: [{ id: "11-202", variantId: 202, priceRub: 200, imageUrls: ["b.jpg"], url: "https://a.example/1" }] },
+      { size: "IT52", sources: [{ id: "22-203", variantId: 203, priceRub: 300, imageUrls: ["c.jpg"], url: "https://b.example/2" }] },
+    ],
+  };
+  const groups = detail.groupSiteProductDetailSources(merged);
+  assert.equal(groups.length, 2);
+  assert.deepEqual(groups[0].variants.map((item) => item.size), ["38", "40"]);
+  assert.deepEqual(groups[1].variants.map((item) => item.size), ["IT52"]);
+});
