@@ -236,6 +236,12 @@
 }
 
 .site-cart-summary__total {
+  /* Подпись, старая цена и новая цена стоят с одинаковым отступом:
+     иначе зачёркнутая цена прилипает к подписи «Итого». */
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  gap: 10px;
   font-size: 24px;
   font-weight: 500;
   font-variant-numeric: tabular-nums;

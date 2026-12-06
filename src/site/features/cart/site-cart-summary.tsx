@@ -101,11 +101,11 @@ export function SiteCartSummary({
         {hasItems ? (
           <>
             <p className="site-cart-summary__total">
-              <span>Итого:</span>
+              <span className="site-cart-summary__total-label">Итого:</span>
               {hasDisplayQuote && originalTotalPriceRub !== null && originalTotalPriceRub > finalTotalPriceRub ? (
                 <SiteOldPrice className="site-cart-summary__original-total" valueRub={originalTotalPriceRub} />
               ) : null}
-              <span>{formatSiteRubles(finalTotalPriceRub)} ₽</span>
+              <span className="site-cart-summary__total-value">{formatSiteRubles(finalTotalPriceRub)} ₽</span>
             </p>
             {isQuoting ? <p className="site-cart-summary__quote-status">Пересчитываем стоимость…</p> : null}
             {quoteStatus === "error" ? <p className="site-cart-summary__quote-status">Не удалось пересчитать стоимость</p> : null}
@@ -120,7 +120,10 @@ export function SiteCartSummary({
           </>
         ) : (
           <>
-            <p className="site-cart-summary__total">Итого: {formatSiteRubles(0)} ₽</p>
+            <p className="site-cart-summary__total">
+              <span className="site-cart-summary__total-label">Итого:</span>
+              <span className="site-cart-summary__total-value">{formatSiteRubles(0)} ₽</span>
+            </p>
             <p className="site-cart-summary__description">Добавьте товары в корзину, чтобы сформировать запрос на заказ и отправить его в Telegram.</p>
             <button type="button" className="site-cart-summary__copy" onClick={onCopyRequest} disabled>
               <CopyIcon />
