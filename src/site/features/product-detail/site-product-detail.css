@@ -956,6 +956,8 @@
   overflow-y: auto;
   overscroll-behavior: contain;
   scrollbar-width: none;
+  /* Карточки не растягиваются на всю высоту окна: отступы постоянные. */
+  align-content: start;
 }
 
 .site-product-detail__sources-list::-webkit-scrollbar {
@@ -965,6 +967,8 @@
 .site-product-detail__source-card {
   display: grid;
   gap: 30px;
+  /* Строки карточки не растягиваются: отступ до кнопок постоянный. */
+  align-content: start;
 }
 
 .site-product-detail__sources-empty {
