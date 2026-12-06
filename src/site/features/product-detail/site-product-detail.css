@@ -905,9 +905,13 @@
   padding: 30px 30px 28px;
   background: #fff;
   border-radius: 0 0 2px 2px;
+  /* Выбор размера всегда сверху, список источников листается под ним. */
+  display: flex;
+  flex-direction: column;
 }
 
 .site-product-detail__sources-size-select.site-product-detail__size-select {
+  flex: 0 0 auto;
   width: 320px;
   margin: 0 auto;
 }
@@ -946,6 +950,16 @@
   gap: 30px;
   width: 325px;
   margin: 38px auto 0;
+  /* Список источников листается внутри окна, полоса прокрутки не видна. */
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+}
+
+.site-product-detail__sources-list::-webkit-scrollbar {
+  display: none;
 }
 
 .site-product-detail__source-card {
@@ -972,23 +986,6 @@
   align-items: center;
   justify-content: space-between;
   width: 325px;
-}
-
-.site-product-detail__source-info {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  min-width: 0;
-}
-
-/* Размеры источника показываем, пока размер не выбран. */
-.site-product-detail__source-sizes {
-  font-size: 13px;
-  font-weight: 400;
-  color: rgba(0, 0, 0, 0.5);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
 .site-product-detail__source-logo-frame {

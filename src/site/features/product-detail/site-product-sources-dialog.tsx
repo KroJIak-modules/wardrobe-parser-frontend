@@ -40,12 +40,11 @@ export function SiteProductSourcesDialog({
         source,
         size: activeVariant.size,
         priceRub: source.priceRub,
-        sizesLabel: "",
       }));
     }
     return allSourceEntries.map((entry) => {
-      // Показываем цену самого дешёвого варианта источника и выбираем
-      // именно этот размер, чтобы цена и размер совпадали.
+      // Размер не выбран, поэтому цена источника — по самому дешёвому
+      // размеру, и выбирается именно этот размер.
       const cheapest = entry.variants.reduce<{ size: string; source: SiteProductDetailSourceItem } | null>(
         (best, variant) => {
           const price = variant.source.priceRub;
@@ -64,8 +63,7 @@ export function SiteProductSourcesDialog({
         key: entry.key,
         source: chosen.source,
         size: chosen.size,
-        priceRub: cheapest ? cheapest.source.priceRub : chosen.source.priceRub,
-        sizesLabel: entry.variants.map((variant) => variant.size).join(", "),
+        priceRub: chosen.source.priceRub,
       };
     });
   }, [activeVariant, allSourceEntries, showsSelectedSize]);
@@ -160,30 +158,25 @@ export function SiteProductSourcesDialog({
               {sourceCards.length ? sourceCards.map((card) => (
                 <article key={card.key} className="site-product-detail__source-card">
                   <div className="site-product-detail__source-row">
-                    <div className="site-product-detail__source-info">
-                      {card.source.logoSrc ? (
-                        <div
-                          className="site-product-detail__source-logo-frame"
-                          data-source-id={card.source.id}
-                          data-source-label={card.source.label}
-                          aria-label={card.source.label}
-                          role="img"
-                        >
-                          <SiteImage
-                            src={card.source.logoSrc}
-                            alt=""
-                            aria-hidden="true"
-                            className="site-product-detail__source-logo-image"
-                            fillContainer
-                          />
-                        </div>
-                      ) : (
-                        <p className="site-product-detail__source-label">{card.source.label}</p>
-                      )}
-                      {card.sizesLabel ? (
-                        <p className="site-product-detail__source-sizes">{card.sizesLabel}</p>
-                      ) : null}
-                    </div>
+                    {card.source.logoSrc ? (
+                      <div
+                        className="site-product-detail__source-logo-frame"
+                        data-source-id={card.source.id}
+                        data-source-label={card.source.label}
+                        aria-label={card.source.label}
+                        role="img"
+                      >
+                        <SiteImage
+                          src={card.source.logoSrc}
+                          alt=""
+                          aria-hidden="true"
+                          className="site-product-detail__source-logo-image"
+                          fillContainer
+                        />
+                      </div>
+                    ) : (
+                      <p className="site-product-detail__source-label">{card.source.label}</p>
+                    )}
                     <p className="site-product-detail__source-price">{card.priceRub === null ? "Цена недоступна" : `${formatSiteRubles(card.priceRub)} ₽`}</p>
                   </div>
 
