@@ -1,3 +1,4 @@
+import { useAdminEditPermission } from "../shared/admin-edit-permission-context";
 import { HelpHint } from "./help-hint";
 import type { TriCurrencyAmountKey, TriCurrencyDraft } from "./admin-types";
 import type { ThresholdDrafts } from "./hooks/admin-source-pricing-helpers";
@@ -14,25 +15,30 @@ function ThresholdCurrencyFields({
   draft: TriCurrencyDraft | null;
   onChange: (field: TriCurrencyAmountKey, raw: string) => void;
 }) {
+  const canEdit = useAdminEditPermission();
+
   return (
     <div className="pricing-threshold-grid">
       <label className="pricing-settings-field">
         <span className="muted">RUB</span>
-        <input type="text" inputMode="decimal" value={draft?.rub || "0"} onChange={(event) => onChange("rub", event.target.value)} />
+        <input type="text" inputMode="decimal" disabled={!canEdit} readOnly={!canEdit} value={draft?.rub || "0"} onChange={(event) => onChange("rub", event.target.value)} />
       </label>
       <label className="pricing-settings-field">
         <span className="muted">USD</span>
-        <input type="text" inputMode="decimal" value={draft?.usd || "0"} onChange={(event) => onChange("usd", event.target.value)} />
+        <input type="text" inputMode="decimal" disabled={!canEdit} readOnly={!canEdit} value={draft?.usd || "0"} onChange={(event) => onChange("usd", event.target.value)} />
       </label>
       <label className="pricing-settings-field">
         <span className="muted">EUR</span>
-        <input type="text" inputMode="decimal" value={draft?.eur || "0"} onChange={(event) => onChange("eur", event.target.value)} />
+        <input type="text" inputMode="decimal" disabled={!canEdit} readOnly={!canEdit} value={draft?.eur || "0"} onChange={(event) => onChange("eur", event.target.value)} />
       </label>
     </div>
   );
 }
 
 export function AdminPricingThresholdSection({ thresholdDrafts, setThresholdField }: Props) {
+  // Формулы и тарифы меняют цены — только при праве редактирования.
+  const canEdit = useAdminEditPermission();
+
   return (
     <>
       <h3 className="with-help">

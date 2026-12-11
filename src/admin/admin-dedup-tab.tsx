@@ -1,6 +1,7 @@
 import type { KeyboardEvent, MouseEvent } from "react";
 import type { DedupCandidate, DedupDecision, DedupScanStatus, ServiceProduct } from "../shared/live-data-types";
 import { AdminDedupSkeleton } from "../shared/skeleton";
+import { useAdminPermissions } from "../shared/use-admin-permissions";
 import { AdminDedupCandidatesView } from "./admin-dedup-candidates-view";
 import { AdminDedupDecisionsView } from "./admin-dedup-decisions-view";
 
@@ -70,7 +71,10 @@ export function AdminDedupTab({
     event.preventDefault();
     window.open(`/product/${productId}`, "_blank", "noopener,noreferrer");
   };
+  const permissions = useAdminPermissions();
   const scanButtonLabel = dedupScanStatus.is_running ? "Поиск дубликатов..." : "Найти дубликаты";
+  // Запуск поиска дубликатов меняет данные — только при праве редактирования.
+  const canEditDedup = permissions.ready && permissions.canEdit("control.dedup");
   const lastRunAt = dedupScanStatus.started_at;
   const scanMeta = `Последний запуск: ${lastRunAt ? new Date(lastRunAt).toLocaleString("ru-RU") : "—"}`;
   return (
@@ -94,11 +98,13 @@ export function AdminDedupTab({
               {`Решения (${dedupDecisionsTotal})`}
             </button>
           </div>
-          <div className="actions" style={{ justifyContent: "center" }}>
-            <button type="button" disabled={dedupScanStatus.is_running} onClick={() => void onRunDedupScan()}>
-              {scanButtonLabel}
-            </button>
-          </div>
+          {canEditDedup ? (
+            <div className="actions" style={{ justifyContent: "center" }}>
+              <button type="button" disabled={dedupScanStatus.is_running} onClick={() => void onRunDedupScan()}>
+                {scanButtonLabel}
+              </button>
+            </div>
+          ) : null}
           <div className="muted" style={{ textAlign: "center" }}>{scanMeta}</div>
         </div>
       </div>

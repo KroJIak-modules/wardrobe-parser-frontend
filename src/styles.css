@@ -1195,6 +1195,56 @@ button.topbar-cta {
   margin-top: 2px;
 }
 
+/* Экран «прав нет»: спокойная карточка с подсказкой, что делать дальше. */
+.admin-no-access {
+  display: grid;
+  justify-items: center;
+  padding: 40px 20px 56px;
+}
+
+.admin-no-access .empty-state {
+  max-width: 560px;
+  gap: 12px;
+  padding: 34px 36px 30px;
+  border: 1px solid #e4e9f2;
+  border-radius: 18px;
+  background: #ffffff;
+  box-shadow: 0 18px 42px rgba(16, 24, 40, 0.06);
+}
+
+.admin-no-access .empty-state__icon-wrap {
+  width: 44px;
+  height: 44px;
+  border-radius: 16px;
+  border-color: #d7e0ef;
+  background: #eef3fb;
+  color: #43608c;
+}
+
+.admin-no-access .empty-state__icon {
+  width: 22px;
+  height: 22px;
+}
+
+.admin-no-access .empty-state__title {
+  font-size: 21px;
+  line-height: 1.25;
+}
+
+.admin-no-access .empty-state__subtitle {
+  max-width: 460px;
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.admin-no-access__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  justify-content: center;
+  margin-top: 10px;
+}
+
 .catalog-loading,
 .catalog-loading-more {
   display: inline-flex;
@@ -4711,7 +4761,8 @@ textarea {
   object-fit: contain;
 }
 
-/* Логотип без права редактирования: вместо кнопки — блок «Логотип не загружен». */
+/* Логотип без права редактирования: блок «Логотип не загружен» выглядит
+   ровно как кнопка «Загрузить логотип», только без действия. */
 .source-card-logo--readonly {
   display: grid;
   gap: 8px;
@@ -4719,19 +4770,8 @@ textarea {
 }
 
 .source-card-logo__empty {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  min-height: 112px;
-  width: 100%;
-  padding: 10px;
-  border: 1px dashed #d8dee8;
-  border-radius: 14px;
-  background: linear-gradient(180deg, #fbfcfe 0%, #f6f8fb 100%);
-  color: #6b7280;
-  font-size: 12px;
-  font-weight: 600;
-  text-align: center;
+  color: rgba(71, 85, 105, 0.72);
+  cursor: default;
 }
 
 .source-card-logo__preview--static {

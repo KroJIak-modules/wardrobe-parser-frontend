@@ -5,6 +5,7 @@ import { AdminDedupSkeleton } from "../shared/skeleton";
 import { EmptyState } from "../shared/empty-state";
 import { formatDedupAction } from "./admin-formatters";
 import { AdminDedupProductCard } from "./admin-dedup-product-card";
+import { useAdminPermissions } from "../shared/use-admin-permissions";
 import "./admin-dedup-actions.css";
 
 type Props = {
@@ -67,6 +68,10 @@ export function AdminDedupDecisionsView({
   onUndoDecision,
   onLoadMore,
 }: Props) {
+  const permissions = useAdminPermissions();
+  // Отмена решения меняет данные — только при праве редактирования.
+  const canEditDedup = permissions.ready && permissions.canEdit("control.dedup");
+
   const loadMoreRef = useRef<HTMLDivElement | null>(null);
   const [autoLoadArmed, setAutoLoadArmed] = useState(false);
 
@@ -92,7 +97,7 @@ export function AdminDedupDecisionsView({
     return () => observer.disconnect();
   }, [autoLoadArmed, dedupDecisionsHasMore, loadingMoreDedupDecisions, onLoadMore]);
 
-  return (
+return (
     <>
       {loadingDedupDecisions && dedupDecisions.length === 0 ? <AdminDedupSkeleton rows={3} /> : null}
       <div className="dedup-list">
@@ -125,16 +130,18 @@ export function AdminDedupDecisionsView({
                   </span>
                 ) : null}
               </div>
-              <div className="actions dedup-actions">
-                <button
-                  type="button"
-                  disabled={dedupBusyPairKeys.has(`undo:${decision.id}`) || decision.can_undo === false}
-                  title={decision.can_undo === false ? (decision.undo_blocked_reason || "Отмена недоступна") : undefined}
-                  onClick={() => void onUndoDecision(decision.id)}
-                >
-                  Отменить решение
-                </button>
-              </div>
+              {canEditDedup ? (
+                <div className="actions dedup-actions">
+                  <button
+                    type="button"
+                    disabled={dedupBusyPairKeys.has(`undo:${decision.id}`) || decision.can_undo === false}
+                    title={decision.can_undo === false ? (decision.undo_blocked_reason || "Отмена недоступна") : undefined}
+                    onClick={() => void onUndoDecision(decision.id)}
+                  >
+                    Отменить решение
+                  </button>
+                </div>
+              ) : null}
             </div>
           );
         })}

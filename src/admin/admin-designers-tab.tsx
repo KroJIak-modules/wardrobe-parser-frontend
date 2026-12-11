@@ -1,3 +1,4 @@
+import { useAdminPermissions } from "../shared/use-admin-permissions";
 import { useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import type { AdminFinalDesigner, AdminDesignerSourceRow } from "./admin-types";
 import type { DesignerViewKind } from "./admin-designers-api";
@@ -118,6 +119,10 @@ export function AdminDesignersTab({
   onDeleteDesigner,
   saving,
 }: Props) {
+  const permissions = useAdminPermissions();
+  // Переключение брендов и привязка дизайнеров меняют каталог — только при праве редактирования.
+  const canEditDesigners = permissions.ready && permissions.canEdit("control.designers");
+
   const [search, setSearch] = useState<string>("");
   const [viewMode, setViewMode] = useState<DesignersViewMode>("sources");
   const [showOnlyNew, setShowOnlyNew] = useState<boolean>(false);
@@ -415,7 +420,7 @@ export function AdminDesignersTab({
                       <input
                         type="checkbox"
                         checked={Boolean(row.include_in_designers)}
-                        disabled={saving}
+                        disabled={saving || !canEditDesigners}
                         onChange={(event) => onToggleIncludeInDesigners(row.source_brand, event.target.checked)}
                       />
                       <span className="ui-switch-track">
@@ -440,7 +445,8 @@ export function AdminDesignersTab({
                         <input
                           className="input"
                           value={row.designer_name}
-                          disabled={saving}
+                          disabled={saving || !canEditDesigners}
+                          readOnly={!canEditDesigners}
                           onChange={(event) => onChangeDesignerName(row.source_brand, event.target.value)}
                           placeholder="Например, Rick Owens"
                         />
@@ -510,7 +516,7 @@ export function AdminDesignersTab({
                       </span>
                     </div>
                     <div className="designers-item__actions">
-                      <label className="ui-switch designers-item__toggle">
+                      <label className="ui-switch designers-item__toggle" title={canEditDesigners ? undefined : "Нужно право «Редактирование»"}>
                         <input
                           type="checkbox"
                           checked={item.allIncluded}

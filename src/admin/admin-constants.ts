@@ -46,6 +46,12 @@ const canOpenAdminTab = (admin: AdminMePayload | null | undefined, tab: AdminTab
       || hasAnyAdminPermission(admin, "control.site_access.read")
       || hasAnyAdminPermission(admin, "control.settings_transfer.read");
   }
+  if (tab === "sources") {
+    // Вкладка «Источники» нужна и тем, у кого есть только права
+    // синхронизации: там живёт блок «Автоматическая синхронизация».
+    return hasAnyAdminPermission(admin, "control.sources.read")
+      || hasAnyAdminPermission(admin, "control.sync.read");
+  }
   const scopeKey = ADMIN_TAB_SCOPE_KEYS[tab];
   if (!scopeKey) {
     return false;

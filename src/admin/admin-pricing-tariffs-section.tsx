@@ -1,3 +1,4 @@
+import { useAdminEditPermission } from "../shared/admin-edit-permission-context";
 import type { Dispatch, SetStateAction } from "react";
 import { Trash2 } from "lucide-react";
 import type { PricingSupplier } from "../shared/live-data-context";
@@ -34,6 +35,9 @@ export function AdminPricingTariffsSection({
   setNewSupplierName,
   onCreateMainSupplier,
 }: Props) {
+  // Формулы и тарифы меняют цены — только при праве редактирования.
+  const canEdit = useAdminEditPermission();
+
   return (
     <>
       <h3 className="with-help">
@@ -50,6 +54,8 @@ export function AdminPricingTariffsSection({
               <div key={`tariff-card-${item.id}`} className="card pricing-tariff-card">
                 <div className="pricing-tariff-card-head">
                   <input
+                    disabled={!canEdit}
+                    readOnly={!canEdit}
                     type="text"
                     value={isAltCard ? title : (tariffNameDrafts[item.id] ?? title)}
                     onChange={
@@ -64,6 +70,7 @@ export function AdminPricingTariffsSection({
                     <button
                       type="button"
                       className={isAltCard ? "btn-danger-soft" : undefined}
+                      hidden={!canEdit}
                       onClick={() => void onDeleteSupplier(item.id)}
                     >
                       Удалить
@@ -80,6 +87,8 @@ export function AdminPricingTariffsSection({
                   {rows.map((row) => (
                     <div key={row.id} className="pricing-tariff-row">
                       <input
+                        disabled={!canEdit}
+                        readOnly={!canEdit}
                         type="text"
                         inputMode="decimal"
                         value={row.min_kg}
@@ -89,6 +98,8 @@ export function AdminPricingTariffsSection({
                         }))}
                       />
                       <input
+                        disabled={!canEdit}
+                        readOnly={!canEdit}
                         type="text"
                         inputMode="decimal"
                         placeholder="пусто = бесконечность"
@@ -99,6 +110,8 @@ export function AdminPricingTariffsSection({
                         }))}
                       />
                       <input
+                        disabled={!canEdit}
+                        readOnly={!canEdit}
                         type="text"
                         inputMode="decimal"
                         value={row.rub}
@@ -110,6 +123,7 @@ export function AdminPricingTariffsSection({
                       <button
                         type="button"
                         className="pricing-tariff-delete"
+                        hidden={!canEdit}
                         aria-label="Удалить диапазон"
                         title="Удалить диапазон"
                         onClick={() => onRemoveTariffRange(item.id, row.id)}
@@ -119,7 +133,7 @@ export function AdminPricingTariffsSection({
                       </button>
                     </div>
                   ))}
-                  <button type="button" onClick={() => onAddTariffRange(item.id)}>Добавить диапазон</button>
+                  <button type="button" hidden={!canEdit} onClick={() => onAddTariffRange(item.id)}>Добавить диапазон</button>
                 </div>
               </div>
             );
@@ -131,7 +145,7 @@ export function AdminPricingTariffsSection({
                 renderTariffCard(altItem, `ALT ${tariffNameDrafts[supplier.id] ?? supplier.name}`, true)
               ) : (
                 <div className="card pricing-tariff-card pricing-tariff-card--alt-empty">
-                  <button type="button" className="pricing-tariff-alt-create" onClick={() => void onCreateAltSupplier(supplier.id)}>
+                  <button type="button" className="pricing-tariff-alt-create" hidden={!canEdit} onClick={() => void onCreateAltSupplier(supplier.id)}>
                     Создать альтернативный тариф
                   </button>
                 </div>
@@ -141,12 +155,14 @@ export function AdminPricingTariffsSection({
         })}
         <div className="pricing-source-map-row">
           <input
+            disabled={!canEdit}
+            readOnly={!canEdit}
             type="text"
             placeholder="Название нового тарифа"
             value={newSupplierName}
             onChange={(event) => setNewSupplierName(event.target.value)}
           />
-          <button type="button" onClick={() => void onCreateMainSupplier()}>
+          <button type="button" hidden={!canEdit} onClick={() => void onCreateMainSupplier()}>
             Создать тариф
           </button>
         </div>

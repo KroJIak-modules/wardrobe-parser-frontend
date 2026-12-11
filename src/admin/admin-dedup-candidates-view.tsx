@@ -7,6 +7,7 @@ import { formatDedupReason } from "./admin-formatters";
 import { Merge, CopyMinus, Ban, Info, X } from "lucide-react";
 import "./admin-dedup-actions.css";
 import { AdminDedupProductCard } from "./admin-dedup-product-card";
+import { useAdminPermissions } from "../shared/use-admin-permissions";
 
 type DedupMergeMode = "combine" | "keep_left" | "keep_right";
 
@@ -99,6 +100,9 @@ export function AdminDedupCandidatesView({
   for (const candidate of recomputedCandidates) {
     candidateByPair.set(candidate.pair_key, candidate);
   }
+  const permissions = useAdminPermissions();
+  // Кнопки между карточками меняют данные — только при праве редактирования.
+  const canEditDedup = permissions.ready && permissions.canEdit("control.dedup");
   const visibleCandidates = candidateOrderRef.current
     .map((pairKey) => resolvedPairs[pairKey]?.candidate || candidateByPair.get(pairKey))
     .filter((candidate): candidate is DedupCandidate => Boolean(candidate))
@@ -243,7 +247,7 @@ export function AdminDedupCandidatesView({
                   url={candidate.left.url}
                   onOpen={openProductCard}
                   disabled={isProductDisabled(pairResolution, candidate.left.id)}
-                  chooseAction={!pairResolution && choosing ? {
+                  chooseAction={canEditDedup && !pairResolution && choosing ? {
                     label: "Оставить левый товар",
                     direction: "left",
                     busy: pairBusy,
@@ -255,7 +259,7 @@ export function AdminDedupCandidatesView({
                     onChoose: () => void handleCombine(candidate, candidate.left.id),
                   } : undefined}
                 />
-                {!pairResolution && !combining ? (
+                {canEditDedup && !pairResolution && !combining ? (
                   <div className="dedup-pair-actions">
                     {choosing ? (
                       <button type="button" data-tooltip="Отменить выбор основы" aria-label="Отменить выбор основы" disabled={pairBusy} onClick={() => setDedupChoosingPairKey(null)}>
@@ -275,7 +279,7 @@ export function AdminDedupCandidatesView({
                       </>
                     )}
                   </div>
-                ) : !pairResolution && combining ? (
+                ) : canEditDedup && !pairResolution && combining ? (
                   <div className="dedup-pair-actions">
                     <button type="button" data-tooltip="Отменить выбор основы" aria-label="Отменить выбор основы" disabled={pairBusy} onClick={() => setCombiningPairKey(null)}>
                       <X size={20} />

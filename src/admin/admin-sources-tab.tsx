@@ -76,6 +76,7 @@ type Props = {
   updateAdminUiSettings: (payload: { auto_sync_period_minutes?: number }) => Promise<{ ok: boolean; message: string }>;
   canEditSync: boolean;
   canReadSync: boolean;
+  canReadSources: boolean;
   latestJob: {
     job_id?: string;
     status?: string;
@@ -196,7 +197,8 @@ function AdminSourceLogoField({
   };
 
   // Без права редактирования кнопки «Загрузить логотип» нет: вместо неё
-  // блок «Логотип не загружен», а если логотип есть — он показан в нём же.
+  // такой же блок «Логотип не загружен», а если логотип есть — он показан
+  // в таком же блоке.
   if (!canEdit) {
     return (
       <div className="source-card-logo source-card-logo--readonly">
@@ -211,7 +213,7 @@ function AdminSourceLogoField({
             />
           </span>
         ) : (
-          <span className="source-card-logo__empty">Логотип не загружен</span>
+          <span className="source-card-logo__upload source-card-logo__empty">Логотип не загружен</span>
         )}
       </div>
     );
@@ -286,6 +288,7 @@ export function AdminSourcesTab({
   updateAdminUiSettings,
   canEditSync,
   canReadSync,
+  canReadSources,
   latestJob,
   runSyncForSource,
   cancelSync,
@@ -818,6 +821,8 @@ export function AdminSourcesTab({
         </div>
       </div>
       ) : null}
+      {canReadSources ? (
+      <>
       <h2>Источники ({sources.length})</h2>
       {loading ? (
         <AdminSourcesSkeleton rows={5} />
@@ -891,7 +896,7 @@ export function AdminSourcesTab({
                     ) : null}
                   </div>
                   <div className="source-card-actions">
-                    {!isPersonal && canEditSources ? (
+                    {!isPersonal && canReadSync ? (
                       <button
                         type="button"
                         className="btn btn-primary"
@@ -1076,8 +1081,10 @@ export function AdminSourcesTab({
           })}
         </div>
       )}
+      </>
+      ) : null}
 
-      {!loading ? (
+      {canReadSources && !loading ? (
         <section className="sources-order-panel">
           <div className="sources-order-panel__head">
             <div>
@@ -1086,7 +1093,7 @@ export function AdminSourcesTab({
           </div>
           <div className="sources-order-table" role="table" aria-label="Порядок источников">
             <div className="sources-order-table__head" role="rowgroup">
-              <div className="sources-order-table__row sources-order-table__row--head" role="row">
+              <div className={`sources-order-table__row sources-order-table__row--head${canEditSources ? "" : " sources-order-table__row--compact"}`} role="row">
                 {canEditSources ? (
                   <div className="sources-order-table__cell sources-order-table__cell--handle" role="columnheader" aria-label="Перетаскивание" />
                 ) : null}
@@ -1111,7 +1118,7 @@ export function AdminSourcesTab({
                     key={`source-order-${source.key}`}
                     role="row"
                     draggable={canEditSources && !sourceOrderSaving}
-                    className={`sources-order-table__row${rowDragging ? " sources-order-table__row--dragging" : ""}${rowDropTarget ? " sources-order-table__row--drop-target" : ""}${sourceOrderSaving ? " sources-order-table__row--locked" : ""}`}
+                    className={`sources-order-table__row${canEditSources ? "" : " sources-order-table__row--compact"}${rowDragging ? " sources-order-table__row--dragging" : ""}${rowDropTarget ? " sources-order-table__row--drop-target" : ""}${sourceOrderSaving ? " sources-order-table__row--locked" : ""}`}
                     onDragStart={(event) => onSourceDragStart(event, source.key)}
                     onDragOver={(event) => onSourceDragOver(event, source.key)}
                     onDrop={(event) => onSourceDrop(event, source.key)}

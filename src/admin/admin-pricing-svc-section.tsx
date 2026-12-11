@@ -1,3 +1,4 @@
+import { useAdminEditPermission } from "../shared/admin-edit-permission-context";
 import type { Dispatch, SetStateAction } from "react";
 import { HelpHint } from "./help-hint";
 import type { SvcRuleDraft, SvcRuleFieldError } from "./admin-types";
@@ -17,6 +18,9 @@ export function AdminPricingSvcSection({
   svcRulesValidationError,
   onAddSvcRule,
 }: Props) {
+  // Формулы и тарифы меняют цены — только при праве редактирования.
+  const canEdit = useAdminEditPermission();
+
   return (
     <>
       <h3 className="with-help">
@@ -35,7 +39,7 @@ export function AdminPricingSvcSection({
           const rowError = svcRuleFieldErrors[rule.id] ?? { min: false, max: false, value: false };
           return (
             <div key={rule.id} className="pricing-svc-row">
-              <input
+              <input disabled={!canEdit} readOnly={!canEdit}
                 className={rowError.min ? "input-error" : undefined}
                 type="text"
                 inputMode="decimal"
@@ -45,7 +49,7 @@ export function AdminPricingSvcSection({
                   setSvcRuleDrafts((prev) => prev.map((item) => (item.id === rule.id ? { ...item, min_rub: nextValue } : item)));
                 }}
               />
-              <input
+              <input disabled={!canEdit} readOnly={!canEdit}
                 className={rowError.max ? "input-error" : undefined}
                 type="text"
                 inputMode="decimal"
@@ -57,6 +61,7 @@ export function AdminPricingSvcSection({
                 }}
               />
               <select
+                disabled={!canEdit}
                 value={rule.mode}
                 onChange={(event) => {
                   const nextMode = event.target.value === "percent" ? "percent" : "fixed_rub";
@@ -66,7 +71,7 @@ export function AdminPricingSvcSection({
                 <option value="fixed_rub">Фикс в RUB</option>
                 <option value="percent">% от BUY</option>
               </select>
-              <input
+              <input disabled={!canEdit} readOnly={!canEdit}
                 className={rowError.value ? "input-error" : undefined}
                 type="text"
                 inputMode="decimal"
@@ -76,14 +81,14 @@ export function AdminPricingSvcSection({
                   setSvcRuleDrafts((prev) => prev.map((item) => (item.id === rule.id ? { ...item, value: nextValue } : item)));
                 }}
               />
-              <button type="button" onClick={() => setSvcRuleDrafts((prev) => prev.filter((item) => item.id !== rule.id))}>
+              <button type="button" hidden={!canEdit} onClick={() => setSvcRuleDrafts((prev) => prev.filter((item) => item.id !== rule.id))}>
                 Удалить
               </button>
             </div>
           );
         })}
         <div className="pricing-svc-actions">
-          <button type="button" onClick={onAddSvcRule}>
+          <button type="button" hidden={!canEdit} onClick={onAddSvcRule}>
             Добавить диапазон
           </button>
         </div>

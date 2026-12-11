@@ -1,3 +1,5 @@
+import { useAdminPermissions } from "../shared/use-admin-permissions";
+import { AdminEditPermissionContext } from "../shared/admin-edit-permission-context";
 import type { Dispatch, SetStateAction } from "react";
 import type { PricingSettings, PricingSupplier } from "../shared/live-data-context";
 import { AdminPricingSkeleton } from "../shared/skeleton";
@@ -116,13 +118,18 @@ export function AdminPricingTab({
   sourcePricingSuppliers,
   setSourceBuyoutField,
 }: Props) {
+  const permissions = useAdminPermissions();
+  // Формулы и тарифы меняют цены — только при праве редактирования.
+  const canEditPricing = permissions.ready && permissions.canEdit("control.pricing");
+
   return (
     <div className="card">
       <h2>Настройки ценообразования</h2>
       {(pricingTabLoading && !pricingSettings) || !pricingSettings || pricingBlockedByInitialBybit ? (
         <AdminPricingSkeleton />
       ) : (
-        <>
+        <AdminEditPermissionContext.Provider value={canEditPricing}>
+          <>
           <AdminPricingWorkerSection
             pricingSettings={pricingSettings}
             bybitWorkerInfo={bybitWorkerInfo}
@@ -182,7 +189,8 @@ export function AdminPricingTab({
             pricingSuppliers={sourcePricingSuppliers}
             setSourceBuyoutField={setSourceBuyoutField}
           />
-        </>
+          </>
+        </AdminEditPermissionContext.Provider>
       )}
     </div>
   );

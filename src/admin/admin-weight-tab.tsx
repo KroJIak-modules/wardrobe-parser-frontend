@@ -1,3 +1,4 @@
+import { useAdminPermissions } from "../shared/use-admin-permissions";
 import { useEffect, useRef } from "react";
 import { Link } from "react-router-dom";
 import { toExternalHttpUrl } from "../shared/external-links";
@@ -47,6 +48,9 @@ export function AdminWeightTab({
   loadingMoreWeightMissing,
   onLoadMoreWeightMissing,
 }: Props) {
+  const permissions = useAdminPermissions();
+  // Правила веса меняют товары — только при праве редактирования.
+  const canEditWeight = permissions.ready && permissions.canEdit("control.weight");
   const loadMoreRef = useRef<HTMLDivElement | null>(null);
   useEffect(() => {
     if (!hasMoreWeightMissing) return;
@@ -90,17 +94,23 @@ export function AdminWeightTab({
                 value={newWeightRuleGrams}
                 onChange={(event) => setNewWeightRuleGrams(event.target.value)}
                 placeholder="Вес, г"
+                disabled={!canEditWeight}
+                readOnly={!canEditWeight}
               />
-              <button type="button" onClick={() => void onCreateWeightRule()}>
-                Добавить правило
-              </button>
-              <button
-                type="button"
-                disabled={weightRecalcStatus.is_running}
-                onClick={() => void onStartWeightRecalculation()}
-              >
-                {weightRecalcStatus.is_running ? "Пересчет..." : "Пересчитать товары"}
-              </button>
+              {canEditWeight ? (
+                <button type="button" onClick={() => void onCreateWeightRule()}>
+                  Добавить правило
+                </button>
+              ) : null}
+              {canEditWeight ? (
+                <button
+                  type="button"
+                  disabled={weightRecalcStatus.is_running}
+                  onClick={() => void onStartWeightRecalculation()}
+                >
+                  {weightRecalcStatus.is_running ? "Пересчет..." : "Пересчитать товары"}
+                </button>
+              ) : null}
             </div>
 
             <div className="weight-rules-list">
@@ -116,12 +126,16 @@ export function AdminWeightTab({
                         const nextValue = event.target.value;
                         setWeightRuleDrafts((prev) => ({ ...prev, [rule.id]: nextValue }));
                       }}
+                      disabled={!canEditWeight}
+                      readOnly={!canEditWeight}
                     />
-                    <div className="weight-rule-actions">
-                      <button type="button" onClick={() => void onDeleteWeightRule(rule.id)}>
-                        Удалить
-                      </button>
-                    </div>
+                    {canEditWeight ? (
+                      <div className="weight-rule-actions">
+                        <button type="button" onClick={() => void onDeleteWeightRule(rule.id)}>
+                          Удалить
+                        </button>
+                      </div>
+                    ) : null}
                   </div>
 
                   <div className="weight-rule-right">
@@ -129,12 +143,16 @@ export function AdminWeightTab({
                       {rule.keywords.map((keyword) => (
                         <span key={`${rule.id}-${keyword}`} className="tag tag--with-action">
                           <span>{keyword}</span>
-                          <TagRemoveButton onClick={() => void onRemoveWeightKeyword(rule.id, keyword)} />
+                          {canEditWeight ? (
+                            <TagRemoveButton onClick={() => void onRemoveWeightKeyword(rule.id, keyword)} />
+                          ) : null}
                         </span>
                       ))}
                     </div>
                     <textarea
                       rows={2}
+                      disabled={!canEditWeight}
+                      readOnly={!canEditWeight}
                       value={weightKeywordInputs[rule.id] || ""}
                       onChange={(event) => {
                         const nextValue = event.target.value;

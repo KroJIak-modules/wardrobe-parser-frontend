@@ -55,6 +55,11 @@
   border-top: none;
 }
 
+/* Без права на редактирование колонок перетаскивания и сдвига нет. */
+.sources-order-table__row--compact {
+  grid-template-columns: 64px minmax(260px, 1.6fr) 120px 118px;
+}
+
 .sources-order-table__row:not(.sources-order-table__row--head) {
   cursor: grab;
 }

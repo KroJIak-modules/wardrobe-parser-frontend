@@ -90,6 +90,7 @@ function AdminPageContent({ adminMe }: { adminMe: AdminMePayload | null }) {
   const canCreateProduct = hasAnyAdminPermission(adminMe, "control.showcase.edit");
   const canEditContent = hasAnyAdminPermission(adminMe, "control.content.edit");
   const canReadContent = hasAnyAdminPermission(adminMe, "control.content.read");
+  const canReadSources = hasAnyAdminPermission(adminMe, "control.sources.read");
   const canReadSettingsTransfer = hasAnyAdminPermission(adminMe, "control.settings_transfer.read");
   const canEditSettingsTransfer = hasAnyAdminPermission(adminMe, "control.settings_transfer.edit");
   const visibleTabs = useMemo(
@@ -424,6 +425,7 @@ function AdminPageContent({ adminMe }: { adminMe: AdminMePayload | null }) {
     ensureDedupLoaded,
     ensureCategoriesLoaded,
     refreshSourcesOnly,
+    canReadSources,
   });
 
   useEffect(() => {
@@ -723,6 +725,7 @@ function AdminPageContent({ adminMe }: { adminMe: AdminMePayload | null }) {
       updateAdminUiSettings,
       canEditSync,
       canReadSync,
+      canReadSources,
       pushToast,
       onZoomImage: (url: string) => setZoomedImageUrl(url),
     },

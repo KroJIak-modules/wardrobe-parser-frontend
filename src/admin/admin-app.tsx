@@ -17,6 +17,7 @@ import { AdminShowcaseCatalogPage } from "./admin-showcase-catalog-page";
 import { AdminShowcaseDesignersPage } from "./admin-showcase-designers-page";
 import { AdminPage } from "./admin-page";
 import { AdminShowcaseLayout } from "./admin-showcase-layout";
+import { AdminNoAccessState } from "./admin-no-access-state";
 import { ShowcaseProductPage } from "./showcase-product-page";
 import { AdminRouteScroll } from "./admin-route-scroll";
 import { clearShowcaseCatalogCache } from "./showcase-catalog-cache";
@@ -207,12 +208,9 @@ function AdminProtectedRoute() {
 
   if (visibleTabs.length === 0) {
     return (
-      <div className="login-page">
-        <div className="login-card">
-          <h1>Панель управления</h1>
-          <p className="muted">У вас нет доступных разделов. Обратитесь к администратору.</p>
-        </div>
-      </div>
+      <AdminErrorBoundary>
+        <AdminNoAccessState />
+      </AdminErrorBoundary>
     );
   }
 

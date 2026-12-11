@@ -1,3 +1,4 @@
+import { useAdminEditPermission } from "../shared/admin-edit-permission-context";
 import type { Dispatch, SetStateAction } from "react";
 import { formatCompactNumber } from "./admin-formatters";
 import { HelpHint } from "./help-hint";
@@ -47,6 +48,9 @@ export function AdminPricingSourcesSection({
   pricingSuppliers,
   setSourceBuyoutField,
 }: Props) {
+  // Формулы и тарифы меняют цены — только при праве редактирования.
+  const canEdit = useAdminEditPermission();
+
   return (
     <>
       <h3 className="with-help">
@@ -70,6 +74,7 @@ export function AdminPricingSourcesSection({
               <span className="muted">{source.name}</span>
               <div className="pricing-cell" data-label="Тариф">
                 <select
+                  disabled={!canEdit}
                   value={draft?.supplierId ?? String(sourceSupplierRaw || "")}
                   onChange={(event) => {
                     const nextValue = event.target.value;
@@ -91,14 +96,16 @@ export function AdminPricingSourcesSection({
                 </select>
               </div>
               <div className="pricing-cell" data-label="Выкуп + (USD)">
-                <input type="text" inputMode="decimal" placeholder="—" value={draft?.buyout.usd ?? ""} onChange={(event) => setSourceBuyoutField(source.key, "usd", event.target.value)} />
+                <input disabled={!canEdit} readOnly={!canEdit} type="text" inputMode="decimal" placeholder="—" value={draft?.buyout.usd ?? ""} onChange={(event) => setSourceBuyoutField(source.key, "usd", event.target.value)} />
               </div>
               <div className="pricing-cell" data-label="Выкуп + (EUR)">
-                <input type="text" inputMode="decimal" placeholder="—" value={draft?.buyout.eur ?? ""} onChange={(event) => setSourceBuyoutField(source.key, "eur", event.target.value)} />
+                <input disabled={!canEdit} readOnly={!canEdit} type="text" inputMode="decimal" placeholder="—" value={draft?.buyout.eur ?? ""} onChange={(event) => setSourceBuyoutField(source.key, "eur", event.target.value)} />
               </div>
               <div className="pricing-cell" data-label="PROMO (%)">
                 <div className="percent-input-wrap">
                 <input
+                  disabled={!canEdit}
+                  readOnly={!canEdit}
                   type="text"
                   inputMode="decimal"
                   value={draft?.promoPercent ?? formatCompactNumber(Math.max(0, Math.min(100, (1 - Number(source.promo_factor ?? 1)) * 100)), 4)}
@@ -118,6 +125,8 @@ export function AdminPricingSourcesSection({
               </div>
               <label className="switch-wrap pricing-cell pricing-cell--row" data-label="Промокод">
                 <input
+                  disabled={!canEdit}
+                  readOnly={!canEdit}
                   type="checkbox"
                   checked={draft?.promoOnlyNoDiscount ?? Boolean(source.promo_only_no_discount)}
                   onChange={(event) => {

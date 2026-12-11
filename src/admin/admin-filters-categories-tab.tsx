@@ -1,3 +1,5 @@
+import { useAdminPermissions } from "../shared/use-admin-permissions";
+import { AdminEditPermissionContext, useAdminEditPermission } from "../shared/admin-edit-permission-context";
 import { useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from "react";
 import { createPortal } from "react-dom";
 import { Link } from "react-router-dom";
@@ -1146,6 +1148,7 @@ function FilterEditor({
   removeManualProduct: (productId: number) => void;
   toggleManualProductHidden: (productId: number) => void;
 }) {
+  const canEdit = useAdminEditPermission();
   const [deleteConfirmOpen, setDeleteConfirmOpen] = useState<boolean>(false);
   const deleteConfirmRef = useRef<HTMLDivElement | null>(null);
 
@@ -1174,7 +1177,13 @@ function FilterEditor({
         <div className="taxonomy-field-stack">
           <label className="taxonomy-field">
             <span>Название</span>
-            <input type="text" value={filter.label} onChange={(event) => updateFilterLabel(event.target.value)} />
+            <input
+              type="text"
+              value={filter.label}
+              onChange={(event) => updateFilterLabel(event.target.value)}
+              disabled={!canEdit}
+              readOnly={!canEdit}
+            />
           </label>
           <div className="taxonomy-field-actions">
             <label className="ui-switch ui-switch--compact">
@@ -1182,6 +1191,7 @@ function FilterEditor({
                 type="checkbox"
                 checked={filter.is_enabled}
                 onChange={(event) => setFilterEnabled(Boolean(event.target.checked))}
+                disabled={!canEdit}
               />
               <span className="ui-switch-track">
                 <span className="ui-switch-thumb" />
@@ -1192,6 +1202,7 @@ function FilterEditor({
               <button
                 type="button"
                 className="taxonomy-action-btn taxonomy-action-btn--danger"
+                hidden={!canEdit}
                 onClick={() => {
                   if (!requiresDeleteConfirm) {
                     deleteSelectedFilter();
@@ -1224,8 +1235,8 @@ function FilterEditor({
             value={filter.display_label}
             onChange={(event) => updateFilterDisplayLabel(event.target.value)}
             placeholder={filter.label}
-            disabled={kind === "multifilter"}
-            readOnly={kind === "multifilter"}
+            disabled={kind === "multifilter" || !canEdit}
+            readOnly={kind === "multifilter" || !canEdit}
           />
         </label>
         {isRootMultifilter ? (
@@ -1237,6 +1248,7 @@ function FilterEditor({
                 const nextValue = Number(event.target.value);
                 setFilterMobilePairRootId(Number.isFinite(nextValue) && nextValue > 0 ? nextValue : null);
               }}
+              disabled={!canEdit}
             >
               <option value="">Без объединения</option>
               {mobilePairOptions.map((option) => (
@@ -1255,7 +1267,7 @@ function FilterEditor({
         placeholder="Например: outerwear"
         onAdd={(value) => addKeyword("local_category_keywords", value)}
         onRemove={(value) => removeKeyword("local_category_keywords", value)}
-        disabled={rulesLocked}
+        disabled={rulesLocked || !canEdit}
       />
 
       <KeywordField
@@ -1264,7 +1276,7 @@ function FilterEditor({
         placeholder="Например: bomber"
         onAdd={(value) => addKeyword("title_keywords", value)}
         onRemove={(value) => removeKeyword("title_keywords", value)}
-        disabled={rulesLocked}
+        disabled={rulesLocked || !canEdit}
       />
 
       <div className={rulesLocked ? "taxonomy-panel-block taxonomy-panel-block--disabled" : "taxonomy-panel-block"}>
@@ -1274,7 +1286,7 @@ function FilterEditor({
             value={manualSearchInput}
             onChange={(event) => setManualSearchInput(event.target.value)}
             placeholder="Искать по бренду, названию товара, источнику или локальной категории"
-            disabled={rulesLocked}
+            disabled={rulesLocked || !canEdit}
           />
         </div>
         {manualSearchLoading ? <ManualProductListSkeleton rows={2} /> : null}
@@ -1286,7 +1298,7 @@ function FilterEditor({
           actionLabel="Добавить"
           onAction={addManualProduct}
           onToggleHidden={toggleManualProductHidden}
-          disabled={rulesLocked}
+          disabled={rulesLocked || !canEdit}
         />
         {filter.rules.manual_products.length > 0 ? <h4 className="taxonomy-panel-title taxonomy-panel-title--manual-products">Добавленные товары</h4> : null}
         <ManualProductList
@@ -1294,7 +1306,7 @@ function FilterEditor({
           actionLabel="Удалить"
           onAction={removeManualProduct}
           onToggleHidden={toggleManualProductHidden}
-          disabled={rulesLocked}
+          disabled={rulesLocked || !canEdit}
         />
       </div>
     </>
@@ -1310,6 +1322,7 @@ function CategoryEditor({
   designerDirectory: AdminDesignerDirectoryItem[];
   filters: AdminFilterTreeNode[];
 }) {
+  const canEdit = useAdminEditPermission();
   const [designerQuery, setDesignerQuery] = useState<string>("");
   const [designersExpanded, setDesignersExpanded] = useState<boolean>(false);
 
@@ -1420,6 +1433,7 @@ function CategoryLinkedEditor({
   onSetRestrictByGender: (value: boolean) => void;
   onRemove: () => void;
 }) {
+  const canEdit = useAdminEditPermission();
   if (!item || !category) {
     return <p className="muted">Выбери привязанную сущность слева.</p>;
   }
@@ -1494,6 +1508,7 @@ function CategoryLinkedEditor({
           <button
             type="button"
             className="taxonomy-action-btn taxonomy-action-btn--danger"
+            hidden={!canEdit}
             onClick={onRemove}
             disabled={!canRemoveAttachment}
           >
@@ -1584,6 +1599,7 @@ function CustomCatalogEditor({
   removeCustomCatalogProduct: (productId: number) => void;
   toggleManualProductHidden: (productId: number) => void;
 }) {
+  const canEdit = useAdminEditPermission();
   const [deleteConfirmOpen, setDeleteConfirmOpen] = useState<boolean>(false);
   const deleteConfirmRef = useRef<HTMLDivElement | null>(null);
 
@@ -1602,7 +1618,13 @@ function CustomCatalogEditor({
         <div className="taxonomy-field-stack">
           <label className="taxonomy-field">
             <span>Название</span>
-            <input type="text" value={customCatalog.label} onChange={(event) => updateCustomCatalogLabel(event.target.value)} />
+            <input
+              type="text"
+              value={customCatalog.label}
+              onChange={(event) => updateCustomCatalogLabel(event.target.value)}
+              disabled={!canEdit}
+              readOnly={!canEdit}
+            />
           </label>
           <label className="taxonomy-field">
             <span>Описание</span>
@@ -1610,6 +1632,8 @@ function CustomCatalogEditor({
               rows={4}
               value={customCatalog.description}
               onChange={(event) => updateCustomCatalogDescription(event.target.value)}
+              disabled={!canEdit}
+              readOnly={!canEdit}
             />
           </label>
           <div className="taxonomy-field-actions">
@@ -1618,6 +1642,7 @@ function CustomCatalogEditor({
                 type="checkbox"
                 checked={customCatalog.is_enabled}
                 onChange={(event) => setCustomCatalogEnabled(Boolean(event.target.checked))}
+                disabled={!canEdit}
               />
               <span className="ui-switch-track">
                 <span className="ui-switch-thumb" />
@@ -1625,7 +1650,12 @@ function CustomCatalogEditor({
               <span className="ui-switch-text">Включен</span>
             </label>
             <div ref={deleteConfirmRef} className="taxonomy-delete-confirm">
-              <button type="button" className="taxonomy-action-btn taxonomy-action-btn--danger" onClick={() => setDeleteConfirmOpen((prev) => !prev)}>
+              <button
+                type="button"
+                className="taxonomy-action-btn taxonomy-action-btn--danger"
+                hidden={!canEdit}
+                onClick={() => setDeleteConfirmOpen((prev) => !prev)}
+              >
                 Удалить
               </button>
               <DeleteConfirmPopover
@@ -1655,6 +1685,8 @@ function CustomCatalogEditor({
             value={catalogSearchInput}
             onChange={(event) => setCatalogSearchInput(event.target.value)}
             placeholder="Искать по бренду, названию товара, источнику или локальной категории"
+            disabled={!canEdit}
+            readOnly={!canEdit}
           />
         </div>
         {catalogSearchLoading ? <ManualProductListSkeleton rows={2} /> : null}
@@ -1666,7 +1698,7 @@ function CustomCatalogEditor({
           actionLabel="Добавить"
           onAction={addCustomCatalogProduct}
           onToggleHidden={toggleManualProductHidden}
-          disabled={false}
+          disabled={!canEdit}
         />
         {customCatalog.manual_products.length > 0 ? <h4 className="taxonomy-panel-title taxonomy-panel-title--manual-products">Добавленные товары</h4> : null}
         <ManualProductList
@@ -1674,7 +1706,7 @@ function CustomCatalogEditor({
           actionLabel="Удалить"
           onAction={removeCustomCatalogProduct}
           onToggleHidden={toggleManualProductHidden}
-          disabled={false}
+          disabled={!canEdit}
         />
       </div>
     </>
@@ -1682,6 +1714,8 @@ function CustomCatalogEditor({
 }
 
 export function AdminFiltersCategoriesTab({ onToast }: { onToast?: (message: string) => void }) {
+  const permissions = useAdminPermissions();
+  const canEditTaxonomy = permissions.ready && permissions.canEdit("control.categories");
   const {
     loading,
     filters,
@@ -1892,6 +1926,7 @@ export function AdminFiltersCategoriesTab({ onToast }: { onToast?: (message: str
     <div className="card">
       <div className="taxonomy-page-head">
         <h2>Структура витрины</h2>
+        {canEditTaxonomy ? (
         <div className="taxonomy-page-head-actions">
           <button
             type="button"
@@ -1904,11 +1939,13 @@ export function AdminFiltersCategoriesTab({ onToast }: { onToast?: (message: str
             {filterAssignmentRebuildButtonLabel}
           </button>
         </div>
+        ) : null}
       </div>
 
       {loading && filters.length === 0 && categories.length === 0 && customCatalogs.length === 0 ? (
         <AdminTaxonomySkeleton />
       ) : (
+        <AdminEditPermissionContext.Provider value={canEditTaxonomy}>
         <div className="taxonomy-shell">
           <div className="taxonomy-sidebar">
             <TreeBlock
@@ -1918,9 +1955,9 @@ export function AdminFiltersCategoriesTab({ onToast }: { onToast?: (message: str
               onSelect={handleSelectFilter}
               onCreate={handleCreateFilterNode}
               note=""
-              showRootCreateButton
-              showNodeCreateButton
-              canDrag
+              showRootCreateButton={canEditTaxonomy}
+              showNodeCreateButton={canEditTaxonomy}
+              canDrag={canEditTaxonomy}
               dragActiveId={draggedFilterId}
               dropTarget={dropTargetFilter}
               itemDropMode="inside"
@@ -1936,10 +1973,10 @@ export function AdminFiltersCategoriesTab({ onToast }: { onToast?: (message: str
               onSelect={handleSelectCustomCatalog}
               onCreate={() => handleCreateCustomCatalog()}
               note=""
-              showRootCreateButton
+              showRootCreateButton={canEditTaxonomy}
               rootCreateLabel="+ Добавить"
               showNodeCreateButton={false}
-              canDrag
+              canDrag={canEditTaxonomy}
               dragActiveId={draggedCustomCatalogId}
               dropTarget={dropTargetCustomCatalog}
               itemDropMode="before"
@@ -2053,6 +2090,7 @@ export function AdminFiltersCategoriesTab({ onToast }: { onToast?: (message: str
             </div>
           ) : null}
         </div>
+        </AdminEditPermissionContext.Provider>
       )}
     </div>
   );

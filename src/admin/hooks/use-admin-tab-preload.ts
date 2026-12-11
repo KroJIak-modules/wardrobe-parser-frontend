@@ -11,6 +11,7 @@ type UseAdminTabPreloadParams = {
   ensureDedupLoaded: (force?: boolean) => Promise<void>;
   ensureCategoriesLoaded: (force?: boolean) => Promise<void>;
   refreshSourcesOnly: () => Promise<void>;
+  canReadSources: boolean;
 };
 
 export function useAdminTabPreload({
@@ -23,6 +24,7 @@ export function useAdminTabPreload({
   ensureDedupLoaded,
   ensureCategoriesLoaded,
   refreshSourcesOnly,
+  canReadSources,
 }: UseAdminTabPreloadParams) {
   const ensurePricingLoadedRef = useRef(ensurePricingLoaded);
   const ensureAdminUiLoadedRef = useRef(ensureAdminUiLoaded);
@@ -89,14 +91,18 @@ export function useAdminTabPreload({
         return;
       }
       if (tab === "sources") {
+        // Список источников грузим только при правах «Источники — Просмотр»:
+        // у человека с одними правами синхронизации его нет.
         await Promise.all([
-          refreshSourcesOnlyRef.current(),
+          canReadSources ? refreshSourcesOnlyRef.current() : Promise.resolve(),
           ensureAdminUiLoadedRef.current(true),
         ]);
         return;
       }
       if (tab === "products") {
-        await refreshSourcesOnlyRef.current();
+        if (canReadSources) {
+          await refreshSourcesOnlyRef.current();
+        }
       }
     };
     void run();

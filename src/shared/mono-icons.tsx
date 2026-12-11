@@ -95,6 +95,14 @@ export function IconInfo({ className }: IconProps) {
   );
 }
 
+export function IconLock({ className }: IconProps) {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" className={className} aria-hidden="true">
+      <path d="M7.5 10.5V7.875C7.5 5.565 9.341 3.75 12 3.75C14.659 3.75 16.5 5.565 16.5 7.875V10.5M6 10.5H18C18.552 10.5 19 10.948 19 11.5V19.5C19 20.052 18.552 20.5 18 20.5H6C5.448 20.5 5 20.052 5 19.5V11.5C5 10.948 5.448 10.5 6 10.5Z" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
 export function IconPencil({ className }: IconProps) {
   return (
     <svg viewBox="0 0 24 24" fill="none" className={className} aria-hidden="true">

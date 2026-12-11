@@ -1,3 +1,4 @@
+import { useAdminEditPermission } from "../shared/admin-edit-permission-context";
 import type { Dispatch, SetStateAction } from "react";
 import type { PricingSettings } from "../shared/live-data-context";
 import { finalRoundingOptions, pricingFieldMeta } from "./admin-constants";
@@ -24,6 +25,9 @@ export function AdminPricingCoreFieldsSection({
   finalRoundingModeDraft,
   setFinalRoundingModeDraft,
 }: Props) {
+  // Формулы и тарифы меняют цены — только при праве редактирования.
+  const canEdit = useAdminEditPermission();
+
   return (
     <div className="pricing-settings-grid">
       <label className="pricing-settings-field">
@@ -34,7 +38,7 @@ export function AdminPricingCoreFieldsSection({
           </span>
           <HelpHint text="Отдельная наценка к SUB. Пример: 0.25 означает +25%, применяется как (1 + MUP)." />
         </span>
-        <input type="text" inputMode="decimal" value={markupRateDraft} onChange={(event) => setMarkupRateDraft(event.target.value)} />
+        <input type="text" inputMode="decimal" disabled={!canEdit} readOnly={!canEdit} value={markupRateDraft} onChange={(event) => setMarkupRateDraft(event.target.value)} />
       </label>
       {pricingFieldMeta.map((field) => (
         <label key={field.key} className="pricing-settings-field">
@@ -46,6 +50,8 @@ export function AdminPricingCoreFieldsSection({
             <HelpHint text={field.hint} />
           </span>
           <input
+            disabled={!canEdit}
+            readOnly={!canEdit}
             type="text"
             inputMode="decimal"
             value={pricingDrafts[field.key] ?? String(pricingSettings[field.key])}
@@ -64,7 +70,7 @@ export function AdminPricingCoreFieldsSection({
           </span>
           <HelpHint text="Управляет финальным округлением цены. Применяется вместо старого жесткого ceil в формуле." />
         </span>
-        <select value={finalRoundingModeDraft} onChange={(event) => setFinalRoundingModeDraft(normalizeFinalRoundingMode(event.target.value, "unit"))}>
+        <select disabled={!canEdit} value={finalRoundingModeDraft} onChange={(event) => setFinalRoundingModeDraft(normalizeFinalRoundingMode(event.target.value, "unit"))}>
           {finalRoundingOptions.map((item) => (
             <option key={item.value} value={item.value}>
               {item.label}
