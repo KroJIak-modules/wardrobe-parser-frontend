@@ -207,23 +207,25 @@ export function AdminDedupCandidatesView({
   return (
     <>
       {loadingDedupCandidates && visibleCandidates.length === 0 ? <AdminDedupSkeleton rows={3} /> : null}
-      <div className="dedup-legend" aria-label="Описание действий">
-        <Info size={18} aria-label="Как работают действия" />
-        <div className="dedup-legend__icons">
-          <span className="dedup-tooltip" tabIndex={0} aria-label="Соединить: объединяет товары в одну карточку. Например, две одинаковые модели из разных источников станут одним товаром.">
-            <Merge size={20} />
-            <span className="dedup-tooltip__content" role="tooltip">Соединить: объединяет товары в одну карточку. Например, две одинаковые модели из разных источников станут одним товаром.</span>
-          </span>
-          <span className="dedup-tooltip" tabIndex={0} aria-label="Оставить один: выберите левый или правый товар; второй будет скрыт. Например, когда одна карточка заполнена точнее.">
-            <CopyMinus size={20} />
-            <span className="dedup-tooltip__content" role="tooltip">Оставить один: выберите левый или правый товар; второй будет скрыт. Например, когда одна карточка заполнена точнее.</span>
-          </span>
-          <span className="dedup-tooltip" tabIndex={0} aria-label="Не дубль: помечает пару как разные товары. Например, похожие модели обуви больше не будут предложены как дубликаты.">
-            <Ban size={20} />
-            <span className="dedup-tooltip__content" role="tooltip">Не дубль: помечает пару как разные товары; например, похожие модели обуви больше не будут предложены как дубликаты.</span>
-          </span>
+      {canEditDedup ? (
+        <div className="dedup-legend" aria-label="Описание действий">
+          <Info size={18} aria-label="Как работают действия" />
+          <div className="dedup-legend__icons">
+            <span className="dedup-tooltip" tabIndex={0} aria-label="Соединить: объединяет товары в одну карточку. Например, две одинаковые модели из разных источников станут одним товаром.">
+              <Merge size={20} />
+              <span className="dedup-tooltip__content" role="tooltip">Соединить: объединяет товары в одну карточку. Например, две одинаковые модели из разных источников станут одним товаром.</span>
+            </span>
+            <span className="dedup-tooltip" tabIndex={0} aria-label="Оставить один: выберите левый или правый товар; второй будет скрыт. Например, когда одна карточка заполнена точнее.">
+              <CopyMinus size={20} />
+              <span className="dedup-tooltip__content" role="tooltip">Оставить один: выберите левый или правый товар; второй будет скрыт. Например, когда одна карточка заполнена точнее.</span>
+            </span>
+            <span className="dedup-tooltip" tabIndex={0} aria-label="Не дубль: помечает пару как разные товары. Например, похожие модели обуви больше не будут предложены как дубликаты.">
+              <Ban size={20} />
+              <span className="dedup-tooltip__content" role="tooltip">Не дубль: помечает пару как разные товары; например, похожие модели обуви больше не будут предложены как дубликаты.</span>
+            </span>
+          </div>
         </div>
-      </div>
+      ) : null}
       <div className="dedup-list">
         {visibleCandidates.map((candidate) => {
           const pairResolution = resolvedPairs[candidate.pair_key]?.resolution;

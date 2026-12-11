@@ -1,5 +1,6 @@
 import { useAdminPermissions } from "../shared/use-admin-permissions";
 import { useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
+import { Trash2 } from "lucide-react";
 import type { AdminFinalDesigner, AdminDesignerSourceRow } from "./admin-types";
 import type { DesignerViewKind } from "./admin-designers-api";
 import { EmptyState } from "../shared/empty-state";
@@ -348,26 +349,32 @@ export function AdminDesignersTab({
                 <span>Новые</span>
               </label>
             </div>
-            <button
-              type="button"
-              onClick={() => onMarkAllViewed(viewMode === "sources" ? "brands" : "designers")}
-              disabled={saving || markAllViewedPending !== null}
-              title={
-                viewMode === "sources"
-                  ? "Пометить все бренды-источники как просмотренные"
-                  : "Пометить всех дизайнеров каталога как просмотренные"
-              }
-            >
-              {markAllViewedPending !== null ? "Отмечаем..." : "Отметить все просмотренным"}
-            </button>
-            <button
-              type="button"
-              className="designers-tab-create"
-              disabled={saving || designerNameOptions.length === 0}
-              onClick={() => onCreateDesigner("")}
-            >
-              Создать дизайнера
-            </button>
+            <div className="designers-tab-summary__actions">
+            {canEditDesigners && viewMode === "designers" ? (
+              <button
+                type="button"
+                className="designers-tab-create"
+                disabled={saving}
+                onClick={() => onCreateDesigner("")}
+              >
+                Создать дизайнера
+              </button>
+            ) : null}
+            {canEditDesigners ? (
+              <button
+                type="button"
+                onClick={() => onMarkAllViewed(viewMode === "sources" ? "brands" : "designers")}
+                disabled={saving || markAllViewedPending !== null}
+                title={
+                  viewMode === "sources"
+                    ? "Пометить все бренды-источники как просмотренные"
+                    : "Пометить всех дизайнеров каталога как просмотренные"
+                }
+              >
+                {markAllViewedPending !== null ? "Отмечаем..." : "Отметить все просмотренным"}
+              </button>
+            ) : null}
+            </div>
           </div>
         </div>
       </div>
@@ -395,7 +402,7 @@ export function AdminDesignersTab({
                 >
                   <div className="designers-item__header designers-item__header--between">
                     <div className="designers-item__actions">
-                      {row.is_new ? (
+                      {canEditDesigners && row.is_new ? (
                         <button
                           type="button"
                           className="designers-new-badge"
@@ -405,7 +412,7 @@ export function AdminDesignersTab({
                           NEW
                         </button>
                       ) : null}
-                      {row.is_again ? (
+                      {canEditDesigners && row.is_again ? (
                         <button
                           type="button"
                           className="designers-again-badge"
@@ -491,7 +498,7 @@ export function AdminDesignersTab({
                 >
                   <div className="designers-item__header designers-item__header--between">
                     <div className="designers-item__actions">
-                      {item.designer.is_new ? (
+                      {canEditDesigners && item.designer.is_new ? (
                         <button
                           type="button"
                           className="designers-new-badge"
@@ -501,7 +508,7 @@ export function AdminDesignersTab({
                           NEW
                         </button>
                       ) : null}
-                      {item.designer.is_again ? (
+                      {canEditDesigners && item.designer.is_again ? (
                         <button
                           type="button"
                           className="designers-again-badge"
@@ -520,7 +527,7 @@ export function AdminDesignersTab({
                         <input
                           type="checkbox"
                           checked={item.allIncluded}
-                        disabled={saving || item.linkedRows.length === 0}
+                          disabled={saving || !canEditDesigners || item.linkedRows.length === 0}
                           onChange={(event) => {
                             for (const row of item.linkedRows) {
                               onToggleIncludeInDesigners(row.source_brand, event.target.checked);
@@ -532,14 +539,18 @@ export function AdminDesignersTab({
                         </span>
                         <span className="ui-switch-text">{stateLabel}</span>
                       </label>
-                      <button
-                        type="button"
-                        className="designers-item__delete"
-                        onClick={() => void onDeleteDesigner(item.designer.id)}
-                        disabled={saving}
-                      >
-                        Удалить
-                      </button>
+                      {canEditDesigners ? (
+                        <button
+                          type="button"
+                          className="designers-item__delete designers-item__delete--icon"
+                          title="Удалить дизайнера"
+                          aria-label={`Удалить дизайнера ${normalizeText(item.designer.name) || "без имени"}`}
+                          onClick={() => void onDeleteDesigner(item.designer.id)}
+                          disabled={saving}
+                        >
+                          <Trash2 className="icon-svg" aria-hidden="true" />
+                        </button>
+                      ) : null}
                     </div>
                   </div>
 
@@ -550,7 +561,7 @@ export function AdminDesignersTab({
                         <select
                           className="input"
                           value={item.hasValidName || !normalizeText(item.designer.name) ? item.designer.name : ""}
-                          disabled={saving}
+                          disabled={saving || !canEditDesigners}
                           onChange={(event) => onChangeFinalDesignerName(item.designer.id, event.target.value)}
                         >
                           <option value="" disabled={item.hasValidName}>
@@ -576,7 +587,7 @@ export function AdminDesignersTab({
                       <textarea
                         rows={4}
                         value={item.designer.description}
-                        disabled={saving}
+                        disabled={saving || !canEditDesigners}
                         onChange={(event) => onChangeFinalDesignerDescription(item.designer.id, event.target.value)}
                         placeholder="Описание дизайнера."
                       />

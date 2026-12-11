@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import "katex/dist/katex.min.css";
 import { useLiveData } from "../shared/live-data-context";
@@ -19,6 +19,7 @@ import { useAdminDedupActions } from "./hooks/use-admin-dedup-actions";
 import { useAdminPricingSettingsSync } from "./hooks/use-admin-pricing-settings-sync";
 import { useAdminPricingSuppliers } from "./hooks/use-admin-pricing-suppliers";
 import { useAdminSourcePricing } from "./hooks/use-admin-source-pricing";
+import { useAdminPricingSources } from "./hooks/use-admin-pricing-sources";
 import { useAdminSvcRules } from "./hooks/use-admin-svc-rules";
 import { useAdminShowcase } from "./hooks/use-admin-showcase";
 import { useAdminSettingsTransfer } from "./hooks/use-admin-settings-transfer";
@@ -41,6 +42,7 @@ import { AdminOverlays } from "./admin-overlays";
 import { useAdminProductCreate } from "./hooks/use-admin-product-create";
 import type {
   AdminTab,
+  CurrencyCode,
   SupplierCategory,
 } from "./admin-types";
 
@@ -91,6 +93,7 @@ function AdminPageContent({ adminMe }: { adminMe: AdminMePayload | null }) {
   const canEditContent = hasAnyAdminPermission(adminMe, "control.content.edit");
   const canReadContent = hasAnyAdminPermission(adminMe, "control.content.read");
   const canReadSources = hasAnyAdminPermission(adminMe, "control.sources.read");
+  const canReadPricing = hasAnyAdminPermission(adminMe, "control.pricing.read");
   const canReadSettingsTransfer = hasAnyAdminPermission(adminMe, "control.settings_transfer.read");
   const canEditSettingsTransfer = hasAnyAdminPermission(adminMe, "control.settings_transfer.edit");
   const visibleTabs = useMemo(
@@ -501,6 +504,23 @@ function AdminPageContent({ adminMe }: { adminMe: AdminMePayload | null }) {
     deletePricingSupplier,
     pushToast,
   });
+  const { pricingSources, refreshPricingSources } = useAdminPricingSources({ enabled: canReadPricing });
+  const assignSourceSupplierAndRefresh = useCallback(
+    async (sourceKey: string, payload: {
+      supplier_id: number;
+      promo_factor: number;
+      promo_only_no_discount: boolean;
+      buyout_surcharge_value: number | null;
+      buyout_surcharge_currency: CurrencyCode | null;
+    }) => {
+      const result = await assignSourceSupplier(sourceKey, payload);
+      if (result.ok) {
+        void refreshPricingSources();
+      }
+      return result;
+    },
+    [assignSourceSupplier, refreshPricingSources]
+  );
   const {
     pricingRates,
     thresholdDrafts,
@@ -511,8 +531,8 @@ function AdminPageContent({ adminMe }: { adminMe: AdminMePayload | null }) {
   } = useAdminSourcePricing({
     pricingSettings,
     pricingDrafts,
-    sources,
-    assignSourceSupplier,
+    sources: pricingSources,
+    assignSourceSupplier: assignSourceSupplierAndRefresh,
     updatePricingSettings,
     pushToast,
   });
@@ -767,7 +787,7 @@ function AdminPageContent({ adminMe }: { adminMe: AdminMePayload | null }) {
       newSupplierName,
       setNewSupplierName,
       onCreateMainSupplier,
-      sources,
+      sources: pricingSources,
       sourcePricingDrafts,
       setSourcePricingDrafts,
       sourcePricingSuppliers: mainPricingSuppliers,
@@ -841,6 +861,7 @@ function AdminPageContent({ adminMe }: { adminMe: AdminMePayload | null }) {
             canRunSync={canRunSync}
             canCancelSync={canCancelSync}
             canReadSync={canReadSync}
+            canEditSync={canEditSync}
             canCreateProduct={canCreateProduct}
             latestJob={latestJob}
             onRunSync={onRunSync}

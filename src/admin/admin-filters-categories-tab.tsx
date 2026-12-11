@@ -1202,8 +1202,11 @@ function FilterEditor({
               <button
                 type="button"
                 className="taxonomy-action-btn taxonomy-action-btn--danger"
-                hidden={!canEdit}
+                disabled={!canEdit}
                 onClick={() => {
+                  if (!canEdit) {
+                    return;
+                  }
                   if (!requiresDeleteConfirm) {
                     deleteSelectedFilter();
                     onDelete();
@@ -1477,7 +1480,7 @@ function CategoryLinkedEditor({
         <div className="taxonomy-linked-switches">
           <div className="taxonomy-linked-actions taxonomy-linked-actions--switch">
             <label className="ui-switch ui-switch--compact">
-              <input type="checkbox" checked={item.isNodeHidden} onChange={() => onToggleHidden()} disabled={!canToggleHidden} />
+              <input type="checkbox" checked={item.isNodeHidden} onChange={() => onToggleHidden()} disabled={!canEdit || !canToggleHidden} />
               <span className="ui-switch-track">
                 <span className="ui-switch-thumb" />
               </span>
@@ -1492,6 +1495,7 @@ function CategoryLinkedEditor({
                   type="checkbox"
                   checked={sourceNode.restrict_by_gender}
                   onChange={(event) => onSetRestrictByGender(Boolean(event.target.checked))}
+                  disabled={!canEdit}
                 />
                 <span className="ui-switch-track">
                   <span className="ui-switch-thumb" />
@@ -1508,9 +1512,13 @@ function CategoryLinkedEditor({
           <button
             type="button"
             className="taxonomy-action-btn taxonomy-action-btn--danger"
-            hidden={!canEdit}
-            onClick={onRemove}
-            disabled={!canRemoveAttachment}
+            disabled={!canEdit || !canRemoveAttachment}
+            onClick={() => {
+              if (!canEdit) {
+                return;
+              }
+              onRemove();
+            }}
           >
             Убрать
           </button>
@@ -1653,8 +1661,13 @@ function CustomCatalogEditor({
               <button
                 type="button"
                 className="taxonomy-action-btn taxonomy-action-btn--danger"
-                hidden={!canEdit}
-                onClick={() => setDeleteConfirmOpen((prev) => !prev)}
+                disabled={!canEdit}
+                onClick={() => {
+                  if (!canEdit) {
+                    return;
+                  }
+                  setDeleteConfirmOpen((prev) => !prev);
+                }}
               >
                 Удалить
               </button>

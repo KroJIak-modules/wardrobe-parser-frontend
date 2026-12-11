@@ -559,6 +559,15 @@ body {
   box-sizing: border-box;
 }
 
+/*
+ * Атрибут hidden должен всегда скрывать элемент: иначе CSS-правила вроде
+ * display: inline-flex у кнопок перебивают его, и заблокированные действия
+ * остаются видимыми.
+ */
+[hidden] {
+  display: none !important;
+}
+
 body {
   margin: 0;
   background: #f6f6f6;
@@ -7058,7 +7067,6 @@ button:disabled {
   display: inline-flex;
   align-items: center;
   min-height: 30px;
-  margin-left: auto;
   padding: 0 12px;
   border: 1px solid #d8dee8;
   border-radius: 10px;
@@ -7231,6 +7239,29 @@ button:disabled {
 .designers-item__delete:hover {
   border-color: #d79595;
   background: #ffefef;
+}
+
+/* Квадратная кнопка-иконка (например, удаление дизайнера). */
+.designers-item__delete--icon {
+  width: 32px;
+  min-width: 32px;
+  height: 32px;
+  min-height: 32px;
+  padding: 0;
+  border-radius: 10px;
+}
+
+.designers-item__delete--icon .icon-svg {
+  width: 17px;
+  height: 17px;
+}
+
+.designers-tab-summary__actions {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
 }
 
 .designers-item__related-list {

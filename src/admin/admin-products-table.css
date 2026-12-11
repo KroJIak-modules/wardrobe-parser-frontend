@@ -45,15 +45,15 @@
     opacity 0.16s ease;
 }
 
-.products-table-status-btn:hover:not(:disabled),
-.products-table-status-btn:focus-visible:not(:disabled) {
+.products-table-status-btn:hover:not(:disabled):not(.products-table-status-btn--static),
+.products-table-status-btn:focus-visible:not(:disabled):not(.products-table-status-btn--static) {
   transform: translateY(-1px);
   box-shadow: 0 8px 18px rgba(16, 24, 40, 0.08);
   outline: none;
 }
 
-.products-table-status-btn--state-pill:hover:not(:disabled),
-.products-table-status-btn--state-pill:focus-visible:not(:disabled) {
+.products-table-status-btn--state-pill:hover:not(:disabled):not(.products-table-status-btn--static),
+.products-table-status-btn--state-pill:focus-visible:not(:disabled):not(.products-table-status-btn--static) {
   filter: saturate(1.04);
   border-color: rgba(109, 124, 150, 0.16);
 }
@@ -66,15 +66,15 @@
 }
 
 /* Показатель состояния без права редактирования: не кнопка, без hover. */
-.products-table-status-btn--static,
-.products-table-status-btn--static:hover,
-.products-table-status-btn--static:focus-visible {
+.products-table-status-btn.products-table-status-btn--static,
+.products-table-status-btn.products-table-status-btn--static:hover,
+.products-table-status-btn.products-table-status-btn--static:focus-visible {
   cursor: default;
   transform: none;
   box-shadow: none;
   filter: none;
-  border-color: inherit;
   outline: none;
+  pointer-events: none;
 }
 
 .products-table-status-btn.status-pill--visible {

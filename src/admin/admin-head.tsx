@@ -6,6 +6,7 @@ type AdminHeadProps = {
   canRunSync: boolean;
   canCancelSync: boolean;
   canReadSync: boolean;
+  canEditSync: boolean;
   canCreateProduct: boolean;
   latestJob: JobsLatest;
   onRunSync: () => void;
@@ -20,6 +21,7 @@ export function AdminHead({
   canRunSync,
   canCancelSync,
   canReadSync,
+  canEditSync,
   canCreateProduct,
   latestJob,
   onRunSync,
@@ -32,7 +34,7 @@ export function AdminHead({
     <div className="admin-head">
       <h1>Панель управления</h1>
       <div className="actions">
-        {canReadSync ? (
+        {canEditSync ? (
           <>
             <button type="button" onClick={onRunSync} disabled={!canRunSync}>
               {isSyncInProgress ? "Синхронизация..." : "Синхронизировать товары"}

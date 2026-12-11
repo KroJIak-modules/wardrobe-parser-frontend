@@ -896,11 +896,11 @@ export function AdminSourcesTab({
                     ) : null}
                   </div>
                   <div className="source-card-actions">
-                    {!isPersonal && canReadSync ? (
+                    {!isPersonal && canEditSync ? (
                       <button
                         type="button"
                         className="btn btn-primary"
-                        disabled={!canEditSync || thisSourceDisabled || !source.enabled}
+                        disabled={thisSourceDisabled || !source.enabled}
                         onClick={() => {
                           void (async () => {
                             const result = await runSyncForSource(source.key);
