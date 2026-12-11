@@ -8,6 +8,7 @@ import { hasAnyAdminPermission } from "../shared/admin-permissions";
 import {
   normalizeAdminTab,
   tabs,
+  canOpenAdminTab,
 } from "./admin-constants";
 import { formatCompactNumber, normalizeSupplierCategory } from "./admin-formatters";
 import { formatDateTime, formatSyncStatusRu } from "./admin-sync-formatters";
@@ -84,34 +85,17 @@ function AdminPageContent({ adminMe }: { adminMe: AdminMePayload | null }) {
 
   useAdminPageLifecycle(navigate, tab, tabParam);
 
-  const canReadSync = hasAnyAdminPermission(adminMe, "control.sync.read", "control.sources.read");
-  const canEditSync = hasAnyAdminPermission(adminMe, "control.sync.edit", "control.sources.edit");
-  const canCreateProduct = hasAnyAdminPermission(adminMe, "control.products.edit");
-  const canEditContent = hasAnyAdminPermission(adminMe, "control.content.edit", "showcase.edit");
-  const canReadContent = hasAnyAdminPermission(adminMe, "control.content.read", "showcase.read");
-  const canReadSettingsTransfer = hasAnyAdminPermission(adminMe, "control.settings_transfer.read", "control.settings.read");
-  const canEditSettingsTransfer = hasAnyAdminPermission(adminMe, "control.settings_transfer.edit", "control.settings.edit");
-  const visibleTabs = useMemo(() => {
-    const allowed = (read: string, ...fallback: string[]) => hasAnyAdminPermission(adminMe, read, ...fallback);
-    return tabs.filter((item) => {
-      switch (item.key) {
-        case "products": return allowed("control.products.read");
-        case "dedup": return allowed("control.dedup.read");
-        case "showcase-structure": return allowed("control.categories.read");
-        case "designers": return allowed("control.designers.read");
-        case "sources": return allowed("control.sources.read");
-        case "pricing": return allowed("control.pricing.read");
-        case "payments": return allowed("control.payments.read", "control.settings.read");
-        case "weight": return allowed("control.weight.read");
-        case "content": return allowed("control.content.read", "showcase.read");
-        case "security":
-          return Boolean(adminMe?.is_superuser)
-            || allowed("control.site_access.read", "control.settings.read")
-            || allowed("control.settings_transfer.read", "control.settings.read");
-        default: return false;
-      }
-    });
-  }, [adminMe]);
+  const canReadSync = hasAnyAdminPermission(adminMe, "control.sync.read");
+  const canEditSync = hasAnyAdminPermission(adminMe, "control.sync.edit");
+  const canCreateProduct = hasAnyAdminPermission(adminMe, "control.showcase.edit");
+  const canEditContent = hasAnyAdminPermission(adminMe, "control.content.edit");
+  const canReadContent = hasAnyAdminPermission(adminMe, "control.content.read");
+  const canReadSettingsTransfer = hasAnyAdminPermission(adminMe, "control.settings_transfer.read");
+  const canEditSettingsTransfer = hasAnyAdminPermission(adminMe, "control.settings_transfer.edit");
+  const visibleTabs = useMemo(
+    () => tabs.filter((item) => canOpenAdminTab(adminMe, item.key)),
+    [adminMe],
+  );
 
   useEffect(() => {
     if (visibleTabs.length > 0 && !visibleTabs.some((item) => item.key === tab)) {
@@ -738,6 +722,7 @@ function AdminPageContent({ adminMe }: { adminMe: AdminMePayload | null }) {
       autoSyncLastError: adminUiSettings?.auto_sync_last_error || null,
       updateAdminUiSettings,
       canEditSync,
+      canReadSync,
       pushToast,
       onZoomImage: (url: string) => setZoomedImageUrl(url),
     },

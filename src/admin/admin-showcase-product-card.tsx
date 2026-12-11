@@ -13,6 +13,7 @@ import {
 import type { ShowcaseCatalogProduct } from "./showcase-contracts";
 import { saveAdminRouteScroll } from "./admin-route-scroll";
 import { publicProductUrl, publicSiteLabel } from "../shared/public-product-links";
+import { useAdminPermissions } from "../shared/use-admin-permissions";
 
 function statusLabel(status: ShowcaseCatalogProduct["status"]): string {
   if (status === "in_stock") {
@@ -119,6 +120,10 @@ export function AdminShowcaseProductCard({
   onHide: (productId: number) => void;
 }) {
   const location = useLocation();
+  const permissions = useAdminPermissions();
+  // Без права «Витрина и товары — Редактирование» кнопок «Скрыть товар» и
+  // «Кастомные каталоги» нет вовсе, и они не должны проскакивать при загрузке.
+  const canEditProduct = permissions.ready && permissions.canEdit("control.showcase");
   const href = `/product/${product.id}`;
   const productNavigationState = {
     showcaseReturnHref: `${location.pathname}${location.search}${location.hash}`,
@@ -258,28 +263,33 @@ export function AdminShowcaseProductCard({
           </p>
         </Link>
         <div className="showcase-product-card__quick-actions">
-          <button
-            type="button"
-            className="showcase-product-card__quick-action"
-            onClick={() => onHide(product.id)}
-            disabled={updating}
-            aria-label={hidden ? "Показать товар" : "Скрыть товар"}
-            title={hidden ? "Показать товар" : "Скрыть товар"}
-          >
-            {hidden ? <EyeOff size={18} aria-hidden="true" /> : <Eye size={18} aria-hidden="true" />}
-          </button>
-          <button
-            ref={customCatalogTriggerRef}
-            type="button"
-            className={customCatalogsOpen ? "showcase-product-card__quick-action showcase-product-card__quick-action--active" : "showcase-product-card__quick-action"}
-            onClick={toggleCustomCatalogs}
-            aria-expanded={customCatalogsOpen}
-            aria-controls={customCatalogPopoverId}
-            aria-label="Кастомные каталоги"
-            title="Кастомные каталоги"
-          >
-            <Star size={18} aria-hidden="true" />
-          </button>
+          {canEditProduct ? (
+            <button
+              type="button"
+              className="showcase-product-card__quick-action"
+              onClick={() => onHide(product.id)}
+              disabled={updating}
+              aria-label={hidden ? "Показать товар" : "Скрыть товар"}
+              title={hidden ? "Показать товар" : "Скрыть товар"}
+            >
+              {hidden ? <EyeOff size={18} aria-hidden="true" /> : <Eye size={18} aria-hidden="true" />}
+            </button>
+          ) : null}
+          {canEditProduct ? (
+            <button
+              ref={customCatalogTriggerRef}
+              type="button"
+              className={customCatalogsOpen ? "showcase-product-card__quick-action showcase-product-card__quick-action--active" : "showcase-product-card__quick-action"}
+              onClick={toggleCustomCatalogs}
+              aria-expanded={customCatalogsOpen}
+              aria-controls={customCatalogPopoverId}
+              aria-label="Кастомные каталоги"
+              title="Кастомные каталоги"
+            >
+              <Star size={18} aria-hidden="true" />
+            </button>
+          ) : null}
+          {canEditProduct ? (
           <FloatingPopover
             anchorRef={customCatalogTriggerRef}
             open={customCatalogsOpen}
@@ -322,6 +332,7 @@ export function AdminShowcaseProductCard({
               ) : null}
             </div>
           </FloatingPopover>
+          ) : null}
           <div className="showcase-product-card__source-menu">
             <a
               className="showcase-product-card__quick-action"

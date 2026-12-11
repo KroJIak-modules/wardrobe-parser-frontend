@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { RotateCcw } from "lucide-react";
 import { API_BASE, authFetch, getAdminMeCached } from "../shared/admin-auth";
 import { hasAnyAdminPermission } from "../shared/admin-permissions";
+import { canEditAdminScope, canReadAdminScope } from "../shared/admin-permission-scopes";
 import { IconEye, IconEyeOff } from "../shared/mono-icons";
 
 type SiteAccessSettings = {
@@ -87,8 +88,8 @@ export function AdminSiteAccessSection({ pushToast }: Props) {
     void getAdminMeCached()
       .then((admin) => {
         if (!active) return;
-        setCanRead(hasAnyAdminPermission(admin, "control.site_access.read", "control.settings.read"));
-        setCanEdit(hasAnyAdminPermission(admin, "control.site_access.edit", "control.settings.edit"));
+        setCanRead(canReadAdminScope(admin, "control.site_access"));
+        setCanEdit(canEditAdminScope(admin, "control.site_access"));
       })
       .finally(() => {
         if (active) setPermissionsLoading(false);

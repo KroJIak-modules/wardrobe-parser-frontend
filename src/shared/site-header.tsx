@@ -14,14 +14,16 @@ type SiteHeaderProps = {
   actions?: HeaderAction[];
   belowActions?: ReactNode;
   leadingAction?: ReactNode;
+  /** Куда ведёт логотип. По умолчанию — корень сайта. */
+  brandTo?: string;
 };
 
-export function SiteHeader({ actions = [], belowActions, leadingAction }: SiteHeaderProps) {
+export function SiteHeader({ actions = [], belowActions, leadingAction, brandTo = "/" }: SiteHeaderProps) {
   return (
     <header className="topbar">
       <div className="topbar-inner">
         {leadingAction}
-        <Link to="/" className="brand" aria-label="Anton Shell">
+        <Link to={brandTo} className="brand" aria-label="Anton Shell">
           <img src="/logo_anton_shell.svg" alt="Anton Shell" className="brand-logo" />
         </Link>
         <div className="topbar-actions-stack">

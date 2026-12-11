@@ -11,7 +11,8 @@ import {
   checkAdminSessionSilently,
   clearAdminSessionHints,
 } from "../shared/admin-auth";
-import { DEFAULT_ADMIN_TAB } from "./admin-constants";
+import { canOpenAdminTab, DEFAULT_ADMIN_TAB } from "./admin-constants";
+import { canReadAdminScope } from "../shared/admin-permission-scopes";
 import { AdminShowcaseCatalogPage } from "./admin-showcase-catalog-page";
 import { AdminShowcaseDesignersPage } from "./admin-showcase-designers-page";
 import { AdminPage } from "./admin-page";
@@ -181,32 +182,41 @@ function AdminProtectedRoute() {
 
   const visibleTabs = tabs.filter((item) => {
     if (!loaded) return false;
-    const allowed = (...permissions: string[]) => hasAnyAdminPermission(adminMe, ...permissions);
-    switch (item.key) {
-      case "products": return allowed("control.products.read");
-      case "dedup": return allowed("control.dedup.read");
-      case "showcase-structure": return allowed("control.categories.read");
-      case "designers": return allowed("control.designers.read");
-      case "sources": return allowed("control.sources.read");
-      case "pricing": return allowed("control.pricing.read");
-      case "payments": return allowed("control.payments.read", "control.settings.read");
-      case "weight": return allowed("control.weight.read");
-      case "content": return allowed("control.content.read", "showcase.read");
-      case "security":
-        return Boolean(adminMe?.is_superuser)
-          || allowed("control.site_access.read", "control.settings.read")
-          || allowed("control.settings_transfer.read", "control.settings.read");
-      default: return false;
-    }
+    return canOpenAdminTab(adminMe, item.key);
   });
 
   useEffect(() => {
-    if (loaded && visibleTabs.length > 0 && !visibleTabs.some((item) => item.key === tabParam)) {
-      navigate(`/control/${visibleTabs[0].key}`, { replace: true });
+    if (!loaded) {
+      return;
     }
-  }, [loaded, navigate, tabParam, visibleTabs]);
+    if (visibleTabs.length > 0) {
+      if (!visibleTabs.some((item) => item.key === tabParam)) {
+        navigate(`/control/${visibleTabs[0].key}`, { replace: true });
+      }
+      return;
+    }
+    // Ни одной вкладки панели управления: уводим туда, где доступ есть.
+    if (canReadAdminScope(adminMe, "control.showcase")) {
+      navigate("/catalog", { replace: true });
+    }
+  }, [adminMe, loaded, navigate, tabParam, visibleTabs]);
 
-  if (!loaded || visibleTabs.length === 0 || !visibleTabs.some((item) => item.key === tabParam)) {
+  if (!loaded) {
+    return null;
+  }
+
+  if (visibleTabs.length === 0) {
+    return (
+      <div className="login-page">
+        <div className="login-card">
+          <h1>Панель управления</h1>
+          <p className="muted">У вас нет доступных разделов. Обратитесь к администратору.</p>
+        </div>
+      </div>
+    );
+  }
+
+  if (!visibleTabs.some((item) => item.key === tabParam)) {
     return null;
   }
 

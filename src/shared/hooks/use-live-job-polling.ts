@@ -28,7 +28,7 @@ export function useLiveJobPolling({ latestJob, setLatestJob, refreshAfterTermina
     const timer = window.setInterval(async () => {
       try {
         const admin = await getAdminMeCached();
-        if (!hasAnyAdminPermission(admin, "control.sync.read", "control.sources.read")) {
+        if (!hasAnyAdminPermission(admin, "control.sync.read")) {
           return;
         }
         const res = await authFetch(`${API_BASE}/jobs/latest`);

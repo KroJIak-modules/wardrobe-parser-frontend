@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
 import { API_BASE, authFetch, getAdminMeCached } from "../shared/admin-auth";
+import { ADMIN_PERMISSION_SCOPES } from "../shared/admin-permission-scopes";
 
 type ScopeItem = {
   key: string;
@@ -47,22 +48,9 @@ type Props = {
   pushToast: (message: string, type?: "success" | "error") => void;
 };
 
-const SCOPE_LABELS: Record<string, string> = {
-  showcase: "Витрина и карточка товара",
-  "control.sources": "Источники и синхронизация",
-  "control.products": "Товары",
-  "control.dedup": "Дедубликация",
-  "control.categories": "Структура витрины",
-  "control.designers": "Дизайнеры",
-  "control.pricing": "Ценообразование",
-  "control.weight": "Вес",
-  "control.settings": "Системные настройки",
-  "control.payments": "Платежи",
-  "control.content": "Контент",
-  "control.sync": "Синхронизация",
-  "control.settings_transfer": "Перенос настроек",
-  "control.site_access": "Доступ к витрине",
-};
+const SCOPE_LABELS: Record<string, string> = Object.fromEntries(
+  ADMIN_PERMISSION_SCOPES.map((scope) => [scope.key, scope.label]),
+);
 
 const EMPTY_BOOTSTRAP: BootstrapPayload = {
   scopes: [],
@@ -459,14 +447,17 @@ export function AdminSettingsAccountsSection({ pushToast }: Props) {
                   />
                   <span>Просмотр</span>
                 </label>
-                <label className="admin-accounts-perm-check">
+                <label
+                  className={editRolePermissions.has(scope.read) ? "admin-accounts-perm-check" : "admin-accounts-perm-check admin-accounts-perm-check--locked"}
+                  title={editRolePermissions.has(scope.read) ? undefined : "Сначала выдайте «Просмотр» — без него редактирование недоступно"}
+                >
                   <input
                     type="checkbox"
                     checked={editRolePermissions.has(scope.edit)}
                     onChange={() => toggleEditPermission(scope.edit)}
-                    disabled={busy || !selectedRole}
+                    disabled={busy || !selectedRole || !editRolePermissions.has(scope.read)}
                   />
-                  <span>Изменение</span>
+                  <span>Редактирование</span>
                 </label>
               </div>
             </div>
@@ -522,14 +513,17 @@ export function AdminSettingsAccountsSection({ pushToast }: Props) {
                       />
                       <span>Просмотр</span>
                     </label>
-                    <label className="admin-accounts-perm-check">
+                    <label
+                      className={createRolePermissions.has(scope.read) ? "admin-accounts-perm-check" : "admin-accounts-perm-check admin-accounts-perm-check--locked"}
+                      title={createRolePermissions.has(scope.read) ? undefined : "Сначала выдайте «Просмотр» — без него редактирование недоступно"}
+                    >
                       <input
                         type="checkbox"
                         checked={createRolePermissions.has(scope.edit)}
                         onChange={() => toggleCreatePermission(scope.edit)}
-                        disabled={busy}
+                        disabled={busy || !createRolePermissions.has(scope.read)}
                       />
-                      <span>Изменение</span>
+                      <span>Редактирование</span>
                     </label>
                   </div>
                 </div>

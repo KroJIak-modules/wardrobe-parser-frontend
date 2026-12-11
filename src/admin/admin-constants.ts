@@ -1,4 +1,7 @@
 import type { AdminTab, CurrencyCode, FinalRoundingMode, PricingFieldKey } from "./admin-types";
+import type { AdminMePayload } from "../shared/admin-auth";
+import { hasAnyAdminPermission } from "../shared/admin-permissions";
+import { ADMIN_PERMISSION_SCOPES, type AdminScopeKey } from "../shared/admin-permission-scopes";
 
 const tabs: { key: AdminTab; label: string }[] = [
   { key: "products", label: "Все товары" },
@@ -12,6 +15,53 @@ const tabs: { key: AdminTab; label: string }[] = [
   { key: "content", label: "Контент" },
   { key: "security", label: "Безопасность" },
 ];
+
+// Какой раздел прав открывает вкладку панели управления.
+const ADMIN_TAB_SCOPE_KEYS: Record<AdminTab, AdminScopeKey | null> = {
+  products: "control.showcase",
+  dedup: "control.dedup",
+  "showcase-structure": "control.categories",
+  designers: "control.designers",
+  sources: "control.sources",
+  pricing: "control.pricing",
+  payments: "control.payments",
+  weight: "control.weight",
+  content: "control.content",
+  // «Безопасность» открывается суперпользователю либо тем, у кого есть
+  // права на пароль сайта или перенос настроек.
+  security: null,
+};
+
+const ADMIN_SCOPE_READ_KEYS: Record<AdminScopeKey, string> = Object.fromEntries(
+  ADMIN_PERMISSION_SCOPES.map((scope) => [scope.key, scope.read]),
+) as Record<AdminScopeKey, string>;
+
+/** Открыта ли вкладка панели управления для этого администратора. */
+const canOpenAdminTab = (admin: AdminMePayload | null | undefined, tab: AdminTab): boolean => {
+  if (!admin) {
+    return false;
+  }
+  if (tab === "security") {
+    return Boolean(admin.is_superuser)
+      || hasAnyAdminPermission(admin, "control.site_access.read")
+      || hasAnyAdminPermission(admin, "control.settings_transfer.read");
+  }
+  const scopeKey = ADMIN_TAB_SCOPE_KEYS[tab];
+  if (!scopeKey) {
+    return false;
+  }
+  const scope = ADMIN_SCOPE_READ_KEYS[scopeKey];
+  return hasAnyAdminPermission(admin, scope);
+};
+
+/** Первая вкладка панели управления, доступная администратору. */
+const firstAccessibleAdminTab = (admin: AdminMePayload | null | undefined): AdminTab | null => {
+  if (!admin) {
+    return null;
+  }
+  const found = tabs.find((item) => canOpenAdminTab(admin, item.key));
+  return found ? found.key : null;
+};
 
 const tabKeys = new Set<AdminTab>(tabs.map((item) => item.key));
 const DEFAULT_ADMIN_TAB: AdminTab = tabs[0]?.key ?? "products";
@@ -158,6 +208,9 @@ const normalizeCurrencyCode = (value: string | null | undefined, fallback: Curre
 };
 
 export {
+  ADMIN_TAB_SCOPE_KEYS,
+  canOpenAdminTab,
+  firstAccessibleAdminTab,
   currencyOptions,
   dedupActionLabelMap,
   dedupReasonLabelMap,

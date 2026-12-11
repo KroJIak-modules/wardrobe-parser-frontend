@@ -17,7 +17,7 @@ import { ToastStack } from "../shared/toast-stack";
 import { EmptyState } from "../shared/empty-state";
 import { buildProductPriceDisplay, getProductPriceSummary, withPriceRangePrefix } from "../shared/product-pricing";
 import { useToasts } from "../shared/use-toasts";
-import { useShowcaseEditPermission } from "../shared/use-showcase-edit-permission";
+import { useAdminPermissions } from "../shared/use-admin-permissions";
 import { markAdminProductAgainViewed, markAdminProductViewed } from "./admin-product-views-api";
 import { forgetLocallyViewedProductIds, rememberLocallyViewedProductIds } from "./admin-product-views-local";
 import { getAdminProductsReturnHref } from "./admin-products-return-state";
@@ -216,7 +216,10 @@ export function ShowcaseProductPage() {
   const adminBackHref =
     String(navigationState?.adminReturnHref || getAdminProductsReturnHref() || "/control/products").trim() ||
     "/control/products";
-  const canEdit = useShowcaseEditPermission();
+  const permissions = useAdminPermissions();
+  // Кнопки правки не показываем, пока права не получены: они не должны
+  // появляться на микросекунду и исчезать.
+  const canEdit = permissions.ready && permissions.canEdit("control.showcase");
 
   const productId = Number(id);
   const [product, setProduct] = useState<Awaited<ReturnType<typeof getProductById>>>(null);
@@ -1432,7 +1435,9 @@ export function ShowcaseProductPage() {
               ) : null}
             </div>
           </div>
-          <input ref={imageUploadInputRef} type="file" accept="image/*" className="input-hidden" onChange={(event) => void onAddManualImage(event)} />
+          {canEdit ? (
+            <input ref={imageUploadInputRef} type="file" accept="image/*" className="input-hidden" onChange={(event) => void onAddManualImage(event)} />
+          ) : null}
         </section>
 
         <div className="svp-content">
@@ -1550,35 +1555,48 @@ export function ShowcaseProductPage() {
               </div>
               <div className="svp-summary-card">
                 <span className="svp-summary-label">Видимость</span>
-                <button
-                  type="button"
-                  className={`svp-state-pill ${visibilityClass} svp-state-pill--button`}
-                  onClick={() => void toggleHidden()}
-                  disabled={statusPending}
-                  aria-pressed={hidden}
-                  title={hidden ? "Показать товар" : "Скрыть товар"}
-                >
-                  {hidden ? <IconEyeOff className="icon-svg" /> : <IconEye className="icon-svg" />}
-                  <span>{visibilityLabel}</span>
-                </button>
+                {canEdit ? (
+                  <button
+                    type="button"
+                    className={`svp-state-pill ${visibilityClass} svp-state-pill--button`}
+                    onClick={() => void toggleHidden()}
+                    disabled={statusPending}
+                    aria-pressed={hidden}
+                    title={hidden ? "Показать товар" : "Скрыть товар"}
+                  >
+                    {hidden ? <IconEyeOff className="icon-svg" /> : <IconEye className="icon-svg" />}
+                    <span>{visibilityLabel}</span>
+                  </button>
+                ) : (
+                  <span className={`svp-state-pill ${visibilityClass}`}>
+                    {hidden ? <IconEyeOff className="icon-svg" /> : <IconEye className="icon-svg" />}
+                    <span>{visibilityLabel}</span>
+                  </span>
+                )}
                 <span className="svp-summary-note">{hidden ? "Товар скрыт с витрины" : "Товар показывается на витрине"}</span>
               </div>
               <div className="svp-summary-card">
                 <span className="svp-summary-label">Наличие</span>
-                <button
-                  type="button"
-                  className={`svp-state-pill ${saleModeClass} svp-state-pill--button`}
-                  onClick={() => void toggleAvailabilityMode()}
-                  disabled={statusPending || (availabilityModeDraft === "by_order" && !canSwitchAvailabilityToInStockNow)}
-                  aria-pressed={availabilityModeDraft === "by_order"}
-                  title={
-                    availabilityModeDraft === "by_order"
-                      ? (availabilityModeLockedReason || "Переключить на В наличии")
-                      : "Переключить на Под заказ"
-                  }
-                >
-                  <span>{saleModeLabel}</span>
-                </button>
+                {canEdit ? (
+                  <button
+                    type="button"
+                    className={`svp-state-pill ${saleModeClass} svp-state-pill--button`}
+                    onClick={() => void toggleAvailabilityMode()}
+                    disabled={statusPending || (availabilityModeDraft === "by_order" && !canSwitchAvailabilityToInStockNow)}
+                    aria-pressed={availabilityModeDraft === "by_order"}
+                    title={
+                      availabilityModeDraft === "by_order"
+                        ? (availabilityModeLockedReason || "Переключить на В наличии")
+                        : "Переключить на Под заказ"
+                    }
+                  >
+                    <span>{saleModeLabel}</span>
+                  </button>
+                ) : (
+                  <span className={`svp-state-pill ${saleModeClass}`}>
+                    <span>{saleModeLabel}</span>
+                  </span>
+                )}
                 <span className="svp-summary-note">
                   {availabilityModeDraft === "by_order"
                     ? (availabilityModeLockedReason || "Товар оформляется под заказ")

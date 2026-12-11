@@ -31,7 +31,7 @@ export function useLiveDataAdminCore({ setSources, setLatestJob }: Params) {
 
   const refreshAdminCoreOnly = useCallback(async () => {
     const admin = await getAdminMeCached();
-    if (!hasAnyAdminPermission(admin, "control.sync.read", "control.sources.read")) {
+    if (!hasAnyAdminPermission(admin, "control.sync.read")) {
       setLatestJob(null);
       return;
     }

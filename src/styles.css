@@ -2661,6 +2661,18 @@ button {
   cursor: not-allowed;
 }
 
+/* «Редактирование» без «Просмотра»: кнопка заблокирована и подписана. */
+.admin-accounts-perm-check--locked {
+  border-style: dashed;
+  background: #f4f6fa;
+  color: #7c8aa0;
+}
+
+.admin-accounts-perm-check--locked:hover {
+  border-color: #d4deee;
+  background: #f4f6fa;
+}
+
 .admin-accounts-perm-check input {
   width: 16px;
   height: 16px;
@@ -4697,6 +4709,33 @@ textarea {
   max-width: 100%;
   max-height: 92px;
   object-fit: contain;
+}
+
+/* Логотип без права редактирования: вместо кнопки — блок «Логотип не загружен». */
+.source-card-logo--readonly {
+  display: grid;
+  gap: 8px;
+  width: 100%;
+}
+
+.source-card-logo__empty {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 112px;
+  width: 100%;
+  padding: 10px;
+  border: 1px dashed #d8dee8;
+  border-radius: 14px;
+  background: linear-gradient(180deg, #fbfcfe 0%, #f6f8fb 100%);
+  color: #6b7280;
+  font-size: 12px;
+  font-weight: 600;
+  text-align: center;
+}
+
+.source-card-logo__preview--static {
+  cursor: default;
 }
 
 .admin-sources-sync-period {

@@ -261,7 +261,7 @@ export function useLiveDataAdminReference(onError: (message: string) => void) {
 
   const refreshAdminUiOnly = useCallback(async () => {
     const admin = await getAdminMeCached();
-    if (!hasAnyAdminPermission(admin, "control.sync.read", "control.settings.read")) {
+    if (!hasAnyAdminPermission(admin, "control.sync.read")) {
       setAdminUiSettings(null);
       setAdminUiLoaded(true);
       return;

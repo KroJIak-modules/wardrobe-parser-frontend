@@ -75,6 +75,7 @@ type Props = {
   autoSyncLastError: string | null;
   updateAdminUiSettings: (payload: { auto_sync_period_minutes?: number }) => Promise<{ ok: boolean; message: string }>;
   canEditSync: boolean;
+  canReadSync: boolean;
   latestJob: {
     job_id?: string;
     status?: string;
@@ -194,9 +195,31 @@ function AdminSourceLogoField({
     pushToast(result.message);
   };
 
+  // Без права редактирования кнопки «Загрузить логотип» нет: вместо неё
+  // блок «Логотип не загружен», а если логотип есть — он показан в нём же.
+  if (!canEdit) {
+    return (
+      <div className="source-card-logo source-card-logo--readonly">
+        {hasLogo ? (
+          <span className="source-card-logo__preview source-card-logo__preview--static">
+            <img
+              src={logoUrl ?? undefined}
+              alt={source.name ? `Логотип ${source.name}` : "Логотип источника"}
+              loading="lazy"
+              decoding="async"
+              onError={() => setPreviewFailed(true)}
+            />
+          </span>
+        ) : (
+          <span className="source-card-logo__empty">Логотип не загружен</span>
+        )}
+      </div>
+    );
+  }
+
   return (
     <div className="source-card-logo">
-      <button type="button" className="source-card-logo__upload" onClick={() => inputRef.current?.click()} disabled={!canEdit}>
+      <button type="button" className="source-card-logo__upload" onClick={() => inputRef.current?.click()}>
         Загрузить логотип (svg / png / jpg)
       </button>
       {hasLogo ? (
@@ -262,6 +285,7 @@ export function AdminSourcesTab({
   autoSyncLastError,
   updateAdminUiSettings,
   canEditSync,
+  canReadSync,
   latestJob,
   runSyncForSource,
   cancelSync,
@@ -325,7 +349,7 @@ export function AdminSourcesTab({
           return;
         }
         setCanEditSources(hasAnyAdminPermission(me, "control.sources.edit"));
-        setCanEditAutoSyncPeriod(hasAnyAdminPermission(me, "control.sync.edit", "control.settings.edit"));
+        setCanEditAutoSyncPeriod(hasAnyAdminPermission(me, "control.sync.edit"));
       } catch {
         setCanEditSources(false);
         setCanEditAutoSyncPeriod(false);
@@ -716,6 +740,7 @@ export function AdminSourcesTab({
 
   return (
     <div className="card">
+      {canReadSync ? (
       <div className="admin-sources-sync-period">
         <h3>Автоматическая синхронизация</h3>
         <label className="admin-settings-field">
@@ -729,6 +754,7 @@ export function AdminSourcesTab({
                   type="button"
                   className={`btn ${selected ? "btn-primary" : "btn-outline"} btn-compact`}
                   onClick={() => setAutoSyncDraft(String(value))}
+                  disabled={!canEditAutoSyncPeriod}
                 >
                   {value} мин
                 </button>
@@ -791,6 +817,7 @@ export function AdminSourcesTab({
           ) : null}
         </div>
       </div>
+      ) : null}
       <h2>Источники ({sources.length})</h2>
       {loading ? (
         <AdminSourcesSkeleton rows={5} />
@@ -864,7 +891,7 @@ export function AdminSourcesTab({
                     ) : null}
                   </div>
                   <div className="source-card-actions">
-                    {!isPersonal ? (
+                    {!isPersonal && canEditSources ? (
                       <button
                         type="button"
                         className="btn btn-primary"
@@ -879,14 +906,16 @@ export function AdminSourcesTab({
                         Синхронизовать
                       </button>
                     ) : null}
-                    <button
-                      type="button"
-                      className="btn source-card-delete-products"
-                      disabled={cardLocked || Number(source.products_count || 0) === 0}
-                      onClick={() => setDeleteSourceKey(source.key)}
-                    >
-                      Удалить все товары
-                    </button>
+                    {canEditSources ? (
+                      <button
+                        type="button"
+                        className="btn source-card-delete-products"
+                        disabled={cardLocked || Number(source.products_count || 0) === 0}
+                        onClick={() => setDeleteSourceKey(source.key)}
+                      >
+                        Удалить все товары
+                      </button>
+                    ) : null}
                   </div>
                   <div className="source-card-switches">
                     {!isPersonal ? (
@@ -1058,8 +1087,12 @@ export function AdminSourcesTab({
           <div className="sources-order-table" role="table" aria-label="Порядок источников">
             <div className="sources-order-table__head" role="rowgroup">
               <div className="sources-order-table__row sources-order-table__row--head" role="row">
-                <div className="sources-order-table__cell sources-order-table__cell--handle" role="columnheader" aria-label="Перетаскивание" />
-                <div className="sources-order-table__cell sources-order-table__cell--arrows" role="columnheader" aria-label="Сдвиг" />
+                {canEditSources ? (
+                  <div className="sources-order-table__cell sources-order-table__cell--handle" role="columnheader" aria-label="Перетаскивание" />
+                ) : null}
+                {canEditSources ? (
+                  <div className="sources-order-table__cell sources-order-table__cell--arrows" role="columnheader" aria-label="Сдвиг" />
+                ) : null}
                 <div className="sources-order-table__cell sources-order-table__cell--order" role="columnheader">№</div>
                 <div className="sources-order-table__cell sources-order-table__cell--source" role="columnheader">Источник</div>
                 <div className="sources-order-table__cell sources-order-table__cell--count" role="columnheader">Товаров</div>
@@ -1087,16 +1120,19 @@ export function AdminSourcesTab({
                       setDragOverSourceKey(null);
                     }}
                   >
-                    <div className="sources-order-table__cell sources-order-table__cell--handle" role="cell">
-                      <span className="sources-order-handle" aria-hidden="true">
-                        <span />
-                        <span />
-                        <span />
-                        <span />
-                        <span />
-                        <span />
-                      </span>
-                    </div>
+                    {canEditSources ? (
+                      <div className="sources-order-table__cell sources-order-table__cell--handle" role="cell">
+                        <span className="sources-order-handle" aria-hidden="true">
+                          <span />
+                          <span />
+                          <span />
+                          <span />
+                          <span />
+                          <span />
+                        </span>
+                      </div>
+                    ) : null}
+                    {canEditSources ? (
                     <div className="sources-order-table__cell sources-order-table__cell--arrows" role="cell">
                       <div className="sources-order-move">
                         <button
@@ -1119,6 +1155,7 @@ export function AdminSourcesTab({
                         </button>
                       </div>
                     </div>
+                    ) : null}
                     <div className="sources-order-table__cell sources-order-table__cell--order" role="cell">
                       <span className="sources-order-position">{index + 1}</span>
                     </div>

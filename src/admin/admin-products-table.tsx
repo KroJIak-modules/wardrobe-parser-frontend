@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { Pencil, Trash2 } from "lucide-react";
 import { toExternalHttpUrl } from "../shared/external-links";
 import { publicProductUrl, publicSiteLabel } from "../shared/public-product-links";
+import { useAdminPermissions } from "../shared/use-admin-permissions";
 import { ImageWithFallback } from "../shared/image-with-fallback";
 import { getProductPrimaryImageUrl } from "../shared/product-image";
 import { getProductPriceSummary, withPriceRangePrefix } from "../shared/product-pricing";
@@ -197,6 +198,7 @@ const AdminProductsTableRow = memo(function AdminProductsTableRow({
   onMarkProductViewed,
   onMarkProductAgainViewed,
   onRememberTableState,
+  canEdit,
 }: {
   product: AdminProductsTableItem;
   productsReturnHref: string;
@@ -208,6 +210,7 @@ const AdminProductsTableRow = memo(function AdminProductsTableRow({
   onMarkProductViewed: (productId: number) => void;
   onMarkProductAgainViewed: (productId: number) => void;
   onRememberTableState: (event?: MouseEvent) => void;
+  canEdit: boolean;
 }) {
   const deleteAnchorRef = useRef<HTMLButtonElement | null>(null);
   const [deleteConfirmOpen, setDeleteConfirmOpen] = useState<boolean>(false);
@@ -344,30 +347,42 @@ const AdminProductsTableRow = memo(function AdminProductsTableRow({
       </td>
       <td>
         <div className="status-stack">
-          <button
-            type="button"
-            className={`${visibility.cls} products-table-status-btn products-table-status-btn--state-pill`}
-            onClick={toggleVisibility}
-            disabled={updatingStatus}
-            title={hidden ? "Показать товар" : "Скрыть товар"}
-            aria-pressed={!hidden}
-          >
-            {visibility.label}
-          </button>
-          <button
-            type="button"
-            className={`${availability.cls} products-table-status-btn products-table-status-btn--state-pill`}
-            onClick={toggleAvailability}
-            disabled={updatingStatus || (String(product.availability_mode || "").trim().toLowerCase() === "by_order" && !canSwitchToInStock)}
-            title={
-              String(product.availability_mode || "").trim().toLowerCase() === "by_order"
-                ? (availabilityLockedReason || "Переключить на В наличии")
-                : "Переключить на Под заказ"
-            }
-            aria-pressed={String(product.availability_mode || "").trim().toLowerCase() === "by_order"}
-          >
-            {availability.label}
-          </button>
+          {canEdit ? (
+            <button
+              type="button"
+              className={`${visibility.cls} products-table-status-btn products-table-status-btn--state-pill`}
+              onClick={toggleVisibility}
+              disabled={updatingStatus}
+              title={hidden ? "Показать товар" : "Скрыть товар"}
+              aria-pressed={!hidden}
+            >
+              {visibility.label}
+            </button>
+          ) : (
+            <span className={`${visibility.cls} products-table-status-btn products-table-status-btn--state-pill products-table-status-btn--static`}>
+              {visibility.label}
+            </span>
+          )}
+          {canEdit ? (
+            <button
+              type="button"
+              className={`${availability.cls} products-table-status-btn products-table-status-btn--state-pill`}
+              onClick={toggleAvailability}
+              disabled={updatingStatus || (String(product.availability_mode || "").trim().toLowerCase() === "by_order" && !canSwitchToInStock)}
+              title={
+                String(product.availability_mode || "").trim().toLowerCase() === "by_order"
+                  ? (availabilityLockedReason || "Переключить на В наличии")
+                  : "Переключить на Под заказ"
+              }
+              aria-pressed={String(product.availability_mode || "").trim().toLowerCase() === "by_order"}
+            >
+              {availability.label}
+            </button>
+          ) : (
+            <span className={`${availability.cls} products-table-status-btn products-table-status-btn--state-pill products-table-status-btn--static`}>
+              {availability.label}
+            </span>
+          )}
           <span className={orderability.cls} title={unavailableReason || undefined}>
             {orderability.label}
           </span>
@@ -382,6 +397,7 @@ const AdminProductsTableRow = memo(function AdminProductsTableRow({
           {finalPriceReason ? <div className="muted">{finalPriceReason}</div> : null}
         </div>
       </td>
+      {canEdit ? (
       <td className="products-table-actions-cell">
         <div className="products-table-actions">
           <Link
@@ -417,6 +433,7 @@ const AdminProductsTableRow = memo(function AdminProductsTableRow({
           />
         </div>
       </td>
+      ) : null}
     </tr>
   );
 });
@@ -437,6 +454,10 @@ export function AdminProductsTable({
 }: Props) {
   // Позицию списка сохраняем перед уходом в карточку товара, чтобы вернуться
   // ровно туда же. Открытие в новой вкладке со списка не уводит — сохранять нечего.
+  const permissions = useAdminPermissions();
+  const canEdit = permissions.ready && permissions.canEdit("control.showcase");
+  const columnCount = canEdit ? 9 : 8;
+
   const rememberTableState = useCallback((event?: MouseEvent) => {
     if (event && (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey || event.button !== 0)) {
       return;
@@ -461,14 +482,14 @@ export function AdminProductsTable({
             <th>Состояние</th>
             <th>Оригинальная цена</th>
             <th>Итоговая цена (RUB)</th>
-            <th>Действия</th>
+            {canEdit ? <th>Действия</th> : null}
           </tr>
         </thead>
         <tbody>
           {tableLoading ? (
             <tr>
-              <td colSpan={9}>
-                <AdminTableSkeleton rows={8} cols={9} portraitThumbs />
+              <td colSpan={columnCount}>
+                <AdminTableSkeleton rows={8} cols={columnCount} portraitThumbs />
               </td>
             </tr>
           ) : (
@@ -486,13 +507,14 @@ export function AdminProductsTable({
                   onMarkProductViewed={onMarkProductViewed}
                   onMarkProductAgainViewed={onMarkProductAgainViewed}
                   onRememberTableState={rememberTableState}
+                  canEdit={canEdit}
                 />
               ))}
               {/* Пока идёт догрузка, на её месте стоят скелетоны строк:
                   та же высота, поэтому список не прыгает. */}
               {tableLoadingMore
                 ? Array.from({ length: 2 }).map((_, index) => (
-                    <AdminTableSkeletonRow key={`products-loading-more-${index}`} cols={9} portraitThumbs />
+                    <AdminTableSkeletonRow key={`products-loading-more-${index}`} cols={columnCount} portraitThumbs />
                   ))
                 : null}
             </>

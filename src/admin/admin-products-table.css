@@ -65,6 +65,18 @@
   transform: none;
 }
 
+/* Показатель состояния без права редактирования: не кнопка, без hover. */
+.products-table-status-btn--static,
+.products-table-status-btn--static:hover,
+.products-table-status-btn--static:focus-visible {
+  cursor: default;
+  transform: none;
+  box-shadow: none;
+  filter: none;
+  border-color: inherit;
+  outline: none;
+}
+
 .products-table-status-btn.status-pill--visible {
   background: #ffffff;
   color: #1f2937;
