@@ -3068,6 +3068,11 @@ button {
   font-size: 20px;
 }
 
+/* Шапка редактора с главным переключателем: плашка и тумблер по краям. */
+.taxonomy-editor-head--bar {
+  align-items: center;
+}
+
 .taxonomy-delete-btn {
   display: inline-flex;
   align-items: center;
@@ -5355,6 +5360,38 @@ textarea {
 .ui-switch--compact .ui-switch-text {
   font-weight: 600;
   color: #3b4658;
+}
+
+/* Статус рядом с переключателем: для состояний, которые не читаются с него. */
+.ui-switch-status {
+  display: inline-flex;
+  align-items: center;
+  min-height: 22px;
+  padding: 0 8px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.ui-switch-status--ok {
+  background: #e9f8ee;
+  color: #1f7a3b;
+}
+
+.ui-switch-status--warn {
+  background: #fff5e6;
+  color: #9b5f00;
+}
+
+.ui-switch-status--muted {
+  background: #efefef;
+  color: #555555;
+}
+
+.ui-switch-status--info {
+  background: #eaf3ff;
+  color: #2d5eb9;
 }
 
 .sync-stats {

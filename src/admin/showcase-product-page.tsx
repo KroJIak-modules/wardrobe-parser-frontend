@@ -18,6 +18,7 @@ import { EmptyState } from "../shared/empty-state";
 import { buildProductPriceDisplay, getProductPriceSummary, withPriceRangePrefix } from "../shared/product-pricing";
 import { useToasts } from "../shared/use-toasts";
 import { useAdminPermissions } from "../shared/use-admin-permissions";
+import { ToggleSwitch } from "../shared/toggle-switch";
 import { markAdminProductAgainViewed, markAdminProductViewed } from "./admin-product-views-api";
 import { forgetLocallyViewedProductIds, rememberLocallyViewedProductIds } from "./admin-product-views-local";
 import { getAdminProductsReturnHref } from "./admin-products-return-state";
@@ -1792,16 +1793,12 @@ export function ShowcaseProductPage() {
                     <button type="button" className="svp-reset-button" onMouseDown={(event) => event.preventDefault()} onClick={() => void resetFieldToDefault("description")} disabled={detailsSaving || !hasDescriptionOverride} title="Сбросить описание" aria-label="Сбросить описание">
                       <RotateCcw className="icon-svg" />
                     </button>
-                    <label className="ui-switch ui-switch--compact svp-visibility-switch">
-                      <input
-                        type="checkbox"
-                        checked={!descriptionVisibleDraft}
-                        onChange={(event) => { setDescriptionVisibleDraft(!Boolean(event.target.checked)); queueCoreSave(); }}
-                        onBlur={flushCoreSave}
-                      />
-                      <span className="ui-switch-track"><span className="ui-switch-thumb" /></span>
-                      <span className="ui-switch-text">Скрыть</span>
-                    </label>
+                    <ToggleSwitch
+                      checked={!descriptionVisibleDraft}
+                      onChange={(checked) => { setDescriptionVisibleDraft(!checked); queueCoreSave(); }}
+                      label="Скрыть"
+                      className="svp-visibility-switch"
+                    />
                   </div>
                 </div>
                 <textarea
@@ -1876,16 +1873,13 @@ export function ShowcaseProductPage() {
                             <option value="JPY">JPY</option>
                           </select>
                         </label>
-                        <label className="ui-switch ui-switch--compact svp-variant-switch">
-                          <input
-                            type="checkbox"
-                            checked={variant.available}
-                            onChange={(event) => updateVariantDraft(variant.id, { available: Boolean(event.target.checked) })}
-                            disabled={detailsSaving}
-                          />
-                          <span className="ui-switch-track"><span className="ui-switch-thumb" /></span>
-                          <span className="ui-switch-text">{variant.available ? "Доступен" : "Недоступен"}</span>
-                        </label>
+                        <ToggleSwitch
+                          checked={variant.available}
+                          onChange={(checked) => updateVariantDraft(variant.id, { available: checked })}
+                          disabled={detailsSaving}
+                          label="В наличии"
+                          className="svp-variant-switch"
+                        />
                         <button
                           type="button"
                           className="svp-variant-remove"

@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import type { AdminQuestionDraft } from "./hooks/use-admin-site-content";
+import { ToggleSwitch } from "../shared/toggle-switch";
 
 type Props = {
   questions: AdminQuestionDraft[];
@@ -82,27 +83,19 @@ export function AdminSettingsQuestionsSection({
                 {isOpen ? (
                   <div className="admin-settings-question__body">
                     <div className="admin-settings-question__switches">
-                      <label className="ui-switch ui-switch--compact">
-                        <input
-                          type="checkbox"
-                          checked={item.isEnabled}
-                          onChange={(event) => onUpdateQuestion(item.id, { isEnabled: Boolean(event.target.checked) })}
-                          disabled={loading}
-                        />
-                        <span className="ui-switch-track"><span className="ui-switch-thumb" /></span>
-                        <span className="ui-switch-text">Показывать вопрос</span>
-                      </label>
+                      <ToggleSwitch
+                        checked={item.isEnabled}
+                        onChange={(checked) => onUpdateQuestion(item.id, { isEnabled: checked })}
+                        disabled={loading}
+                        label="Показывать вопрос"
+                      />
 
-                      <label className="ui-switch ui-switch--compact">
-                        <input
-                          type="checkbox"
-                          checked={item.isExpandedByDefault}
-                          onChange={(event) => onUpdateQuestion(item.id, { isExpandedByDefault: Boolean(event.target.checked) })}
-                          disabled={loading}
-                        />
-                        <span className="ui-switch-track"><span className="ui-switch-thumb" /></span>
-                        <span className="ui-switch-text">Развернуть по умолчанию</span>
-                      </label>
+                      <ToggleSwitch
+                        checked={item.isExpandedByDefault}
+                        onChange={(checked) => onUpdateQuestion(item.id, { isExpandedByDefault: checked })}
+                        disabled={loading}
+                        label="Развернуть по умолчанию"
+                      />
                     </div>
 
                     <div className="admin-settings-question__actions">

@@ -6,6 +6,7 @@ import { ImageWithFallback } from "../shared/image-with-fallback";
 import { optimizeImageUrl } from "../shared/product-image";
 import { getProductPriceSummary, withPriceRangePrefix } from "../shared/product-pricing";
 import { SkeletonBlock } from "../shared/skeleton";
+import { ToggleSwitch } from "../shared/toggle-switch";
 import { useAdminBodyScrollLock } from "./hooks/use-admin-body-scroll-lock";
 import { IconClose, IconExternalLink, IconEye, IconEyeOff, IconPencil, IconPlus, IconStar } from "../shared/mono-icons";
 import type { ServiceProduct } from "../shared/live-data-types";
@@ -536,19 +537,14 @@ export function AdminProductCreateModal({
               </div>
 
               <div className="product-create__favorite">
-                <label
-                  className="ui-switch ui-switch--compact product-create__bind-sync"
+                <ToggleSwitch
+                  checked={Boolean(draft.bindSync)}
+                  onChange={(checked) => onSetField("bindSync", checked)}
+                  disabled={!boundFromSourceLookup || hasExistingLookupProduct || isHydrating || isCreating}
+                  label="Привязать синхронизацию"
+                  className="product-create__bind-sync"
                   title={bindSyncDisabledReason || undefined}
-                >
-                  <input
-                    type="checkbox"
-                    checked={Boolean(draft.bindSync)}
-                    disabled={!boundFromSourceLookup || hasExistingLookupProduct || isHydrating || isCreating}
-                    onChange={(event) => onSetField("bindSync", event.target.checked)}
-                  />
-                  <span className="ui-switch-track"><span className="ui-switch-thumb" /></span>
-                  <span className="ui-switch-text">Привязать синхронизацию</span>
-                </label>
+                />
                 <button
                   type="button"
                   className={draft.favorite ? "btn btn-light product-create__favorite-action product-create__favorite-action--active" : "btn btn-light product-create__favorite-action"}
@@ -774,21 +770,18 @@ export function AdminProductCreateModal({
                       </option>
                     ))}
                   </select>
-                  <label className="ui-switch ui-switch--compact product-create__variant-switch">
-                    <input
-                      type="checkbox"
-                      checked={variant.available}
-                      onChange={(event) =>
-                        onSetField(
-                          "variants",
-                          draft.variants.map((item) => (item.id === variant.id ? { ...item, available: event.target.checked } : item))
-                        )
-                      }
-                      disabled={isHydrating || isCreating || draft.bindSync}
-                    />
-                    <span className="ui-switch-track"><span className="ui-switch-thumb" /></span>
-                    <span className="ui-switch-text">В наличии</span>
-                  </label>
+                  <ToggleSwitch
+                    checked={variant.available}
+                    onChange={(checked) =>
+                      onSetField(
+                        "variants",
+                        draft.variants.map((item) => (item.id === variant.id ? { ...item, available: checked } : item))
+                      )
+                    }
+                    disabled={isHydrating || isCreating || draft.bindSync}
+                    label="В наличии"
+                    className="product-create__variant-switch"
+                  />
                   <button
                     type="button"
                     className="icon-btn product-create__variant-remove"

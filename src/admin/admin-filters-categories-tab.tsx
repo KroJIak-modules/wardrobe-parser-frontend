@@ -15,6 +15,7 @@ import { useAdminFiltersCategories } from "./hooks/use-admin-filters-categories"
 import { AdminTaxonomySkeleton, SkeletonBlock } from "../shared/skeleton";
 import { IconEye, IconEyeOff } from "../shared/mono-icons";
 import { TagRemoveButton } from "../shared/tag-remove-button";
+import { ToggleSwitch } from "../shared/toggle-switch";
 import "./admin-filters-categories-tab.css";
 
 type TaxonomyNode = AdminFilterTreeNode | AdminCategoryTreeNode | AdminCustomCatalog;
@@ -1172,7 +1173,16 @@ function FilterEditor({
 
   return (
     <>
-      <div className={`taxonomy-kind-pill taxonomy-kind-pill--${kind}`}>{getNodeKindLabel(kind)}</div>
+      <div className="taxonomy-editor-head taxonomy-editor-head--bar">
+        <div className={`taxonomy-kind-pill taxonomy-kind-pill--${kind}`}>{getNodeKindLabel(kind)}</div>
+        <ToggleSwitch
+          checked={filter.is_enabled}
+          onChange={(checked) => setFilterEnabled(checked)}
+          disabled={!canEdit}
+          ariaLabel={filter.is_enabled ? "Фильтр включён" : "Фильтр выключен"}
+          title={filter.is_enabled ? "Фильтр включён" : "Фильтр выключен"}
+        />
+      </div>
       <div className="taxonomy-fields-grid taxonomy-fields-grid--editor">
         <div className="taxonomy-field-stack">
           <label className="taxonomy-field">
@@ -1186,18 +1196,6 @@ function FilterEditor({
             />
           </label>
           <div className="taxonomy-field-actions">
-            <label className="ui-switch ui-switch--compact">
-              <input
-                type="checkbox"
-                checked={filter.is_enabled}
-                onChange={(event) => setFilterEnabled(Boolean(event.target.checked))}
-                disabled={!canEdit}
-              />
-              <span className="ui-switch-track">
-                <span className="ui-switch-thumb" />
-              </span>
-              <span className="ui-switch-text">Включен</span>
-            </label>
             <div ref={deleteConfirmRef} className="taxonomy-delete-confirm">
               <button
                 type="button"
@@ -1479,29 +1477,22 @@ function CategoryLinkedEditor({
       {hasAttachment ? (
         <div className="taxonomy-linked-switches">
           <div className="taxonomy-linked-actions taxonomy-linked-actions--switch">
-            <label className="ui-switch ui-switch--compact">
-              <input type="checkbox" checked={item.isNodeHidden} onChange={() => onToggleHidden()} disabled={!canEdit || !canToggleHidden} />
-              <span className="ui-switch-track">
-                <span className="ui-switch-thumb" />
-              </span>
-              <span className="ui-switch-text">Скрыть</span>
-            </label>
+            <ToggleSwitch
+              checked={item.isNodeHidden}
+              onChange={() => onToggleHidden()}
+              disabled={!canEdit || !canToggleHidden}
+              label="Скрыть"
+            />
           </div>
 
           {isFilterNode(sourceNode) && kind === "filter" ? (
             <div className="taxonomy-linked-actions taxonomy-linked-actions--switch">
-              <label className="ui-switch ui-switch--compact">
-                <input
-                  type="checkbox"
-                  checked={sourceNode.restrict_by_gender}
-                  onChange={(event) => onSetRestrictByGender(Boolean(event.target.checked))}
-                  disabled={!canEdit}
-                />
-                <span className="ui-switch-track">
-                  <span className="ui-switch-thumb" />
-                </span>
-                <span className="ui-switch-text">Ограничивать по гендеру</span>
-              </label>
+              <ToggleSwitch
+                checked={sourceNode.restrict_by_gender}
+                onChange={(checked) => onSetRestrictByGender(checked)}
+                disabled={!canEdit}
+                label="Ограничивать по гендеру"
+              />
             </div>
           ) : null}
         </div>
@@ -1621,7 +1612,16 @@ function CustomCatalogEditor({
 
   return (
     <>
-      <div className="taxonomy-kind-pill taxonomy-kind-pill--customCatalog">Кастомный каталог</div>
+      <div className="taxonomy-editor-head taxonomy-editor-head--bar">
+        <div className="taxonomy-kind-pill taxonomy-kind-pill--customCatalog">Кастомный каталог</div>
+        <ToggleSwitch
+          checked={customCatalog.is_enabled}
+          onChange={(checked) => setCustomCatalogEnabled(checked)}
+          disabled={!canEdit}
+          ariaLabel={customCatalog.is_enabled ? "Каталог включён" : "Каталог выключен"}
+          title={customCatalog.is_enabled ? "Каталог включён" : "Каталог выключен"}
+        />
+      </div>
       <div className="taxonomy-fields-grid taxonomy-fields-grid--editor">
         <div className="taxonomy-field-stack">
           <label className="taxonomy-field">
@@ -1645,18 +1645,6 @@ function CustomCatalogEditor({
             />
           </label>
           <div className="taxonomy-field-actions">
-            <label className="ui-switch ui-switch--compact">
-              <input
-                type="checkbox"
-                checked={customCatalog.is_enabled}
-                onChange={(event) => setCustomCatalogEnabled(Boolean(event.target.checked))}
-                disabled={!canEdit}
-              />
-              <span className="ui-switch-track">
-                <span className="ui-switch-thumb" />
-              </span>
-              <span className="ui-switch-text">Включен</span>
-            </label>
             <div ref={deleteConfirmRef} className="taxonomy-delete-confirm">
               <button
                 type="button"

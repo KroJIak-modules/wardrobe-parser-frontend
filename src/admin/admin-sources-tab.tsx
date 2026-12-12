@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState, type ChangeEvent, type DragEvent 
 import { AdminSourcesSkeleton } from "../shared/skeleton";
 import { IconChevronDown, IconChevronUp, IconClose } from "../shared/mono-icons";
 import { ImageWithFallback } from "../shared/image-with-fallback";
+import { ToggleSwitch } from "../shared/toggle-switch";
 import { normalizeServiceProduct } from "../shared/live-product-normalizer";
 import { deriveProductWriteStateFromVariants, getProductStateClass, getProductStateLabel } from "../shared/product-state";
 import { optimizeImageUrl } from "../shared/product-image";
@@ -924,58 +925,43 @@ export function AdminSourcesTab({
                   </div>
                   <div className="source-card-switches">
                     {!isPersonal ? (
-                      <label className="ui-switch ui-switch--compact source-card-switch">
-                        <input
-                          type="checkbox"
-                          checked={source.sync_enabled}
-                          disabled={cardLocked}
-                          onChange={(event) => {
-                            void (async () => {
-                              const result = await toggleSourceSyncEnabled(source.key, event.target.checked);
-                              pushToast(result.message);
-                            })();
-                          }}
-                        />
-                        <span className="ui-switch-track">
-                          <span className="ui-switch-thumb" />
-                        </span>
-                        <span className="ui-switch-text">Участие в синхронизации</span>
-                      </label>
+                      <ToggleSwitch
+                        checked={source.sync_enabled}
+                        disabled={cardLocked}
+                        label="Участие в синхронизации"
+                        className="source-card-switch"
+                        onChange={(checked) => {
+                          void (async () => {
+                            const result = await toggleSourceSyncEnabled(source.key, checked);
+                            pushToast(result.message);
+                          })();
+                        }}
+                      />
                     ) : null}
-                    <label className="ui-switch ui-switch--compact source-card-switch">
-                      <input
-                        type="checkbox"
-                        checked={source.dedup_enabled}
-                        disabled={cardLocked}
-                        onChange={(event) => {
-                          void (async () => {
-                            const result = await toggleSourceDedupEnabled(source.key, event.target.checked);
-                            pushToast(result.message);
-                          })();
-                        }}
-                      />
-                      <span className="ui-switch-track">
-                        <span className="ui-switch-thumb" />
-                      </span>
-                      <span className="ui-switch-text">Участие в дедупликации</span>
-                    </label>
-                    <label className="ui-switch ui-switch--compact source-card-switch">
-                      <input
-                        type="checkbox"
-                        checked={!Boolean(source.hide_auto_added_products)}
-                        disabled={cardLocked}
-                        onChange={(event) => {
-                          void (async () => {
-                            const result = await toggleSourceAutoHideProducts(source.key, !event.target.checked);
-                            pushToast(result.message);
-                          })();
-                        }}
-                      />
-                      <span className="ui-switch-track">
-                        <span className="ui-switch-thumb" />
-                      </span>
-                      <span className="ui-switch-text">Показывать товары</span>
-                    </label>
+                    <ToggleSwitch
+                      checked={source.dedup_enabled}
+                      disabled={cardLocked}
+                      label="Участие в дедупликации"
+                      className="source-card-switch"
+                      onChange={(checked) => {
+                        void (async () => {
+                          const result = await toggleSourceDedupEnabled(source.key, checked);
+                          pushToast(result.message);
+                        })();
+                      }}
+                    />
+                    <ToggleSwitch
+                      checked={!Boolean(source.hide_auto_added_products)}
+                      disabled={cardLocked}
+                      label="Показывать товары"
+                      className="source-card-switch"
+                      onChange={(checked) => {
+                        void (async () => {
+                          const result = await toggleSourceAutoHideProducts(source.key, !checked);
+                          pushToast(result.message);
+                        })();
+                      }}
+                    />
                     <details
                       className="source-attrs"
                       open={openSourceAttrsKey === source.key}
@@ -987,91 +973,73 @@ export function AdminSourcesTab({
                     >
                       <summary className="source-attrs__summary">Правила атрибутов</summary>
                       <div className="source-attrs__body">
-                        <label className="ui-switch ui-switch--compact source-card-switch">
-                          <input
-                            type="checkbox"
-                            checked={sourceDisplaySettings[source.key]?.images ?? true}
-                            disabled={cardLocked}
-                            onChange={(event) => {
-                              const checked = event.target.checked;
-                              void (async () => {
-                                const result = await updateSourceDisplaySettings(source.key, { show_images: checked });
-                                if (result.ok) {
-                                  setSourceDisplaySettings((prev) => ({
-                                    ...prev,
-                                    [source.key]: {
-                                      descriptionMode: prev[source.key]?.descriptionMode ?? "text",
-                                      images: checked,
-                                      cleanPublicTitles: prev[source.key]?.cleanPublicTitles ?? true,
-                                    },
-                                  }));
-                                }
-                                pushToast(result.message);
-                              })();
-                            }}
-                          />
-                          <span className="ui-switch-track">
-                            <span className="ui-switch-thumb" />
-                          </span>
-                          <span className="ui-switch-text">Показывать фотографии</span>
-                        </label>
-                        <label className="ui-switch ui-switch--compact source-card-switch">
-                          <input
-                            type="checkbox"
-                            checked={(sourceDisplaySettings[source.key]?.descriptionMode ?? "text") !== "hidden"}
-                            disabled={cardLocked}
-                            onChange={(event) => {
-                              const checked = event.target.checked;
-                              void (async () => {
-                                const nextMode = checked ? "text" : "hidden";
-                                const result = await updateSourceDisplaySettings(source.key, { description_mode: nextMode });
-                                if (result.ok) {
-                                  setSourceDisplaySettings((prev) => ({
-                                    ...prev,
-                                    [source.key]: {
-                                      descriptionMode: nextMode,
-                                      images: prev[source.key]?.images ?? true,
-                                      cleanPublicTitles: prev[source.key]?.cleanPublicTitles ?? true,
-                                    },
-                                  }));
-                                }
-                                pushToast(result.message);
-                              })();
-                            }}
-                          />
-                          <span className="ui-switch-track">
-                            <span className="ui-switch-thumb" />
-                          </span>
-                          <span className="ui-switch-text">Показывать описание</span>
-                        </label>
-                        <label className="ui-switch ui-switch--compact source-card-switch">
-                          <input
-                            type="checkbox"
-                            checked={sourceDisplaySettings[source.key]?.cleanPublicTitles ?? true}
-                            disabled={cardLocked}
-                            onChange={(event) => {
-                              const checked = event.target.checked;
-                              void (async () => {
-                                const result = await updateSourceDisplaySettings(source.key, { clean_public_titles: checked });
-                                if (result.ok) {
-                                  setSourceDisplaySettings((prev) => ({
-                                    ...prev,
-                                    [source.key]: {
-                                      descriptionMode: prev[source.key]?.descriptionMode ?? "text",
-                                      images: prev[source.key]?.images ?? true,
-                                      cleanPublicTitles: checked,
-                                    },
-                                  }));
-                                }
-                                pushToast(result.message);
-                              })();
-                            }}
-                          />
-                          <span className="ui-switch-track">
-                            <span className="ui-switch-thumb" />
-                          </span>
-                          <span className="ui-switch-text">Очищать названия для витрины</span>
-                        </label>
+                        <ToggleSwitch
+                          checked={sourceDisplaySettings[source.key]?.images ?? true}
+                          disabled={cardLocked}
+                          label="Показывать фотографии"
+                          className="source-card-switch"
+                          onChange={(checked) => {
+                            void (async () => {
+                              const result = await updateSourceDisplaySettings(source.key, { show_images: checked });
+                              if (result.ok) {
+                                setSourceDisplaySettings((prev) => ({
+                                  ...prev,
+                                  [source.key]: {
+                                    descriptionMode: prev[source.key]?.descriptionMode ?? "text",
+                                    images: checked,
+                                    cleanPublicTitles: prev[source.key]?.cleanPublicTitles ?? true,
+                                  },
+                                }));
+                              }
+                              pushToast(result.message);
+                            })();
+                          }}
+                        />
+                        <ToggleSwitch
+                          checked={(sourceDisplaySettings[source.key]?.descriptionMode ?? "text") !== "hidden"}
+                          disabled={cardLocked}
+                          label="Показывать описание"
+                          className="source-card-switch"
+                          onChange={(checked) => {
+                            void (async () => {
+                              const nextMode = checked ? "text" : "hidden";
+                              const result = await updateSourceDisplaySettings(source.key, { description_mode: nextMode });
+                              if (result.ok) {
+                                setSourceDisplaySettings((prev) => ({
+                                  ...prev,
+                                  [source.key]: {
+                                    descriptionMode: nextMode,
+                                    images: prev[source.key]?.images ?? true,
+                                    cleanPublicTitles: prev[source.key]?.cleanPublicTitles ?? true,
+                                  },
+                                }));
+                              }
+                              pushToast(result.message);
+                            })();
+                          }}
+                        />
+                        <ToggleSwitch
+                          checked={sourceDisplaySettings[source.key]?.cleanPublicTitles ?? true}
+                          disabled={cardLocked}
+                          label="Очищать названия для витрины"
+                          className="source-card-switch"
+                          onChange={(checked) => {
+                            void (async () => {
+                              const result = await updateSourceDisplaySettings(source.key, { clean_public_titles: checked });
+                              if (result.ok) {
+                                setSourceDisplaySettings((prev) => ({
+                                  ...prev,
+                                  [source.key]: {
+                                    descriptionMode: prev[source.key]?.descriptionMode ?? "text",
+                                    images: prev[source.key]?.images ?? true,
+                                    cleanPublicTitles: checked,
+                                  },
+                                }));
+                              }
+                              pushToast(result.message);
+                            })();
+                          }}
+                        />
                       </div>
                     </details>
                   </div>

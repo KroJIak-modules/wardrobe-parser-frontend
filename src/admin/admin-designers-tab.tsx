@@ -1,4 +1,5 @@
 import { useAdminPermissions } from "../shared/use-admin-permissions";
+import { ToggleSwitch } from "../shared/toggle-switch";
 import { useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import { Trash2 } from "lucide-react";
 import type { AdminFinalDesigner, AdminDesignerSourceRow } from "./admin-types";
@@ -423,18 +424,14 @@ export function AdminDesignersTab({
                         </button>
                       ) : null}
                     </div>
-                    <label className="ui-switch designers-item__toggle">
-                      <input
-                        type="checkbox"
-                        checked={Boolean(row.include_in_designers)}
-                        disabled={saving || !canEditDesigners}
-                        onChange={(event) => onToggleIncludeInDesigners(row.source_brand, event.target.checked)}
-                      />
-                      <span className="ui-switch-track">
-                        <span className="ui-switch-thumb" />
-                      </span>
-                      <span className="ui-switch-text">{row.include_in_designers ? "Включен" : "Выключен"}</span>
-                    </label>
+                    <ToggleSwitch
+                      checked={Boolean(row.include_in_designers)}
+                      onChange={(checked) => onToggleIncludeInDesigners(row.source_brand, checked)}
+                      disabled={saving || !canEditDesigners}
+                      className="designers-item__toggle"
+                      ariaLabel={row.include_in_designers ? "Исключить бренд из дизайнеров" : "Включить бренд в дизайнеры"}
+                      title={row.include_in_designers ? "Исключить бренд из дизайнеров" : "Включить бренд в дизайнеры"}
+                    />
                   </div>
 
                   <div className="designers-item__fields">
@@ -483,14 +480,6 @@ export function AdminDesignersTab({
 
         {!loading && viewMode === "designers"
           ? visibleDesignerItems.map((item) => {
-              const stateLabel = item.linkedRows.length === 0
-                ? "Выключено"
-                : item.allIncluded
-                  ? "Включено"
-                  : item.partiallyIncluded
-                    ? "Частично включено"
-                    : "Выключено";
-
               return (
                 <article
                   key={item.designer.id}
@@ -523,22 +512,20 @@ export function AdminDesignersTab({
                       </span>
                     </div>
                     <div className="designers-item__actions">
-                      <label className="ui-switch designers-item__toggle" title={canEditDesigners ? undefined : "Нужно право «Редактирование»"}>
-                        <input
-                          type="checkbox"
-                          checked={item.allIncluded}
-                          disabled={saving || !canEditDesigners || item.linkedRows.length === 0}
-                          onChange={(event) => {
-                            for (const row of item.linkedRows) {
-                              onToggleIncludeInDesigners(row.source_brand, event.target.checked);
-                            }
-                          }}
-                        />
-                        <span className="ui-switch-track">
-                          <span className="ui-switch-thumb" />
-                        </span>
-                        <span className="ui-switch-text">{stateLabel}</span>
-                      </label>
+                      <ToggleSwitch
+                        checked={item.allIncluded}
+                        onChange={(checked) => {
+                          for (const row of item.linkedRows) {
+                            onToggleIncludeInDesigners(row.source_brand, checked);
+                          }
+                        }}
+                        disabled={saving || !canEditDesigners || item.linkedRows.length === 0}
+                        className="designers-item__toggle"
+                        title={canEditDesigners ? undefined : "Нужно право «Редактирование»"}
+                        ariaLabel="Включить дизайнера в витрину"
+                        status={item.partiallyIncluded ? "Частично включено" : undefined}
+                        statusTone="warn"
+                      />
                       {canEditDesigners ? (
                         <button
                           type="button"

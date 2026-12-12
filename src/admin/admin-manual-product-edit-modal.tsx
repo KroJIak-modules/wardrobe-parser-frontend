@@ -1,6 +1,7 @@
 import { useMemo, useRef } from "react";
 import { ImageWithFallback } from "../shared/image-with-fallback";
 import { IconClose, IconPlus, IconStar } from "../shared/mono-icons";
+import { ToggleSwitch } from "../shared/toggle-switch";
 import { optimizeImageUrl } from "../shared/product-image";
 
 export type ManualEditVariant = {
@@ -133,11 +134,13 @@ export function AdminManualProductEditModal({
 
               <div className="product-create__favorite">
                 {showBindSync ? (
-                  <label className="ui-switch ui-switch--compact product-create__bind-sync">
-                    <input type="checkbox" checked={Boolean(draft.bindSync)} disabled={saving} onChange={(event) => onSetField("bindSync", event.target.checked)} />
-                    <span className="ui-switch-track"><span className="ui-switch-thumb" /></span>
-                    <span className="ui-switch-text">Привязать синхронизацию</span>
-                  </label>
+                  <ToggleSwitch
+                    checked={Boolean(draft.bindSync)}
+                    onChange={(checked) => onSetField("bindSync", checked)}
+                    disabled={saving}
+                    label="Привязать синхронизацию"
+                    className="product-create__bind-sync"
+                  />
                 ) : null}
                 <button
                   type="button"
@@ -262,12 +265,12 @@ export function AdminManualProductEditModal({
                     <option key={option.value} value={option.value}>{option.label}</option>
                   ))}
                 </select>
-                <label className="ui-switch ui-switch--compact">
-                  <input type="checkbox" checked={variant.available} disabled={saving || draft.bindSync}
-                    onChange={(event) => onSetField("variants", draft.variants.map((item) => (item.id === variant.id ? { ...item, available: event.target.checked } : item)))} />
-                  <span className="ui-switch-track"><span className="ui-switch-thumb" /></span>
-                  <span className="ui-switch-text">В наличии</span>
-                </label>
+                <ToggleSwitch
+                  checked={variant.available}
+                  onChange={(checked) => onSetField("variants", draft.variants.map((item) => (item.id === variant.id ? { ...item, available: checked } : item)))}
+                  disabled={saving || draft.bindSync}
+                  label="В наличии"
+                />
                 <button type="button" className="icon-btn" disabled={saving || draft.bindSync || draft.variants.length <= 1}
                   onClick={() => onSetField("variants", draft.variants.filter((item) => item.id !== variant.id))}>
                   <IconClose className="icon-svg" />

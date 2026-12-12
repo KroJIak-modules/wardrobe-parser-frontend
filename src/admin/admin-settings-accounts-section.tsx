@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
 import { API_BASE, authFetch, getAdminMeCached } from "../shared/admin-auth";
 import { ADMIN_PERMISSION_SCOPES } from "../shared/admin-permission-scopes";
+import { ToggleSwitch } from "../shared/toggle-switch";
 
 type ScopeItem = {
   key: string;
@@ -648,23 +649,18 @@ export function AdminSettingsAccountsSection({ pushToast }: Props) {
                     </select>
                   </td>
                   <td>
-                    <label className="ui-switch ui-switch--compact">
-                      <input
-                        type="checkbox"
-                        checked={Boolean(user.is_active)}
-                        disabled={busy || user.is_superuser}
-                        onChange={(event) => {
-                          const checked = Boolean(event.target.checked);
-                          setBootstrap((prev) => ({
-                            ...prev,
-                            users: prev.users.map((row) => (row.id === user.id ? { ...row, is_active: checked } : row)),
-                          }));
-                        }}
-                      />
-                      <span className="ui-switch-track">
-                        <span className="ui-switch-thumb" />
-                      </span>
-                    </label>
+                    <ToggleSwitch
+                      checked={Boolean(user.is_active)}
+                      disabled={busy || user.is_superuser}
+                      onChange={(checked) => {
+                        setBootstrap((prev) => ({
+                          ...prev,
+                          users: prev.users.map((row) => (row.id === user.id ? { ...row, is_active: checked } : row)),
+                        }));
+                      }}
+                      ariaLabel={user.is_active ? "Пользователь активен" : "Пользователь отключён"}
+                      title={user.is_active ? "Пользователь активен" : "Пользователь отключён"}
+                    />
                   </td>
                   <td>
                     <form

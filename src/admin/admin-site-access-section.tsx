@@ -4,6 +4,7 @@ import { API_BASE, authFetch, getAdminMeCached } from "../shared/admin-auth";
 import { hasAnyAdminPermission } from "../shared/admin-permissions";
 import { canEditAdminScope, canReadAdminScope } from "../shared/admin-permission-scopes";
 import { IconEye, IconEyeOff } from "../shared/mono-icons";
+import { ToggleSwitch } from "../shared/toggle-switch";
 
 type SiteAccessSettings = {
   enabled: boolean;
@@ -61,6 +62,7 @@ export function AdminSiteAccessSection({ pushToast }: Props) {
   const [canRead, setCanRead] = useState(false);
   const [canEdit, setCanEdit] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [savedAt, setSavedAt] = useState<number | null>(null);
   const [generating, setGenerating] = useState(false);
   const [passwordVisible, setPasswordVisible] = useState(false);
   const draftRef = useRef<SiteAccessSettings>(EMPTY_SETTINGS);
@@ -122,6 +124,15 @@ export function AdminSiteAccessSection({ pushToast }: Props) {
     draftRef.current = draft;
   }, [draft]);
 
+  // Индикатор «Сохранено» живёт недолго, чтобы не залипать зелёной точкой.
+  useEffect(() => {
+    if (savedAt === null) {
+      return;
+    }
+    const timer = window.setTimeout(() => setSavedAt(null), 2500);
+    return () => window.clearTimeout(timer);
+  }, [savedAt]);
+
   const saveSettings = useCallback(async (snapshot: SiteAccessSettings) => {
     const requestSeq = saveSeqRef.current + 1;
     saveSeqRef.current = requestSeq;
@@ -145,6 +156,7 @@ export function AdminSiteAccessSection({ pushToast }: Props) {
       await readJsonOrError<SiteAccessSettings>(response);
       if (requestSeq === saveSeqRef.current) {
         lastSavedSignatureRef.current = snapshotSignature;
+        setSavedAt(Date.now());
       }
     } catch (error) {
       if (!(error instanceof DOMException && error.name === "AbortError")) {
@@ -195,15 +207,34 @@ export function AdminSiteAccessSection({ pushToast }: Props) {
 
   return (
     <section className="card admin-settings-panel admin-site-access">
-      <div className="admin-settings-panel__head">
-        <div>
+      <div className="admin-settings-panel__head admin-site-access__head">
+        <div className="admin-site-access__title">
           <h2>Пароль сайта</h2>
+          <p className="admin-site-access__hint">
+            Пока защита включена, витрина открывается экраном с паролем. Заголовок и описание из этих полей видны посетителю.
+          </p>
+        </div>
+        <div className="admin-site-access__status">
+          <span className="admin-site-access__save-state" role="status">
+            {saving ? "Сохраняется…" : savedAt ? "Сохранено" : ""}
+          </span>
+          <span className={`status-pill ${draft.enabled ? "status-pill--ok" : "status-pill--muted"}`}>
+            {draft.enabled ? "Включено" : "Выключено"}
+          </span>
+          <ToggleSwitch
+            checked={draft.enabled}
+            onChange={(checked) => setDraft((current) => ({ ...current, enabled: checked }))}
+            disabled={loading || !canEdit}
+            ariaLabel={draft.enabled ? "Выключить защиту сайта" : "Включить защиту сайта"}
+            title={draft.enabled ? "Выключить защиту сайта" : "Включить защиту сайта"}
+            className="admin-site-access__switch"
+          />
         </div>
       </div>
 
-      <div className="admin-settings-form-grid admin-site-access__grid">
-        <label className="admin-settings-field">
-          <span>Title</span>
+      <div className="admin-site-access__fields">
+        <label className="admin-settings-field admin-site-access__field--short">
+          <span>Заголовок</span>
           <input
             className="input"
             value={draft.title}
@@ -222,44 +253,38 @@ export function AdminSiteAccessSection({ pushToast }: Props) {
         <div className="admin-settings-field">
           <span>Пароль</span>
           <div className="admin-site-access__password">
-            <input
-              className={`input${passwordVisible ? "" : " admin-site-access__password-input--masked"}`}
-              type="text"
-              name="site-access-code"
-              autoComplete="off"
-              aria-label="Пароль сайта"
-              value={draft.password}
-              onChange={(event) => setDraft((current) => ({ ...current, password: event.target.value }))}
-              disabled={loading || !canEdit}
-            />
-            <button
-              type="button"
-              className="admin-site-access__icon-btn"
-              onClick={() => setPasswordVisible((current) => !current)}
-              disabled={loading}
-              aria-label={passwordVisible ? "Скрыть пароль" : "Показать пароль"}
-            >
-              {passwordVisible ? <IconEyeOff className="icon-svg" /> : <IconEye className="icon-svg" />}
-            </button>
-            <button
-              type="button"
-              className="admin-site-access__icon-btn"
-              onClick={() => void generatePassword()}
-              disabled={loading || generating || !canEdit}
-              aria-label="Сгенерировать пароль"
-            >
-              <RotateCcw className="icon-svg" />
-            </button>
-            <label className="ui-switch ui-switch--compact admin-site-access__switch">
+            <div className="admin-site-access__password-input">
               <input
-                type="checkbox"
-                checked={draft.enabled}
-                onChange={(event) => setDraft((current) => ({ ...current, enabled: event.target.checked }))}
+                className={`input${passwordVisible ? "" : " admin-site-access__password-input--masked"}`}
+                type="text"
+                name="site-access-code"
+                autoComplete="off"
+                aria-label="Пароль сайта"
+                value={draft.password}
+                onChange={(event) => setDraft((current) => ({ ...current, password: event.target.value }))}
                 disabled={loading || !canEdit}
               />
-              <span className="ui-switch-track"><span className="ui-switch-thumb" /></span>
-              <span className="ui-switch-text">{draft.enabled ? "Включен" : "Выключен"}</span>
-            </label>
+              <button
+                type="button"
+                className="admin-site-access__icon-btn"
+                onClick={() => setPasswordVisible((current) => !current)}
+                disabled={loading}
+                aria-label={passwordVisible ? "Скрыть пароль" : "Показать пароль"}
+                title={passwordVisible ? "Скрыть пароль" : "Показать пароль"}
+              >
+                {passwordVisible ? <IconEyeOff className="icon-svg" /> : <IconEye className="icon-svg" />}
+              </button>
+              <button
+                type="button"
+                className="admin-site-access__icon-btn"
+                onClick={() => void generatePassword()}
+                disabled={loading || generating || !canEdit}
+                aria-label="Сгенерировать пароль"
+                title="Сгенерировать пароль"
+              >
+                <RotateCcw className="icon-svg" />
+              </button>
+            </div>
           </div>
         </div>
       </div>
