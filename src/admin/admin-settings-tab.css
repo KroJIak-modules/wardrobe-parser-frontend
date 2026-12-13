@@ -229,13 +229,12 @@
 }
 
 /*
- * Блок «Пароль сайта» — компактная карточка-форма:
- * заголовок, статус и переключатель стоят рядом в шапке, поля — в узкой
- * колонке по содержимому. Карточка ограничена по ширине, чтобы справа
- * не оставалось пустого места.
+ * Блок «Пароль сайта»: слева форма, справа превью экрана посетителя.
+ * Карточка не растягивается на всю страницу — иначе справа остаётся
+ * необъяснимо пустое место.
  */
 .admin-site-access {
-  max-width: 760px;
+  max-width: 1080px;
 }
 
 .admin-site-access__head {
@@ -270,11 +269,23 @@
   flex: 0 0 auto;
 }
 
+.admin-site-access__body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 420px;
+  gap: 40px;
+  align-items: start;
+  margin-top: 20px;
+}
+
+.admin-site-access__preview-column {
+  width: 420px;
+  max-width: 100%;
+}
+
 .admin-site-access__fields {
   display: grid;
   gap: 16px;
   max-width: 520px;
-  margin-top: 18px;
 }
 
 /* Ширина поля — по содержимому: заголовок короткий, описание длинное. */
@@ -663,6 +674,15 @@
 @media (max-width: 1080px) {
   .admin-settings-split-grid {
     grid-template-columns: 1fr;
+  }
+
+  .admin-site-access__body {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 24px;
+  }
+
+  .admin-site-access__preview-column {
+    width: 100%;
   }
 }
 

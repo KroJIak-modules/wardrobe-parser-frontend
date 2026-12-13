@@ -1,0 +1,105 @@
+/*
+ * Превью экрана пароля в админке.
+ *
+ * Экран рисуется в натуральную величину (как на устройстве посетителя) и
+ * масштабируется в рамку. Поэтому размеры, завязанные на vw, задаются
+ * явно: в превью «мобильный» экран рисуется в узком боксе, но реальная
+ * ширина окна админки к нему отношения не имеет.
+ */
+.admin-site-access__preview {
+  display: grid;
+  gap: 10px;
+  justify-items: center;
+}
+
+.admin-site-access__preview-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+}
+
+.admin-site-access__preview-toolbar > span {
+  font-size: 12px;
+  font-weight: 600;
+  color: #5c687b;
+}
+
+.admin-site-access__preview-switch {
+  display: inline-flex;
+  gap: 6px;
+}
+
+.admin-site-access__preview-frame {
+  position: relative;
+  max-width: 100%;
+  overflow: hidden;
+  border: 1px solid #d7deeb;
+  border-radius: 14px;
+  background: #0b0a09;
+  box-shadow: 0 10px 24px rgba(16, 24, 40, 0.08);
+}
+
+.admin-site-access__preview-frame[data-variant="mobile"] {
+  border-radius: 20px;
+  box-shadow: 0 14px 30px rgba(16, 24, 40, 0.16);
+}
+
+.admin-site-access__preview-surface {
+  position: absolute;
+  top: 0;
+  min-height: 0;
+  transform-origin: top left;
+  pointer-events: none;
+  user-select: none;
+  font-family: "SF Compact Rounded", "Helvetica Neue", Arial, sans-serif;
+}
+
+.admin-site-access__preview-surface .site-password__hero-media {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center center;
+}
+
+/* Десктоп: экран рисуется в натуральную величину. */
+.admin-site-access__preview-surface[data-variant="desktop"] .site-password-card {
+  width: 952px;
+}
+
+.admin-site-access__preview-surface[data-variant="desktop"] .site-password-card__title {
+  font-size: 45px;
+}
+
+.admin-site-access__preview-surface[data-variant="desktop"] .site-password-card__description {
+  font-size: 24px;
+}
+
+/* Телефон: те же правила, что и в мобильной медиа-ветке сайта. */
+.admin-site-access__preview-surface[data-variant="mobile"] .site-password-card {
+  width: calc(100% - 24px);
+  min-height: 320px;
+  padding-inline: 16px;
+}
+
+.admin-site-access__preview-surface[data-variant="mobile"] .site-password-card__title {
+  font-size: 34px;
+}
+
+.admin-site-access__preview-surface[data-variant="mobile"] .site-password-card__description {
+  font-size: 18px;
+}
+
+.admin-site-access__preview-surface[data-variant="mobile"] .site-password-card__field {
+  margin-top: 58px;
+  width: calc(100% - 32px);
+}
+
+.admin-site-access__preview-surface[data-variant="mobile"] .site-password-card__field input {
+  font-size: 20px;
+}
+
+.admin-site-access__preview-surface[data-variant="mobile"] .site-password-card__error {
+  width: calc(100% - 32px);
+}

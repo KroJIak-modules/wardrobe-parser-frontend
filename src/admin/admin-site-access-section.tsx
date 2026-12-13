@@ -5,6 +5,7 @@ import { hasAnyAdminPermission } from "../shared/admin-permissions";
 import { canEditAdminScope, canReadAdminScope } from "../shared/admin-permission-scopes";
 import { IconEye, IconEyeOff } from "../shared/mono-icons";
 import { ToggleSwitch } from "../shared/toggle-switch";
+import { AdminSiteAccessPreview } from "./admin-site-access-preview";
 
 type SiteAccessSettings = {
   enabled: boolean;
@@ -235,6 +236,7 @@ export function AdminSiteAccessSection({ pushToast }: Props) {
         </div>
       </div>
 
+      <div className="admin-site-access__body">
       <div className="admin-site-access__fields">
         <label className="admin-settings-field admin-site-access__field--short">
           <span>Заголовок</span>
@@ -290,6 +292,11 @@ export function AdminSiteAccessSection({ pushToast }: Props) {
             </div>
           </div>
         </div>
+      </div>
+
+      <div className="admin-site-access__preview-column">
+        <AdminSiteAccessPreview title={draft.title} description={draft.description} />
+      </div>
       </div>
     </section>
   );
