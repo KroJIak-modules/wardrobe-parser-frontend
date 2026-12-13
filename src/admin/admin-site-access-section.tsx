@@ -62,7 +62,6 @@ export function AdminSiteAccessSection({ pushToast }: Props) {
   const [canRead, setCanRead] = useState(false);
   const [canEdit, setCanEdit] = useState(false);
   const [saving, setSaving] = useState(false);
-  const [savedAt, setSavedAt] = useState<number | null>(null);
   const [generating, setGenerating] = useState(false);
   const [passwordVisible, setPasswordVisible] = useState(false);
   const draftRef = useRef<SiteAccessSettings>(EMPTY_SETTINGS);
@@ -124,15 +123,6 @@ export function AdminSiteAccessSection({ pushToast }: Props) {
     draftRef.current = draft;
   }, [draft]);
 
-  // Индикатор «Сохранено» живёт недолго, чтобы не залипать зелёной точкой.
-  useEffect(() => {
-    if (savedAt === null) {
-      return;
-    }
-    const timer = window.setTimeout(() => setSavedAt(null), 2500);
-    return () => window.clearTimeout(timer);
-  }, [savedAt]);
-
   const saveSettings = useCallback(async (snapshot: SiteAccessSettings) => {
     const requestSeq = saveSeqRef.current + 1;
     saveSeqRef.current = requestSeq;
@@ -156,7 +146,6 @@ export function AdminSiteAccessSection({ pushToast }: Props) {
       await readJsonOrError<SiteAccessSettings>(response);
       if (requestSeq === saveSeqRef.current) {
         lastSavedSignatureRef.current = snapshotSignature;
-        setSavedAt(Date.now());
       }
     } catch (error) {
       if (!(error instanceof DOMException && error.name === "AbortError")) {
@@ -224,14 +213,7 @@ export function AdminSiteAccessSection({ pushToast }: Props) {
             />
           </div>
         </div>
-        <span className="admin-site-access__save-state" role="status">
-          {saving ? "Сохраняется…" : savedAt ? "Сохранено" : ""}
-        </span>
       </div>
-
-      <p className="admin-site-access__hint">
-        Пока защита включена, витрина открывается экраном с паролем. Заголовок и описание из этих полей видны посетителю.
-      </p>
 
       <div className="admin-site-access__fields">
         <label className="admin-settings-field admin-site-access__field--short">

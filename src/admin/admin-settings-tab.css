@@ -267,14 +267,6 @@
   flex: 0 0 auto;
 }
 
-.admin-site-access__hint {
-  margin: 10px 0 0;
-  max-width: 520px;
-  font-size: 13px;
-  line-height: 1.45;
-  color: #5c687b;
-}
-
 .admin-site-access__fields {
   display: grid;
   gap: 16px;
@@ -338,13 +330,6 @@
 
 .admin-site-access__password-input--masked {
   -webkit-text-security: disc;
-}
-
-.admin-site-access__save-state {
-  font-size: 12px;
-  color: #6b7686;
-  white-space: nowrap;
-  margin-left: auto;
 }
 
 /*
