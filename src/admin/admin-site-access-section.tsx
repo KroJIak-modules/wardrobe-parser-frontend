@@ -66,6 +66,10 @@ export function AdminSiteAccessSection({ pushToast }: Props) {
   const [passwordVisible, setPasswordVisible] = useState(false);
   const draftRef = useRef<SiteAccessSettings>(EMPTY_SETTINGS);
   const lastSavedSignatureRef = useRef(settingsSignature(EMPTY_SETTINGS));
+  /** Подпись, которая уже не прошла проверку: повторно её не сохраняем. */
+  const failedSignatureRef = useRef<string | null>(null);
+  /** Подпись, для которой уже показывали предупреждение. */
+  const warnedSignatureRef = useRef<string | null>(null);
   const saveSeqRef = useRef(0);
   const saveAbortControllerRef = useRef<AbortController | null>(null);
 
@@ -146,9 +150,11 @@ export function AdminSiteAccessSection({ pushToast }: Props) {
       await readJsonOrError<SiteAccessSettings>(response);
       if (requestSeq === saveSeqRef.current) {
         lastSavedSignatureRef.current = snapshotSignature;
+        failedSignatureRef.current = null;
       }
     } catch (error) {
       if (!(error instanceof DOMException && error.name === "AbortError")) {
+        failedSignatureRef.current = snapshotSignature;
         pushToast(error instanceof Error ? error.message : "Не удалось сохранить защиту сайта", "error");
       }
     } finally {
@@ -166,11 +172,25 @@ export function AdminSiteAccessSection({ pushToast }: Props) {
     if (currentSignature === lastSavedSignatureRef.current) {
       return;
     }
+    // Защиту нельзя включить без пароля: предупреждаем один раз и ждём,
+    // пока пользователь введёт пароль, — иначе автосохранение заспамит тосты.
+    if (draft.enabled && !draft.password.trim()) {
+      if (warnedSignatureRef.current !== currentSignature) {
+        warnedSignatureRef.current = currentSignature;
+        pushToast("Укажите пароль для защиты сайта", "error");
+      }
+      return;
+    }
+    warnedSignatureRef.current = null;
+    // Эта же подпись уже не сохранилась — не повторяем запрос по кругу.
+    if (currentSignature === failedSignatureRef.current) {
+      return;
+    }
     const timeoutId = window.setTimeout(() => {
       void saveSettings(draftRef.current);
     }, AUTOSAVE_DELAY_MS);
     return () => window.clearTimeout(timeoutId);
-  }, [canEdit, draft, loading, saveSettings, saving]);
+  }, [canEdit, draft, loading, pushToast, saveSettings, saving]);
 
   const generatePassword = useCallback(async () => {
     if (!canEdit) return;
