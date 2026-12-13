@@ -210,27 +210,28 @@ export function AdminSiteAccessSection({ pushToast }: Props) {
       <div className="admin-settings-panel__head admin-site-access__head">
         <div className="admin-site-access__title">
           <h2>Пароль сайта</h2>
-          <p className="admin-site-access__hint">
-            Пока защита включена, витрина открывается экраном с паролем. Заголовок и описание из этих полей видны посетителю.
-          </p>
+          <div className="admin-site-access__status">
+            <span className={`status-pill ${draft.enabled ? "status-pill--ok" : "status-pill--muted"}`}>
+              {draft.enabled ? "Включено" : "Выключено"}
+            </span>
+            <ToggleSwitch
+              checked={draft.enabled}
+              onChange={(checked) => setDraft((current) => ({ ...current, enabled: checked }))}
+              disabled={loading || !canEdit}
+              ariaLabel={draft.enabled ? "Выключить защиту сайта" : "Включить защиту сайта"}
+              title={draft.enabled ? "Выключить защиту сайта" : "Включить защиту сайта"}
+              className="admin-site-access__switch"
+            />
+          </div>
         </div>
-        <div className="admin-site-access__status">
-          <span className="admin-site-access__save-state" role="status">
-            {saving ? "Сохраняется…" : savedAt ? "Сохранено" : ""}
-          </span>
-          <span className={`status-pill ${draft.enabled ? "status-pill--ok" : "status-pill--muted"}`}>
-            {draft.enabled ? "Включено" : "Выключено"}
-          </span>
-          <ToggleSwitch
-            checked={draft.enabled}
-            onChange={(checked) => setDraft((current) => ({ ...current, enabled: checked }))}
-            disabled={loading || !canEdit}
-            ariaLabel={draft.enabled ? "Выключить защиту сайта" : "Включить защиту сайта"}
-            title={draft.enabled ? "Выключить защиту сайта" : "Включить защиту сайта"}
-            className="admin-site-access__switch"
-          />
-        </div>
+        <span className="admin-site-access__save-state" role="status">
+          {saving ? "Сохраняется…" : savedAt ? "Сохранено" : ""}
+        </span>
       </div>
+
+      <p className="admin-site-access__hint">
+        Пока защита включена, витрина открывается экраном с паролем. Заголовок и описание из этих полей видны посетителю.
+      </p>
 
       <div className="admin-site-access__fields">
         <label className="admin-settings-field admin-site-access__field--short">

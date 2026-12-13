@@ -3068,9 +3068,11 @@ button {
   font-size: 20px;
 }
 
-/* Шапка редактора с главным переключателем: плашка и тумблер по краям. */
+/* Шапка редактора с главным переключателем: плашка и тумблер рядом. */
 .taxonomy-editor-head--bar {
   align-items: center;
+  justify-content: flex-start;
+  gap: 10px;
 }
 
 .taxonomy-delete-btn {

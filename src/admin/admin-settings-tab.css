@@ -228,34 +228,38 @@
   font-weight: 700;
 }
 
-/* Блок «Пароль сайта»: статус и переключатель — в шапке, поля — в узкой колонке. */
+/*
+ * Блок «Пароль сайта» — компактная карточка-форма:
+ * заголовок, статус и переключатель стоят рядом в шапке, поля — в узкой
+ * колонке по содержимому. Карточка ограничена по ширине, чтобы справа
+ * не оставалось пустого места.
+ */
+.admin-site-access {
+  max-width: 760px;
+}
+
 .admin-site-access__head {
-  align-items: flex-start;
+  align-items: center;
+  gap: 12px;
 }
 
 .admin-site-access__title {
-  display: grid;
-  gap: 6px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
   min-width: 0;
+  flex-wrap: wrap;
 }
 
 .admin-site-access__title h2 {
   margin: 0;
 }
 
-.admin-site-access__hint {
-  margin: 0;
-  max-width: 520px;
-  font-size: 13px;
-  line-height: 1.45;
-  color: #5c687b;
-}
-
-/* Статус, индикатор сохранения и переключатель — одной группой в шапке. */
+/* Статус и переключатель — одна группа, индикатор сохранения — у правого края. */
 .admin-site-access__status {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 10px;
   flex: 0 0 auto;
 }
 
@@ -263,11 +267,19 @@
   flex: 0 0 auto;
 }
 
+.admin-site-access__hint {
+  margin: 10px 0 0;
+  max-width: 520px;
+  font-size: 13px;
+  line-height: 1.45;
+  color: #5c687b;
+}
+
 .admin-site-access__fields {
   display: grid;
   gap: 16px;
   max-width: 520px;
-  margin-top: 16px;
+  margin-top: 18px;
 }
 
 /* Ширина поля — по содержимому: заголовок короткий, описание длинное. */
@@ -296,6 +308,7 @@
 .admin-site-access__password-input {
   display: inline-flex;
   align-items: stretch;
+  max-width: 100%;
   border: 1px solid #d7deeb;
   border-radius: 12px;
   background: #fff;
@@ -309,6 +322,7 @@
 }
 
 .admin-site-access__password-input .input {
+  flex: 0 1 220px;
   width: 220px;
   min-width: 0;
   border: none;
@@ -330,11 +344,18 @@
   font-size: 12px;
   color: #6b7686;
   white-space: nowrap;
+  margin-left: auto;
 }
 
-.admin-site-access__icon-btn {
+/*
+ * Кнопки внутри рамки поля пароля: без собственной рамки и скругления,
+ * только разделитель. Правило `.admin button` перебивает одиночный класс,
+ * поэтому здесь селектор с `.admin`.
+ */
+.admin .admin-site-access__icon-btn {
   width: 40px;
   min-width: 40px;
+  padding: 0;
   border: none;
   border-left: 1px solid #e6eaf3;
   border-radius: 0;
@@ -347,12 +368,12 @@
   transition: background-color 0.16s ease, color 0.16s ease;
 }
 
-.admin-site-access__icon-btn:hover:not(:disabled) {
+.admin .admin-site-access__icon-btn:hover:not(:disabled) {
   background: #f4f6fb;
   color: #16223a;
 }
 
-.admin-site-access__icon-btn:disabled {
+.admin .admin-site-access__icon-btn:disabled {
   cursor: not-allowed;
   opacity: 0.55;
 }
@@ -697,5 +718,10 @@
   .admin-site-access__password-input,
   .admin-site-access__password-input .input {
     width: 100%;
+  }
+
+  .admin-site-access__fields .admin-settings-field,
+  .admin-site-access__fields .admin-site-access__field--short {
+    max-width: 100%;
   }
 }
