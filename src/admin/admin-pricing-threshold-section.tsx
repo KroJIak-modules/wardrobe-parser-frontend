@@ -40,23 +40,27 @@ export function AdminPricingThresholdSection({ thresholdDrafts, setThresholdFiel
   const canEdit = useAdminEditPermission();
 
   return (
-    <>
-      <h3 className="with-help">
-        Порог пошлины THR
-        <HelpHint text="Можно менять сумму в RUB, USD или EUR: остальные поля пересчитаются автоматически." />
-      </h3>
-      <ThresholdCurrencyFields
-        draft={thresholdDrafts?.customs ?? null}
-        onChange={(field, raw) => setThresholdField("customs", field, raw)}
-      />
-      <h3 className="with-help">
-        Порог альтернативного тарифа ALT
-        <HelpHint text="Если цена товара после промо выше этого порога и у тарифа источника есть альтернатива, доставка считается по альтернативному тарифу. По умолчанию 300 EUR." />
-      </h3>
-      <ThresholdCurrencyFields
-        draft={thresholdDrafts?.shippingAlt ?? null}
-        onChange={(field, raw) => setThresholdField("shippingAlt", field, raw)}
-      />
-    </>
+    <div className="pricing-threshold-row">
+      <section className="pricing-threshold-block">
+        <h3 className="with-help">
+          Порог пошлины THR
+          <HelpHint text="Можно менять сумму в RUB, USD или EUR: остальные поля пересчитаются автоматически." />
+        </h3>
+        <ThresholdCurrencyFields
+          draft={thresholdDrafts?.customs ?? null}
+          onChange={(field, raw) => setThresholdField("customs", field, raw)}
+        />
+      </section>
+      <section className="pricing-threshold-block">
+        <h3 className="with-help">
+          Порог альтернативного тарифа ALT
+          <HelpHint text="Если цена товара после промо выше этого порога и у тарифа источника есть альтернатива, доставка считается по альтернативному тарифу. По умолчанию 300 EUR." />
+        </h3>
+        <ThresholdCurrencyFields
+          draft={thresholdDrafts?.shippingAlt ?? null}
+          onChange={(field, raw) => setThresholdField("shippingAlt", field, raw)}
+        />
+      </section>
+    </div>
   );
 }

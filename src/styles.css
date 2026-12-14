@@ -4132,6 +4132,28 @@ textarea {
   margin: 8px 0 14px;
 }
 
+.pricing-threshold-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  align-items: start;
+}
+
+.pricing-threshold-block {
+  padding: 12px 14px;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  background: #ffffff;
+}
+
+.pricing-threshold-block > .with-help {
+  margin: 0 0 10px;
+}
+
+.pricing-threshold-block .pricing-threshold-grid {
+  margin: 0;
+}
+
 .pricing-svc-list {
   border: 1px solid #e4e8f0;
   border-radius: 10px;
@@ -6855,6 +6877,10 @@ button:disabled {
   }
 
   .pricing-threshold-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .pricing-threshold-row {
     grid-template-columns: 1fr;
   }
 
