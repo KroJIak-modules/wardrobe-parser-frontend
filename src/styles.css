@@ -2562,35 +2562,94 @@ button {
 .admin-accounts-role {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  padding: 8px 10px;
+  gap: 4px;
+  padding: 4px 4px 4px 10px;
   border: 1px solid #d5deeb;
   border-radius: 10px;
   background: #fbfcff;
-  text-align: left;
   transition: border-color 0.15s ease, background-color 0.15s ease, box-shadow 0.15s ease;
 }
 
-.admin .admin-accounts-role:hover:not(:disabled) {
+.admin .admin-accounts-role:hover {
   border-color: #bdcde5;
   background: #f4f8ff;
   box-shadow: 0 3px 10px rgba(42, 70, 112, 0.08);
   transform: none;
 }
 
-.admin-accounts-role span {
-  font-weight: 700;
+/* Название роли и число прав — одной строкой, слева. */
+.admin .admin-accounts-role__select {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  align-items: baseline;
+  justify-content: flex-start;
+  gap: 8px;
+  padding: 4px 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: inherit;
+  font-family: inherit;
+  font-size: 14px;
+  text-align: left;
 }
 
-.admin-accounts-role small {
+.admin .admin-accounts-role__select:hover:not(:disabled) {
+  border-color: transparent;
+  background: transparent;
+  box-shadow: none;
+  transform: none;
+}
+
+.admin-accounts-role__name {
+  font-size: 14px;
+  font-weight: 700;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.admin-accounts-role__count {
   color: #6c798f;
   font-weight: 600;
+  font-size: 12px;
+  white-space: nowrap;
 }
 
+/* Выбранная роль — кнопка чуть голубее. */
 .admin-accounts-role--active {
   border-color: #a6b8d7;
   background: #eef4ff;
+}
+
+/* Квадратная кнопка удаления роли. */
+.admin .admin-accounts-role__delete {
+  width: 28px;
+  min-width: 28px;
+  height: 28px;
+  min-height: 28px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: transparent;
+  color: #a03a3a;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background-color 0.15s ease, color 0.15s ease;
+}
+
+.admin .admin-accounts-role__delete:hover:not(:disabled) {
+  border-color: #f0c2c2;
+  background: #fff4f4;
+  color: #8f2f2f;
+}
+
+.admin .admin-accounts-role__delete:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
 }
 
 .admin-accounts-form-grid {
@@ -2635,9 +2694,13 @@ button {
   min-height: 34px;
   padding: 0;
   border-radius: 9px;
-  font-size: 24px;
-  font-weight: 400;
-  line-height: 1;
+  color: #556274;
+}
+
+.admin-accounts-modal-close:hover:not(:disabled) {
+  background: #eef2f9;
+  color: #1f2937;
+  transform: none;
 }
 
 .admin-accounts-form-grid label > span {
@@ -2647,9 +2710,16 @@ button {
 }
 
 .admin-accounts-form-grid--users {
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr)) auto;
   gap: 16px;
   align-items: end;
+}
+
+/* Кнопка создания пользователя — в одной строке с полями, того же размера. */
+.admin .admin-accounts-user-create-submit {
+  height: 36px;
+  min-height: 36px;
+  white-space: nowrap;
 }
 
 .admin-accounts-user-create-form {
@@ -2801,6 +2871,16 @@ button {
   display: grid;
   grid-template-columns: 1fr auto;
   gap: 8px;
+}
+
+/* Переключатель «Активен» — по центру строки, как поля вокруг. */
+.admin-accounts-users-table__toggle-cell {
+  vertical-align: middle;
+}
+
+.admin-accounts-users-table__toggle-cell .ui-switch {
+  height: 36px;
+  align-items: center;
 }
 
 .admin-accounts-row-actions {
@@ -5311,14 +5391,9 @@ textarea {
   transition: background 0.15s ease, border-color 0.15s ease;
 }
 
-.ui-switch:hover .ui-switch-track {
+.ui-switch:hover input:not(:disabled) + .ui-switch-track {
   border-color: #b6c1d4;
   background: #d2dbea;
-}
-
-.ui-switch:hover input:disabled + .ui-switch-track {
-  border-color: #c7cfde;
-  background: #dbe2f0;
 }
 
 .ui-switch-thumb {
@@ -5336,14 +5411,24 @@ textarea {
   border-color: #4e9850;
 }
 
-.ui-switch:hover input:checked + .ui-switch-track {
+.ui-switch:hover input:checked:not(:disabled) + .ui-switch-track {
   background: #5fa95a;
   border-color: #4a914a;
 }
 
-.ui-switch:hover input:checked:disabled + .ui-switch-track {
-  background: #66b15f;
-  border-color: #4e9850;
+/* Заблокированный переключатель: выглядит заблокированным и не реагирует на наведение. */
+.ui-switch:has(input:disabled) .ui-switch-track {
+  background: #dbe2f0;
+  border-color: #c7cfde;
+}
+
+.ui-switch:has(input:disabled):has(input:checked) .ui-switch-track {
+  background: #c6d9c4;
+  border-color: #adc7ab;
+}
+
+.ui-switch:has(input:disabled) .ui-switch-thumb {
+  background: #f4f6fa;
 }
 
 .ui-switch input:checked + .ui-switch-track .ui-switch-thumb {

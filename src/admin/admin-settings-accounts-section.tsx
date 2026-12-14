@@ -1,7 +1,9 @@
-import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
+import { Trash2, X } from "lucide-react";
 import { API_BASE, authFetch, getAdminMeCached } from "../shared/admin-auth";
 import { ADMIN_PERMISSION_SCOPES } from "../shared/admin-permission-scopes";
 import { ToggleSwitch } from "../shared/toggle-switch";
+import { useAdminBodyScrollLock } from "./hooks/use-admin-body-scroll-lock";
 
 type ScopeItem = {
   key: string;
@@ -59,6 +61,9 @@ const EMPTY_BOOTSTRAP: BootstrapPayload = {
   users: [],
 };
 
+/** Пауза перед автосохранением прав роли. */
+const ROLE_AUTOSAVE_DELAY_MS = 700;
+
 async function readJsonOrError<T>(response: Response): Promise<T> {
   if (!response.ok) {
     let detail = `Ошибка: ${response.status}`;
@@ -91,6 +96,11 @@ export function AdminSettingsAccountsSection({ pushToast }: Props) {
 
   const [passwordDraftByUserId, setPasswordDraftByUserId] = useState<Record<number, string>>({});
   const [busy, setBusy] = useState<boolean>(false);
+  /** Состояние пользователей, сохранённое на сервере: по нему считаем «изменено». */
+  const savedUsersRef = useRef<Map<number, { login: string; role_id: number | null }>>(new Map());
+
+  // Пока открыто окно создания роли, страница под ним не листается.
+  useAdminBodyScrollLock(isCreateRoleOpen);
 
   const loadMe = useCallback(async () => {
     setLoadingMe(true);
@@ -109,6 +119,9 @@ export function AdminSettingsAccountsSection({ pushToast }: Props) {
       const response = await authFetch(`${API_BASE}/auth/accounts/bootstrap`);
       const payload = await readJsonOrError<BootstrapPayload>(response);
       setBootstrap(payload);
+      savedUsersRef.current = new Map(
+        (payload.users || []).map((user) => [user.id, { login: user.login, role_id: user.role_id }])
+      );
       setSelectedRoleId((prev) => {
         if (prev != null && payload.roles.some((role) => role.id === prev)) {
           return prev;
@@ -218,33 +231,72 @@ export function AdminSettingsAccountsSection({ pushToast }: Props) {
     }
   }, [createRoleName, createRolePermissions, pushToast, resetCreateRoleDraft, loadBootstrap]);
 
-  const onUpdateRole = useCallback(async () => {
-    if (!selectedRole) return;
-    const name = editRoleName.trim();
-    if (!name) {
-      pushToast("Введите название роли", "error");
+  const onUpdateRole = useCallback(
+    async (options?: { silent?: boolean }) => {
+      if (!selectedRole) return;
+      const name = editRoleName.trim();
+      if (!name) {
+        pushToast("Введите название роли", "error");
+        return;
+      }
+      setBusy(true);
+      try {
+        const response = await authFetch(`${API_BASE}/auth/accounts/roles/${selectedRole.id}`, {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            name,
+            description: null,
+            permissions: Array.from(editRolePermissions),
+          }),
+        });
+        await readJsonOrError<RoleItem>(response);
+        if (!options?.silent) {
+          pushToast("Роль обновлена");
+        }
+        await loadBootstrap();
+      } catch (error) {
+        pushToast(error instanceof Error ? error.message : "Не удалось обновить роль", "error");
+      } finally {
+        setBusy(false);
+      }
+    },
+    [selectedRole, editRoleName, editRolePermissions, pushToast, loadBootstrap]
+  );
+
+  /* Права и название роли сохраняются сами: отдельной кнопки не нужно. */
+  const roleDraftSignature = useMemo(() => {
+    if (!selectedRole) {
+      return "";
+    }
+    return JSON.stringify({
+      name: editRoleName.trim(),
+      permissions: Array.from(editRolePermissions).sort(),
+    });
+  }, [editRoleName, editRolePermissions, selectedRole]);
+
+  const roleSavedSignature = useMemo(() => {
+    if (!selectedRole) {
+      return "";
+    }
+    return JSON.stringify({
+      name: selectedRole.name.trim(),
+      permissions: Array.from(selectedRole.permissions || []).sort(),
+    });
+  }, [selectedRole]);
+
+  useEffect(() => {
+    if (!selectedRole || busy) {
       return;
     }
-    setBusy(true);
-    try {
-      const response = await authFetch(`${API_BASE}/auth/accounts/roles/${selectedRole.id}`, {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          name,
-          description: null,
-          permissions: Array.from(editRolePermissions),
-        }),
-      });
-      await readJsonOrError<RoleItem>(response);
-      pushToast("Роль обновлена");
-      await loadBootstrap();
-    } catch (error) {
-      pushToast(error instanceof Error ? error.message : "Не удалось обновить роль", "error");
-    } finally {
-      setBusy(false);
+    if (!roleDraftSignature || roleDraftSignature === roleSavedSignature) {
+      return;
     }
-  }, [selectedRole, editRoleName, editRolePermissions, pushToast, loadBootstrap]);
+    const timer = window.setTimeout(() => {
+      void onUpdateRole({ silent: true });
+    }, ROLE_AUTOSAVE_DELAY_MS);
+    return () => window.clearTimeout(timer);
+  }, [busy, onUpdateRole, roleDraftSignature, roleSavedSignature, selectedRole]);
 
   const onDeleteRole = useCallback(async (roleId: number) => {
     setBusy(true);
@@ -307,7 +359,11 @@ export function AdminSettingsAccountsSection({ pushToast }: Props) {
   }, [newUserLogin, newUserPassword, newUserRoleId, pushToast, loadBootstrap]);
 
   const onUpdateUser = useCallback(
-    async (user: UserItem, updates: { login?: string; role_id?: number | null; is_active?: boolean }) => {
+    async (
+      user: UserItem,
+      updates: { login?: string; role_id?: number | null; is_active?: boolean },
+      options?: { silent?: boolean }
+    ) => {
       if (user.is_superuser) {
         pushToast("Параметры суперадмина менять нельзя в этом блоке", "error");
         return;
@@ -324,7 +380,9 @@ export function AdminSettingsAccountsSection({ pushToast }: Props) {
           }),
         });
         await readJsonOrError<UserItem>(response);
-        pushToast("Пользователь обновлен");
+        if (!options?.silent) {
+          pushToast("Пользователь обновлен");
+        }
         await loadBootstrap();
       } catch (error) {
         pushToast(error instanceof Error ? error.message : "Не удалось обновить пользователя", "error");
@@ -334,6 +392,15 @@ export function AdminSettingsAccountsSection({ pushToast }: Props) {
     },
     [pushToast, loadBootstrap]
   );
+
+  /** Изменён ли логин или роль пользователя относительно сохранённых. */
+  const isUserDirty = useCallback((user: UserItem) => {
+    const saved = savedUsersRef.current.get(user.id);
+    if (!saved) {
+      return false;
+    }
+    return saved.login !== user.login || saved.role_id !== user.role_id;
+  }, []);
 
   const onResetUserPassword = useCallback(
     async (userId: number) => {
@@ -402,23 +469,41 @@ export function AdminSettingsAccountsSection({ pushToast }: Props) {
             }}
             disabled={busy}
           >
-            Новая роль
+            Создать роль
           </button>
         </div>
 
         <div className="admin-accounts-list">
-          {bootstrap.roles.map((role) => (
-            <button
-              key={role.id}
-              type="button"
-              className={selectedRoleId === role.id ? "admin-accounts-role admin-accounts-role--active" : "admin-accounts-role"}
-              onClick={() => setSelectedRoleId(role.id)}
-              disabled={busy}
-            >
-              <span>{role.name}</span>
-              <small>{(role.permissions || []).length} прав</small>
-            </button>
-          ))}
+          {bootstrap.roles.map((role) => {
+            const isActive = selectedRoleId === role.id;
+            return (
+              <div
+                key={role.id}
+                className={isActive ? "admin-accounts-role admin-accounts-role--active" : "admin-accounts-role"}
+              >
+                <button
+                  type="button"
+                  className="admin-accounts-role__select"
+                  onClick={() => setSelectedRoleId(role.id)}
+                  disabled={busy}
+                  aria-current={isActive ? "true" : undefined}
+                >
+                  <span className="admin-accounts-role__name">{role.name}</span>
+                  <small className="admin-accounts-role__count">{(role.permissions || []).length} прав</small>
+                </button>
+                <button
+                  type="button"
+                  className="admin-accounts-role__delete"
+                  onClick={() => void onDeleteRole(role.id)}
+                  disabled={busy}
+                  title="Удалить роль"
+                  aria-label={`Удалить роль «${role.name}»`}
+                >
+                  <Trash2 className="icon-svg icon-svg--sm" />
+                </button>
+              </div>
+            );
+          })}
           {bootstrap.roles.length === 0 ? <p className="muted">Пока нет ролей.</p> : null}
         </div>
 
@@ -464,22 +549,6 @@ export function AdminSettingsAccountsSection({ pushToast }: Props) {
             </div>
           ))}
         </div>
-
-        <div className="admin-accounts-actions">
-          <button type="button" onClick={() => void onUpdateRole()} disabled={busy || !selectedRole}>
-            Сохранить роль
-          </button>
-          <button
-            type="button"
-            className="topbar-cta--danger"
-            onClick={() => {
-              if (selectedRole) void onDeleteRole(selectedRole.id);
-            }}
-            disabled={busy || !selectedRole}
-          >
-            Удалить роль
-          </button>
-        </div>
       </section>
 
       {isCreateRoleOpen ? (
@@ -487,8 +556,15 @@ export function AdminSettingsAccountsSection({ pushToast }: Props) {
           <div className="modal admin-accounts-create-modal" onClick={(event) => event.stopPropagation()}>
             <div className="modal-head">
               <h3>Создание роли</h3>
-              <button type="button" className="admin-accounts-modal-close" onClick={closeCreateRoleModal} disabled={busy} aria-label="Закрыть создание роли">
-                ×
+              <button
+                type="button"
+                className="admin-accounts-modal-close"
+                onClick={closeCreateRoleModal}
+                disabled={busy}
+                aria-label="Закрыть создание роли"
+                title="Закрыть"
+              >
+                <X className="icon-svg" aria-hidden="true" />
               </button>
             </div>
             <label className="admin-accounts-form-grid">
@@ -584,10 +660,7 @@ export function AdminSettingsAccountsSection({ pushToast }: Props) {
                 ))}
               </select>
             </label>
-          </div>
-
-          <div className="admin-accounts-actions admin-accounts-actions--inline">
-            <button type="submit" className="admin-accounts-btn--compact" disabled={busy}>
+            <button type="submit" className="admin-accounts-btn--compact admin-accounts-user-create-submit" disabled={busy}>
               Создать пользователя
             </button>
           </div>
@@ -648,7 +721,7 @@ export function AdminSettingsAccountsSection({ pushToast }: Props) {
                       ))}
                     </select>
                   </td>
-                  <td>
+                  <td className="admin-accounts-users-table__toggle-cell">
                     <ToggleSwitch
                       checked={Boolean(user.is_active)}
                       disabled={busy || user.is_superuser}
@@ -657,9 +730,16 @@ export function AdminSettingsAccountsSection({ pushToast }: Props) {
                           ...prev,
                           users: prev.users.map((row) => (row.id === user.id ? { ...row, is_active: checked } : row)),
                         }));
+                        void onUpdateUser(user, { is_active: checked }, { silent: true });
                       }}
                       ariaLabel={user.is_active ? "Пользователь активен" : "Пользователь отключён"}
-                      title={user.is_active ? "Пользователь активен" : "Пользователь отключён"}
+                      title={
+                        user.is_superuser
+                          ? "Суперадмина нельзя отключить"
+                          : user.is_active
+                            ? "Пользователь активен"
+                            : "Пользователь отключён"
+                      }
                     />
                   </td>
                   <td>
@@ -687,7 +767,10 @@ export function AdminSettingsAccountsSection({ pushToast }: Props) {
                         placeholder="Новый пароль"
                         autoComplete="new-password"
                       />
-                      <button type="submit" disabled={busy || user.is_superuser}>
+                      <button
+                        type="submit"
+                        disabled={busy || user.is_superuser || !(passwordDraftByUserId[user.id] || "").trim()}
+                      >
                         Сменить
                       </button>
                     </form>
@@ -703,7 +786,7 @@ export function AdminSettingsAccountsSection({ pushToast }: Props) {
                             is_active: user.is_active,
                           })
                         }
-                        disabled={busy || user.is_superuser}
+                        disabled={busy || user.is_superuser || !isUserDirty(user)}
                       >
                         Сохранить
                       </button>
