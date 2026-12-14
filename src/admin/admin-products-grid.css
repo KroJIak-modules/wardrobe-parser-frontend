@@ -1,23 +1,31 @@
 .admin-products-grid-wrap { margin-top: 16px; }
-.admin-products-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 24px 16px; }
-.admin-products-grid__card { min-width: 0; }
+.admin-products-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 10px 8px; }
+.admin-products-grid__card { min-width: 0; display: flex; flex-direction: column; border: 1px solid #e3e7ed; border-radius: 8px; background: #fff; transition: border-color .15s ease, box-shadow .15s ease; }
+.admin-products-grid__card:hover { border-color: #c4cedb; box-shadow: 0 6px 20px rgba(16, 24, 40, .09); }
 .admin-products-grid__photo-wrap { position: relative; }
-.admin-products-grid__photo { display: block; width: 100%; aspect-ratio: 3 / 4; overflow: hidden; background: #f2f2f2; }
+.admin-products-grid__photo { display: block; width: 100%; aspect-ratio: 3 / 4; overflow: hidden; border-radius: 7px 7px 0 0; background: #f2f2f2; }
+.admin-products-grid__photo > div { width: 100%; height: 100%; }
 .admin-products-grid__image, .admin-products-grid__placeholder { display: block; width: 100%; height: 100%; object-fit: cover; }
-.admin-products-grid__badge { position: absolute; top: 10px; right: -6px; z-index: 1; }
-.admin-products-grid__body { display: flex; flex-direction: column; gap: 6px; padding-top: 10px; min-width: 0; }
-.admin-products-grid__designer { font-weight: 700; }
-.admin-products-grid__title { color: inherit; text-decoration: none; }
+.admin-products-grid__badge { position: absolute; top: 10px; right: -10px; z-index: 1; }
+.admin-products-grid__body { display: flex; flex: 1 1 auto; flex-direction: column; gap: 6px; padding: 10px; min-width: 0; }
+.admin-products-grid__designer { font-size: 12px; font-weight: 600; }
+.admin-products-grid__title { color: inherit; font-size: 15px; line-height: 1.3; text-decoration: none; }
 .admin-products-grid__title:hover { text-decoration: underline; }
-.admin .admin-products-grid__filters { display: block; width: 100%; max-width: 100%; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; padding: 0; border: 0; border-radius: 0; background: transparent; color: #777; text-align: left; cursor: pointer; font: inherit; font-size: 13px; }
-.admin .admin-products-grid__filters:hover:not(:disabled) { background: transparent; }
-.admin .admin-products-grid__filters--expanded { white-space: normal; overflow-wrap: anywhere; }
+.admin-products-grid__filters { position: relative; display: block; width: 100%; max-width: 100%; color: #777; font-size: 13px; }
+.admin-products-grid__filters-text { display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.admin-products-grid__filters-tooltip { position: absolute; z-index: 3; left: 0; bottom: calc(100% + 4px); width: max-content; max-width: min(360px, 90vw); padding: 6px 8px; border-radius: 5px; background: #253246; color: #fff; font-size: 12px; line-height: 1.35; white-space: normal; overflow-wrap: anywhere; box-shadow: 0 5px 14px rgba(16, 24, 40, .16); }
 .admin-products-grid__prices { display: flex; flex-direction: column; gap: 2px; }
 .admin-products-grid__prices span, .admin-products-grid__reason { font-size: 12px; color: #777; }
-.admin-products-grid__links { display: flex; gap: 12px; align-items: center; }
-.admin-products-grid__links a { color: inherit; display: inline-flex; }
-.admin-products-grid__links span { color: #aaa; display: inline-flex; }
-.admin-products-grid__statuses { display: flex; flex-wrap: wrap; gap: 5px; align-items: center; }
-.admin-products-grid__reason { flex-basis: 100%; }
-.admin-products-grid__skeleton { aspect-ratio: 3 / 5; border-radius: 4px; background: #eee; }
-@media (max-width: 600px) { .admin-products-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px 12px; } }
+.admin-products-grid__links { display: flex; justify-content: space-between; gap: 6px; align-items: center; margin-top: auto; }
+.admin-products-grid__edit-actions, .admin-products-grid__source-actions { display: flex; gap: 5px; align-items: center; }
+.admin-products-grid__action { box-sizing: border-box; display: inline-flex; width: 36px; height: 36px; align-items: center; justify-content: center; border: 1px solid rgba(211, 218, 228, .96); border-radius: 8px; background: rgba(255, 255, 255, .96); color: #293241; text-decoration: none; box-shadow: 0 3px 10px rgba(16, 24, 40, .12); transition: background-color .15s ease, border-color .15s ease, color .15s ease; }
+.admin-products-grid__action:hover, .admin-products-grid__action:focus-visible { border-color: #aab7c8; background: #fff; color: #111827; }
+.admin-products-grid__action--disabled { opacity: .48; }
+.admin-products-grid__statuses { display: flex; flex-wrap: nowrap; gap: 3px; align-items: center; min-width: 0; }
+.admin .admin-products-grid__statuses > .status-pill { box-sizing: border-box; flex: 1 1 0; width: auto; min-width: 0; min-height: 24px; padding: 2px 1px; font-size: clamp(8px, 0.8vw, 11px); line-height: 1; text-align: center; white-space: nowrap; }
+.admin-products-grid__statuses > .status-pill:last-of-type { user-select: none; }
+.admin-products-grid__skeleton { position: relative; overflow: hidden; border: 1px solid #e7ebf0; border-radius: 8px; background: #fff; }
+.admin-products-grid__skeleton::before { content: ""; display: block; aspect-ratio: 3 / 4; background: linear-gradient(100deg, #eef1f4 25%, #f8f9fa 38%, #eef1f4 55%); background-size: 220% 100%; animation: admin-products-grid-skeleton 1.15s ease-in-out infinite; }
+.admin-products-grid__skeleton::after { content: ""; position: absolute; left: 10px; right: 10px; top: calc(75% + 22px); height: 54px; border-radius: 5px; background: linear-gradient(#eef1f4 0 9px, transparent 9px 16px, #eef1f4 16px 29px, transparent 29px 36px, #eef1f4 36px 46px, transparent 46px); }
+@keyframes admin-products-grid-skeleton { from { background-position: 100% 0; } to { background-position: -20% 0; } }
+@media (max-width: 600px) { .admin-products-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 4px; } .admin-products-grid__body { padding: 8px 6px; } .admin .admin-products-grid__statuses > .status-pill { font-size: 8px; } }

@@ -13,8 +13,8 @@ import { EmptyState } from "../shared/empty-state";
 import {
   canSwitchAvailabilityToInStock,
   getAvailabilityModeLockedReason,
-  type ProductWriteState,
 } from "../shared/product-state";
+import type { ProductStatusAction } from "./product-status-queue";
 import type { AdminProductsTableItem } from "./admin-types";
 import { captureAdminProductsReturnState } from "./admin-products-return-state";
 import { FloatingPopover } from "./floating-popover";
@@ -36,12 +36,12 @@ export type AdminProductsTableProps = {
   deletingProductId: number | null;
   statusUpdatingProductId: number | null;
   onDeleteProduct: (productId: number) => Promise<boolean>;
-  onUpdateProductStatus: (productId: number, state: ProductWriteState) => Promise<boolean>;
+  onUpdateProductStatus: (productId: number, action: ProductStatusAction) => Promise<boolean>;
   onMarkProductViewed: (productId: number) => void;
   onMarkProductAgainViewed: (productId: number) => void;
 };
 
-function DeleteConfirmPopover({
+export function DeleteConfirmPopover({
   anchorRef,
   open,
   title,
@@ -93,7 +93,7 @@ const AdminProductsTableRow = memo(function AdminProductsTableRow({
   deleting: boolean;
   updatingStatus: boolean;
   onDeleteProduct: (productId: number) => Promise<boolean>;
-  onUpdateProductStatus: (productId: number, state: ProductWriteState) => Promise<boolean>;
+  onUpdateProductStatus: (productId: number, action: ProductStatusAction) => Promise<boolean>;
   onMarkProductViewed: (productId: number) => void;
   onMarkProductAgainViewed: (productId: number) => void;
   onRememberTableState: (event?: MouseEvent) => void;
@@ -139,12 +139,12 @@ const AdminProductsTableRow = memo(function AdminProductsTableRow({
   }, [deleting]);
 
   const toggleVisibility = () => {
-    void onUpdateProductStatus(product.id, getVisibilityToggleState(product));
+    void onUpdateProductStatus(product.id, "visibility");
   };
 
   const toggleAvailability = () => {
     const nextState = getAvailabilityToggleState(product);
-    if (nextState) void onUpdateProductStatus(product.id, nextState);
+    if (nextState) void onUpdateProductStatus(product.id, "availability");
   };
 
   return (
@@ -229,7 +229,6 @@ const AdminProductsTableRow = memo(function AdminProductsTableRow({
               type="button"
               className={`${visibility.cls} products-table-status-btn products-table-status-btn--state-pill`}
               onClick={toggleVisibility}
-              disabled={updatingStatus}
               title={hidden ? "Показать товар" : "Скрыть товар"}
               aria-pressed={!hidden}
             >
@@ -245,7 +244,7 @@ const AdminProductsTableRow = memo(function AdminProductsTableRow({
               type="button"
               className={`${availability.cls} products-table-status-btn products-table-status-btn--state-pill`}
               onClick={toggleAvailability}
-              disabled={updatingStatus || (String(product.availability_mode || "").trim().toLowerCase() === "by_order" && !canSwitchToInStock)}
+              disabled={(String(product.availability_mode || "").trim().toLowerCase() === "by_order" && !canSwitchToInStock)}
               title={
                 String(product.availability_mode || "").trim().toLowerCase() === "by_order"
                   ? (availabilityLockedReason || "Переключить на В наличии")
@@ -378,7 +377,7 @@ export function AdminProductsTable({
                   productsReturnHref={productsReturnHref}
                   sourceById={sourceById}
                   deleting={deletingProductId === product.id}
-                  updatingStatus={statusUpdatingProductId === product.id}
+                  updatingStatus={false}
                   onDeleteProduct={onDeleteProduct}
                   onUpdateProductStatus={onUpdateProductStatus}
                   onMarkProductViewed={onMarkProductViewed}

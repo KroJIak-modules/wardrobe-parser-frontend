@@ -1,6 +1,6 @@
-import { useCallback, useState, type MouseEvent } from "react";
+import { useCallback, useRef, useState, type MouseEvent } from "react";
 import { Link } from "react-router-dom";
-import { ExternalLink, Globe } from "lucide-react";
+import { ExternalLink, Globe2, Pencil, Trash2 } from "lucide-react";
 import { EmptyState } from "../shared/empty-state";
 import { toExternalHttpUrl } from "../shared/external-links";
 import { ImageWithFallback } from "../shared/image-with-fallback";
@@ -12,19 +12,22 @@ import { publicProductUrl, publicSiteLabel } from "../shared/public-product-link
 import { useAdminPermissions } from "../shared/use-admin-permissions";
 import { captureAdminProductsReturnState } from "./admin-products-return-state";
 import { availabilityPill, formatPriceSummary, getAvailabilityToggleState, getVisibilityToggleState, orderabilityPill, pricingReasonRu, unavailableReasonRu, visibilityPill } from "./admin-products-presentation";
-import type { AdminProductsTableProps } from "./admin-products-table";
+import { DeleteConfirmPopover, type AdminProductsTableProps } from "./admin-products-table";
 import type { AdminProductsTableItem } from "./admin-types";
 import "./admin-products-grid.css";
 
-type CardProps = Pick<AdminProductsTableProps, "productsReturnHref" | "sourceById" | "onUpdateProductStatus" | "onMarkProductViewed" | "onMarkProductAgainViewed"> & {
+type CardProps = Pick<AdminProductsTableProps, "productsReturnHref" | "sourceById" | "onDeleteProduct" | "onUpdateProductStatus" | "onMarkProductViewed" | "onMarkProductAgainViewed"> & {
   product: AdminProductsTableItem;
   updatingStatus: boolean;
   canEdit: boolean;
+  deleting: boolean;
   onRememberState: (event: MouseEvent) => void;
 };
 
-function ProductCard({ product, productsReturnHref, sourceById, onUpdateProductStatus, onMarkProductViewed, onMarkProductAgainViewed, updatingStatus, canEdit, onRememberState }: CardProps) {
-  const [filtersExpanded, setFiltersExpanded] = useState(false);
+function ProductCard({ product, productsReturnHref, sourceById, onDeleteProduct, onUpdateProductStatus, onMarkProductViewed, onMarkProductAgainViewed, updatingStatus, deleting, canEdit, onRememberState }: CardProps) {
+  const [showFilter, setShowFilter] = useState(false);
+  const [deleteOpen, setDeleteOpen] = useState(false);
+  const deleteRef = useRef<HTMLButtonElement>(null);
   const hidden = String(product.visibility_status || "").trim().toLowerCase() === "hidden";
   const byOrder = String(product.availability_mode || "").trim().toLowerCase() === "by_order";
   const orderabilityStatus = String(product.orderability_status || "").trim().toLowerCase();
@@ -47,7 +50,7 @@ function ProductCard({ product, productsReturnHref, sourceById, onUpdateProductS
     <article className="admin-products-grid__card">
       <div className="admin-products-grid__photo-wrap">
         <Link to={adminHref} state={linkState} onClick={onRememberState} className="admin-products-grid__photo" aria-label={`Открыть товар ${product.title}`}>
-          <ImageWithFallback src={getProductPrimaryImageUrl(product, { w: 432, h: 576, q: 70 })} alt={product.title} className="admin-products-grid__image" placeholderClassName="admin-products-grid__placeholder photo-placeholder" placeholderText={product.image_count > 0 ? `${product.image_count} фото` : "Нет фото"} loadingText={product.image_count > 0 ? "Загружаем..." : "Нет фото"} />
+          <ImageWithFallback src={getProductPrimaryImageUrl(product, { w: 864, h: 1152, q: 85 })} alt={product.title} className="admin-products-grid__image" placeholderClassName="admin-products-grid__placeholder photo-placeholder" placeholderText={product.image_count > 0 ? `${product.image_count} фото` : "Нет фото"} loadingText={product.image_count > 0 ? "Загружаем..." : "Нет фото"} />
         </Link>
         {product.is_new ? (
           <button type="button" className="products-table-new-badge admin-products-grid__badge" title="Вы еще не открывали этот товар" onClick={() => onMarkProductViewed(product.id)}>NEW</button>
@@ -58,30 +61,36 @@ function ProductCard({ product, productsReturnHref, sourceById, onUpdateProductS
       <div className="admin-products-grid__body">
         <div className="admin-products-grid__designer">{(product.display_designer_name || product.designer_name || product.source_designer_name || "").trim() || "—"}</div>
         <Link className="admin-products-grid__title" to={adminHref} state={linkState} onClick={onRememberState}>{product.title}</Link>
-        <button type="button" className={`admin-products-grid__filters${filtersExpanded ? " admin-products-grid__filters--expanded" : ""}`} onClick={() => setFiltersExpanded((current) => !current)} aria-expanded={filtersExpanded} title="Каталоги и фильтры">
-          {filtersText}
-        </button>
+        <div className="admin-products-grid__filters" onMouseEnter={(event) => { const text = event.currentTarget.querySelector(".admin-products-grid__filters-text"); setShowFilter(Boolean(text && text.scrollWidth > text.clientWidth)); }} onMouseLeave={() => setShowFilter(false)}>
+          <span className="admin-products-grid__filters-text">{filtersText}</span>
+          {showFilter ? <span className="admin-products-grid__filters-tooltip" role="tooltip">{filtersText}</span> : null}
+        </div>
         <div className="admin-products-grid__prices">
           <strong title={pricingReason || undefined}>{formatPriceSummary(price?.final_display_price, price?.final_currency ?? "RUB", Boolean(price?.final_has_range))}</strong>
           <span>Источник: {formatPriceSummary(price?.source_display_price, price?.source_currency, Boolean(price?.source_has_range))}</span>
           {pricingReason ? <span>{pricingReason}</span> : null}
         </div>
-        <div className="admin-products-grid__links">
-          <a href={publicProductUrl(product.id)} target="_blank" rel="noreferrer" aria-label={publicSiteLabel()} title={publicSiteLabel()}><Globe size={18} /></a>
-          {externalUrl ? <a href={externalUrl} target="_blank" rel="noreferrer" aria-label={sourceLabel} title={sourceLabel}><ExternalLink size={18} /></a> : <span aria-label={`${sourceLabel}: ссылка недоступна`} title={`${sourceLabel}: ссылка недоступна`}><ExternalLink size={18} /></span>}
-        </div>
         <div className="admin-products-grid__statuses">
-          {canEdit ? <button type="button" className={`${visibility.cls} products-table-status-btn products-table-status-btn--state-pill`} disabled={updatingStatus} aria-pressed={!hidden} title={hidden ? "Показать товар" : "Скрыть товар"} onClick={() => void onUpdateProductStatus(product.id, getVisibilityToggleState(product))}>{visibility.label}</button> : <span className={visibility.cls}>{visibility.label}</span>}
-          {canEdit ? <button type="button" className={`${availability.cls} products-table-status-btn products-table-status-btn--state-pill`} disabled={updatingStatus || (byOrder && !canSwitchToInStock)} aria-pressed={byOrder} title={byOrder ? (getAvailabilityModeLockedReason(orderabilityStatus) || "Переключить на В наличии") : "Переключить на Под заказ"} onClick={() => { const nextState = getAvailabilityToggleState(product); if (nextState) void onUpdateProductStatus(product.id, nextState); }}>{availability.label}</button> : <span className={availability.cls}>{availability.label}</span>}
+          {canEdit ? <button type="button" className={`${visibility.cls} products-table-status-btn products-table-status-btn--state-pill`} aria-pressed={!hidden} title={hidden ? "Показать товар" : "Скрыть товар"} onClick={() => void onUpdateProductStatus(product.id, "visibility")}>{visibility.label}</button> : <span className={visibility.cls}>{visibility.label}</span>}
+          {canEdit ? <button type="button" className={`${availability.cls} products-table-status-btn products-table-status-btn--state-pill`} disabled={byOrder && !canSwitchToInStock} aria-pressed={byOrder} title={byOrder ? (getAvailabilityModeLockedReason(orderabilityStatus) || "Переключить на В наличии") : "Переключить на Под заказ"} onClick={() => { const nextState = getAvailabilityToggleState(product); if (nextState) void onUpdateProductStatus(product.id, "availability"); }}>{availability.label}</button> : <span className={availability.cls}>{availability.label}</span>}
           <span className={orderability.cls} title={reason || undefined}>{orderability.label}</span>
-          {reason ? <span className="admin-products-grid__reason">{reason}</span> : null}
+        </div>
+        {reason ? <span className="admin-products-grid__reason">{reason}</span> : null}
+        <div className="admin-products-grid__links">
+          <div className="admin-products-grid__edit-actions">
+            {canEdit ? <><Link className="products-table-icon-btn" to={adminHref} state={{ ...linkState, openEditMode: true }} onClick={onRememberState} aria-label="Редактировать товар" title="Редактировать товар"><Pencil size={17} /></Link><button ref={deleteRef} type="button" className="products-table-icon-btn products-table-icon-btn--danger" onClick={() => setDeleteOpen(true)} disabled={deleting} aria-label="Удалить товар" title="Удалить товар"><Trash2 size={17} /></button><DeleteConfirmPopover anchorRef={deleteRef} open={deleteOpen && !deleting} title={product.title} deleting={deleting} onClose={() => setDeleteOpen(false)} onConfirm={() => { setDeleteOpen(false); void onDeleteProduct(product.id); }} /></> : null}
+          </div>
+          <div className="admin-products-grid__source-actions">
+            <a className="products-table-icon-btn" href={publicProductUrl(product.id)} target="_blank" rel="noreferrer" aria-label={publicSiteLabel()} title={publicSiteLabel()}><Globe2 size={17} aria-hidden="true" /></a>
+            {externalUrl ? <a className="products-table-icon-btn" href={externalUrl} target="_blank" rel="noreferrer" aria-label={sourceLabel} title={sourceLabel}><ExternalLink size={17} aria-hidden="true" /></a> : <span className="products-table-icon-btn admin-products-grid__action--disabled" aria-label={`${sourceLabel}: ссылка недоступна`} title={`${sourceLabel}: ссылка недоступна`}><ExternalLink size={17} aria-hidden="true" /></span>}
+          </div>
         </div>
       </div>
     </article>
   );
 }
 
-export function AdminProductsGrid({ tableLoading, tableProducts, productsReturnHref, sourceById, tableLoadingMore, productsSentinelRef, statusUpdatingProductId, onUpdateProductStatus, onMarkProductViewed, onMarkProductAgainViewed }: AdminProductsTableProps) {
+export function AdminProductsGrid({ tableLoading, tableProducts, productsReturnHref, sourceById, tableLoadingMore, productsSentinelRef, deletingProductId, statusUpdatingProductId, onDeleteProduct, onUpdateProductStatus, onMarkProductViewed, onMarkProductAgainViewed }: AdminProductsTableProps) {
   const permissions = useAdminPermissions();
   const canEdit = permissions.ready && permissions.canEdit("control.showcase");
   const rememberState = useCallback((event: MouseEvent) => {
@@ -92,7 +101,7 @@ export function AdminProductsGrid({ tableLoading, tableProducts, productsReturnH
   return (
     <div className="admin-products-grid-wrap">
       <div className="admin-products-grid">
-        {!tableLoading && tableProducts.map((product) => <ProductCard key={product.id} product={product} productsReturnHref={productsReturnHref} sourceById={sourceById} updatingStatus={statusUpdatingProductId === product.id} canEdit={canEdit} onUpdateProductStatus={onUpdateProductStatus} onMarkProductViewed={onMarkProductViewed} onMarkProductAgainViewed={onMarkProductAgainViewed} onRememberState={rememberState} />)}
+        {!tableLoading && tableProducts.map((product) => <ProductCard key={product.id} product={product} productsReturnHref={productsReturnHref} sourceById={sourceById} deleting={deletingProductId === product.id} updatingStatus={false} canEdit={canEdit} onDeleteProduct={onDeleteProduct} onUpdateProductStatus={onUpdateProductStatus} onMarkProductViewed={onMarkProductViewed} onMarkProductAgainViewed={onMarkProductAgainViewed} onRememberState={rememberState} />)}
         {(tableLoading || tableLoadingMore) && Array.from({ length: tableLoading ? 8 : 2 }, (_, index) => <div key={`loading-${index}`} className="admin-products-grid__skeleton" aria-label="Загрузка товара" />)}
       </div>
       {!tableLoading && tableProducts.length === 0 ? <EmptyState compact title="По текущим фильтрам товаров нет" /> : null}

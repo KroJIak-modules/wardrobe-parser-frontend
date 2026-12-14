@@ -6,7 +6,7 @@ import { AdminProductsFilters } from "./admin-products-filters";
 import { AdminProductsTable } from "./admin-products-table";
 import { AdminProductsGrid } from "./admin-products-grid";
 import "./admin-products-view.css";
-import type { ProductWriteState } from "../shared/product-state";
+import type { ProductStatusAction } from "./product-status-queue";
 
 type SourceLabel = {
   name: string;
@@ -56,7 +56,7 @@ type Props = {
   markAllViewedPending: boolean;
   onMarkAllProductsViewed: () => void;
   onDeleteProduct: (productId: number) => Promise<boolean>;
-  onUpdateProductStatus: (productId: number, state: ProductWriteState) => Promise<boolean>;
+  onUpdateProductStatus: (productId: number, action: ProductStatusAction) => Promise<boolean>;
   onMarkProductViewed: (productId: number) => void;
   onMarkProductAgainViewed: (productId: number) => void;
 };

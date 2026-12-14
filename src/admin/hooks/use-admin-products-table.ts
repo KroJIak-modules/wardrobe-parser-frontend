@@ -7,6 +7,7 @@ import type { AdminFilterFacetOption, AdminProductsTableItem } from "../admin-ty
 import { useDebouncedValue } from "../../shared/hooks/use-debounced-value";
 import { normalizeServiceProduct } from "../../shared/live-product-normalizer";
 import type { ProductWriteState } from "../../shared/product-state";
+import { ProductStatusQueue, type ProductStatusAction } from "../product-status-queue";
 import { readAdminProductsTableCache, saveAdminProductsTableCache } from "../admin-products-table-cache";
 import {
   isAdminProductsReturnStateFresh,
@@ -126,7 +127,8 @@ export function useAdminProductsTable(params: UseAdminProductsTableParams) {
   const [tableLoadingMore, setTableLoadingMore] = useState<boolean>(false);
   const [tableLoadedOnce, setTableLoadedOnce] = useState<boolean>(false);
   const [deletingProductId, setDeletingProductId] = useState<number | null>(null);
-  const [statusUpdatingProductId, setStatusUpdatingProductId] = useState<number | null>(null);
+  // Kept for existing consumers; status controls must remain clickable during writes.
+  const statusUpdatingProductId = null;
   const [markAllViewedPending, setMarkAllViewedPending] = useState<boolean>(false);
   const [productSources, setProductSources] = useState<AdminFilterFacetOption[]>([]);
   const [productDesigners, setProductDesigners] = useState<AdminFilterFacetOption[]>([]);
@@ -145,6 +147,9 @@ export function useAdminProductsTable(params: UseAdminProductsTableParams) {
   const restoreTargetRef = useRef<{ scrollY: number; loadedCount: number } | null>(null);
   const restoreAppliedCapturedAtRef = useRef(0);
   const cachedReturnState = useRef(false);
+  const tableProductsRef = useRef(tableProducts);
+  tableProductsRef.current = tableProducts;
+  const statusQueueRef = useRef<ProductStatusQueue | null>(null);
 
   useEffect(() => {
     if (tab !== "products") {
@@ -177,6 +182,7 @@ export function useAdminProductsTable(params: UseAdminProductsTableParams) {
     }
     loadMoreInFlightRef.current = true;
     const offset = tableOffsetRef.current;
+    const statusSnapshot = statusQueueRef.current?.snapshot() ?? 0;
     try {
       setTableLoadingMore(true);
       const queryParams = buildProductsApiQuery(debouncedQuery, { includeLimit: true, limit: PAGE_SIZE });
@@ -187,7 +193,10 @@ export function useAdminProductsTable(params: UseAdminProductsTableParams) {
       }
       const payload = (await response.json()) as ProductsTablePayload;
       const locallyViewedIds = readLocallyViewedProductIds();
-      const nextItems = (payload.items || []).map((item) => mapAdminTableItem(item, locallyViewedIds));
+      const nextItems = (payload.items || []).map((item) => {
+        const mapped = mapAdminTableItem(item, locallyViewedIds);
+        return statusQueueRef.current?.overlay(mapped, statusSnapshot) ?? mapped;
+      });
       setTableProducts((previous) => {
         const known = new Set(previous.map((item) => item.id));
         return [...previous, ...nextItems.filter((item) => !known.has(item.id))];
@@ -209,6 +218,7 @@ export function useAdminProductsTable(params: UseAdminProductsTableParams) {
     const signal = options?.signal;
     const silent = options?.silent === true;
     const requestSeq = ++requestSeqRef.current;
+    const statusSnapshot = statusQueueRef.current?.snapshot() ?? 0;
     if (!silent) {
       setTableLoading(true);
     }
@@ -223,7 +233,10 @@ export function useAdminProductsTable(params: UseAdminProductsTableParams) {
         return null;
       }
       const locallyViewedIds = readLocallyViewedProductIds();
-      const items = (payload.items || []).map((item) => mapAdminTableItem(item, locallyViewedIds));
+      const items = (payload.items || []).map((item) => {
+        const mapped = mapAdminTableItem(item, locallyViewedIds);
+        return statusQueueRef.current?.overlay(mapped, statusSnapshot) ?? mapped;
+      });
       setTableTotal(payload.total || 0);
       setTableOverallTotal(payload.total || 0);
       setTableProducts((previous) => {
@@ -510,53 +523,58 @@ export function useAdminProductsTable(params: UseAdminProductsTableParams) {
     }
   }, [pushToast, reloadTableFacets]);
 
-  const updateTableProductStatus = useCallback(async (productId: number, state: ProductWriteState) => {
+  const statusCallbacksRef = useRef({ debouncedQuery, pushToast, reloadTableFacets });
+  statusCallbacksRef.current = { debouncedQuery, pushToast, reloadTableFacets };
+  if (!statusQueueRef.current) {
+    statusQueueRef.current = new ProductStatusQueue({
+      write: async (id, state) => {
+        const response = await authFetch(`${API_BASE}/products/${id}`, {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(state),
+        });
+        if (!response.ok) throw new Error(await readErrorMessage(response, "Не удалось обновить состояние товара"));
+        return mapAdminTableItem((await response.json()) as Record<string, unknown>);
+      },
+      render: (nextItem, settled) => {
+        const matchesFilters = matchesAdminTableMutationFilters(nextItem, statusCallbacksRef.current.debouncedQuery);
+        const update = (previous: AdminProductsTableItem[]) => previous.map((item) => (
+          item.id === nextItem.id ? { ...nextItem, is_new: item.is_new, is_again: item.is_again } : item
+        ));
+        // Keep the imperative snapshot current even before React commits a render.
+        tableProductsRef.current = update(tableProductsRef.current);
+        setTableProducts((previous) => {
+          const updated = update(previous);
+          return settled && !matchesFilters ? updated.filter((item) => item.id !== nextItem.id) : updated;
+        });
+        if (settled) {
+          if (!matchesFilters) {
+            tableProductsRef.current = tableProductsRef.current.filter((item) => item.id !== nextItem.id);
+            setTableOffset((previous) => {
+              const offset = Math.max(0, previous - 1);
+              tableOffsetRef.current = offset;
+              return offset;
+            });
+          }
+          void statusCallbacksRef.current.reloadTableFacets().catch((error) => {
+            statusCallbacksRef.current.pushToast(error instanceof Error ? error.message : "Ошибка обновления фильтров товаров");
+          });
+        }
+      },
+      error: (error) => statusCallbacksRef.current.pushToast(error instanceof Error ? error.message : "Не удалось обновить состояние товара"),
+    });
+  }
+
+  const updateTableProductStatus = useCallback(async (productId: number, action: ProductStatusAction) => {
     const normalizedProductId = Number(productId);
     if (!Number.isFinite(normalizedProductId) || normalizedProductId <= 0) {
       pushToast("Некорректный ID товара");
       return false;
     }
-    setStatusUpdatingProductId(normalizedProductId);
-    try {
-      const response = await authFetch(`${API_BASE}/products/${normalizedProductId}`, {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(state),
-      });
-      if (!response.ok) {
-        throw new Error(await readErrorMessage(response, "Не удалось обновить состояние товара"));
-      }
-      const payload = (await response.json()) as Record<string, unknown>;
-      const nextItem = mapAdminTableItem(payload);
-      const matchesFilters = matchesAdminTableMutationFilters(nextItem, debouncedQuery);
-      startTransition(() => {
-        if (!matchesFilters) {
-          setTableProducts((previous) => previous.filter((item) => item.id !== normalizedProductId));
-          setTableTotal((previous) => Math.max(0, previous - 1));
-          setTableOffset((previous) => {
-            const nextOffset = Math.max(0, previous - 1);
-            tableOffsetRef.current = nextOffset;
-            return nextOffset;
-          });
-          return;
-        }
-        // The mutation payload has no is_new flag, keep the current badge state.
-        setTableProducts((previous) => previous.map((item) => (
-          item.id === normalizedProductId ? { ...nextItem, is_new: item.is_new } : item
-        )));
-      });
-      void reloadTableFacets().catch((error) => {
-        pushToast(error instanceof Error ? error.message : "Ошибка обновления фильтров товаров");
-      });
-      pushToast("Состояние товара обновлено");
-      return true;
-    } catch (error) {
-      pushToast(error instanceof Error ? error.message : "Не удалось обновить состояние товара");
-      return false;
-    } finally {
-      setStatusUpdatingProductId((current) => (current === normalizedProductId ? null : current));
-    }
-  }, [debouncedQuery, pushToast, reloadTableFacets]);
+    const item = tableProductsRef.current.find((product) => product.id === normalizedProductId);
+    if (!item) return false;
+    return statusQueueRef.current!.enqueue(item, action);
+  }, [pushToast]);
 
   const markTableProductViewed = useCallback(async (productId: number) => {
     const normalizedProductId = Number(productId);
