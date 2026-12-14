@@ -57,7 +57,7 @@
   border-color: rgba(109, 124, 150, 0.16);
 }
 
-.status-pill--bad {
+.status-stack > span.status-pill {
   user-select: none;
 }
 

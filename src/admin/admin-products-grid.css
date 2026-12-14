@@ -23,7 +23,7 @@
 .admin-products-grid__action--disabled { opacity: .48; }
 .admin-products-grid__statuses { display: flex; flex-wrap: nowrap; gap: 3px; align-items: center; min-width: 0; }
 .admin .admin-products-grid__statuses > .status-pill { box-sizing: border-box; flex: 1 1 0; width: auto; min-width: 0; min-height: 24px; padding: 2px 1px; font-size: clamp(8px, 0.8vw, 11px); line-height: 1; text-align: center; white-space: nowrap; }
-.admin-products-grid__statuses > .status-pill:last-of-type { user-select: none; }
+.admin-products-grid__statuses > span.status-pill { user-select: none; }
 .admin-products-grid__skeleton { position: relative; overflow: hidden; border: 1px solid #e7ebf0; border-radius: 8px; background: #fff; }
 .admin-products-grid__skeleton::before { content: ""; display: block; aspect-ratio: 3 / 4; background: linear-gradient(100deg, #eef1f4 25%, #f8f9fa 38%, #eef1f4 55%); background-size: 220% 100%; animation: admin-products-grid-skeleton 1.15s ease-in-out infinite; }
 .admin-products-grid__skeleton::after { content: ""; position: absolute; left: 10px; right: 10px; top: calc(75% + 22px); height: 54px; border-radius: 5px; background: linear-gradient(#eef1f4 0 9px, transparent 9px 16px, #eef1f4 16px 29px, transparent 29px 36px, #eef1f4 36px 46px, transparent 46px); }
