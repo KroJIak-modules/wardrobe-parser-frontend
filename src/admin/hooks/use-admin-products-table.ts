@@ -117,13 +117,18 @@ export function useAdminProductsTable(params: UseAdminProductsTableParams) {
   const location = useLocation();
   const debouncedQuery = useDebouncedValue(query, 220);
 
-  const productsSentinelRef = useRef<HTMLDivElement | null>(null);
+  const [productsSentinel, setProductsSentinel] = useState<HTMLDivElement | null>(null);
+  // A callback ref makes the observer follow the sentinel when a loading
+  // skeleton or view switch replaces the DOM node.
+  const productsSentinelRef = useCallback((node: HTMLDivElement | null) => {
+    setProductsSentinel(node);
+  }, []);
   const [tableProducts, setTableProducts] = useState<AdminProductsTableItem[]>([]);
   const [tableTotal, setTableTotal] = useState<number>(0);
   const [tableOverallTotal, setTableOverallTotal] = useState<number>(0);
   const [tableHasMore, setTableHasMore] = useState<boolean>(false);
   const [tableOffset, setTableOffset] = useState<number>(0);
-  const [tableLoading, setTableLoading] = useState<boolean>(false);
+  const [tableLoading, setTableLoading] = useState<boolean>(true);
   const [tableLoadingMore, setTableLoadingMore] = useState<boolean>(false);
   const [tableLoadedOnce, setTableLoadedOnce] = useState<boolean>(false);
   const [deletingProductId, setDeletingProductId] = useState<number | null>(null);
@@ -177,11 +182,12 @@ export function useAdminProductsTable(params: UseAdminProductsTableParams) {
   }, [location.pathname, location.search, tab]);
 
   const loadMoreTableProducts = useCallback(async () => {
-    if (!tableHasMore || loadMoreInFlightRef.current) {
+    if (!tableHasMore || loadMoreInFlightRef.current || fullReloadInFlightRef.current) {
       return;
     }
     loadMoreInFlightRef.current = true;
     const offset = tableOffsetRef.current;
+    const requestSeq = requestSeqRef.current;
     const statusSnapshot = statusQueueRef.current?.snapshot() ?? 0;
     try {
       setTableLoadingMore(true);
@@ -192,6 +198,9 @@ export function useAdminProductsTable(params: UseAdminProductsTableParams) {
         throw new Error(`Products table API error: ${response.status}`);
       }
       const payload = (await response.json()) as ProductsTablePayload;
+      if (requestSeq !== requestSeqRef.current) {
+        return;
+      }
       const locallyViewedIds = readLocallyViewedProductIds();
       const nextItems = (payload.items || []).map((item) => {
         const mapped = mapAdminTableItem(item, locallyViewedIds);
@@ -405,8 +414,7 @@ export function useAdminProductsTable(params: UseAdminProductsTableParams) {
     if (tab !== "products") {
       return;
     }
-    const node = productsSentinelRef.current;
-    if (!node) {
+    if (!productsSentinel || tableLoading) {
       return;
     }
 
@@ -423,9 +431,9 @@ export function useAdminProductsTable(params: UseAdminProductsTableParams) {
       { rootMargin: "600px 0px" }
     );
 
-    observer.observe(node);
+    observer.observe(productsSentinel);
     return () => observer.disconnect();
-  }, [tab, tableHasMore, tableLoadingMore, loadMoreTableProducts]);
+  }, [tab, productsSentinel, tableLoading, tableHasMore, tableLoadingMore, loadMoreTableProducts]);
 
   // Позиция возврата из карточки товара восстанавливается ровно один раз.
   // Раньше эффект срабатывал на каждую догрузку списка и уводил страницу

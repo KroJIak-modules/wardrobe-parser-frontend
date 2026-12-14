@@ -1,4 +1,4 @@
-import { memo, useCallback, useEffect, useRef, useState, type MouseEvent, type RefObject } from "react";
+import { memo, useCallback, useEffect, useRef, useState, type MouseEvent, type Ref, type RefObject } from "react";
 import { Link } from "react-router-dom";
 import { Pencil, Trash2 } from "lucide-react";
 import { toExternalHttpUrl } from "../shared/external-links";
@@ -32,7 +32,7 @@ export type AdminProductsTableProps = {
   productsReturnHref: string;
   sourceById: Map<number, SourceLabel>;
   tableLoadingMore: boolean;
-  productsSentinelRef: RefObject<HTMLDivElement | null>;
+  productsSentinelRef: Ref<HTMLDivElement>;
   deletingProductId: number | null;
   statusUpdatingProductId: number | null;
   onDeleteProduct: (productId: number) => Promise<boolean>;

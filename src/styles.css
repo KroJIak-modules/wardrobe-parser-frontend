@@ -4552,11 +4552,11 @@ textarea {
   position: fixed;
   right: 16px;
   bottom: 16px;
-  z-index: 1200;
+  z-index: 3000;
   display: flex;
   flex-direction: column;
   gap: 10px;
-  width: min(380px, calc(100vw - 24px));
+  width: min(320px, calc(100vw - 24px));
   pointer-events: none;
 }
 
@@ -4590,6 +4590,8 @@ textarea {
 }
 
 .toast-item span {
+  min-width: 0;
+  flex: 1 1 auto;
   font-size: 13px;
   color: #1d1d1d;
   line-height: 1.4;

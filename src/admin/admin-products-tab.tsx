@@ -1,4 +1,4 @@
-import { useState, type RefObject } from "react";
+import { useState, type Ref } from "react";
 import { Grid2X2, List } from "lucide-react";
 import { AdminProductsSkeleton } from "../shared/skeleton";
 import type { AdminFilterFacetOption, AdminProductsTableItem } from "./admin-types";
@@ -50,7 +50,7 @@ type Props = {
   productGenders: AdminFilterFacetOption[];
   sourceById: Map<number, SourceLabel>;
   tableLoadingMore: boolean;
-  productsSentinelRef: RefObject<HTMLDivElement | null>;
+  productsSentinelRef: Ref<HTMLDivElement>;
   deletingProductId: number | null;
   statusUpdatingProductId: number | null;
   markAllViewedPending: boolean;
