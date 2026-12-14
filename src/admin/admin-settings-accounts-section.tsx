@@ -502,9 +502,10 @@ export function AdminSettingsAccountsSection({ pushToast }: Props) {
               </div>
             );
           })}
-          {bootstrap.roles.length === 0 ? <p className="muted">Пока нет ролей.</p> : null}
+          {bootstrap.roles.length === 0 ? <div className="admin-accounts-empty" role="status">Создайте роль, чтобы настроить права доступа</div> : null}
         </div>
 
+        {bootstrap.roles.length > 0 ? <>
         <div className="admin-accounts-form-grid">
           <label>
             <span>Название роли</span>
@@ -547,6 +548,7 @@ export function AdminSettingsAccountsSection({ pushToast }: Props) {
             </div>
           ))}
         </div>
+        </> : null}
       </section>
 
       {isCreateRoleOpen ? (

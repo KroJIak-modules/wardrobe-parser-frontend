@@ -6,7 +6,7 @@
 .admin-products-grid__photo { display: block; width: 100%; aspect-ratio: 3 / 4; overflow: hidden; border-radius: 7px 7px 0 0; background: #f2f2f2; }
 .admin-products-grid__photo > div { width: 100%; height: 100%; }
 .admin-products-grid__image, .admin-products-grid__placeholder { display: block; width: 100%; height: 100%; object-fit: cover; }
-.admin-products-grid__badge { position: absolute; top: 10px; right: -10px; z-index: 1; }
+.admin .admin-products-grid__badge { position: absolute; top: 16px; right: -14px; z-index: 1; padding: 4px 14px; font-size: 13px; }
 .admin-products-grid__body { display: flex; flex: 1 1 auto; flex-direction: column; gap: 6px; padding: 10px; min-width: 0; }
 .admin-products-grid__designer { font-size: 12px; font-weight: 600; }
 .admin-products-grid__title { color: inherit; font-size: 15px; line-height: 1.3; text-decoration: none; }
@@ -22,7 +22,7 @@
 .admin-products-grid__action:hover, .admin-products-grid__action:focus-visible { border-color: #aab7c8; background: #fff; color: #111827; }
 .admin-products-grid__action--disabled { opacity: .48; }
 .admin-products-grid__statuses { display: flex; flex-wrap: nowrap; gap: 3px; align-items: center; min-width: 0; }
-.admin .admin-products-grid__statuses > .status-pill { box-sizing: border-box; flex: 1 1 0; width: auto; min-width: 0; min-height: 24px; padding: 2px 1px; font-size: clamp(8px, 0.8vw, 11px); line-height: 1; text-align: center; white-space: nowrap; }
+.admin .admin-products-grid__statuses > .status-pill { box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center; flex: 1 1 0; width: auto; min-width: 0; min-height: 24px; padding: 2px 1px; font-size: clamp(8px, 0.8vw, 11px); line-height: 1; text-align: center; white-space: nowrap; }
 .admin-products-grid__statuses > span.status-pill { user-select: none; }
 .admin-products-grid__skeleton { position: relative; overflow: hidden; border: 1px solid #e7ebf0; border-radius: 8px; background: #fff; }
 .admin-products-grid__skeleton::before { content: ""; display: block; aspect-ratio: 3 / 4; background: linear-gradient(100deg, #eef1f4 25%, #f8f9fa 38%, #eef1f4 55%); background-size: 220% 100%; animation: admin-products-grid-skeleton 1.15s ease-in-out infinite; }

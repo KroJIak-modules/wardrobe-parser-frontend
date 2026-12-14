@@ -74,7 +74,7 @@ export function AdminTableSkeletonRow({ cols = 6, portraitThumbs = false }: { co
   );
 }
 
-export function AdminProductsSkeleton() {
+export function AdminProductsSkeleton({ children }: { children?: ReactNode }) {
   return (
     <div className="admin-products-skeleton" aria-hidden="true">
       <div className="admin-products-skeleton-head">
@@ -90,9 +90,9 @@ export function AdminProductsSkeleton() {
           <SkeletonBlock className="admin-products-skeleton-input" />
           <SkeletonBlock className="admin-products-skeleton-button" />
         </aside>
-        <div className="table-wrap" style={{ marginTop: "0.75rem" }}>
+        {children ?? <div className="table-wrap" style={{ marginTop: "0.75rem" }}>
           <AdminTableSkeleton rows={8} cols={8} portraitThumbs />
-        </div>
+        </div>}
       </div>
     </div>
   );

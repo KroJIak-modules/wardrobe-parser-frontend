@@ -128,7 +128,9 @@ export function AdminProductsTab({
   return (
     <div className="card">
       {initialTableLoading ? (
-        <AdminProductsSkeleton />
+        <AdminProductsSkeleton>
+          {view === "grid" ? <AdminProductsGrid tableLoading tableProducts={[]} productsReturnHref={productsReturnHref} sourceById={sourceById} tableLoadingMore={false} productsSentinelRef={productsSentinelRef} deletingProductId={null} statusUpdatingProductId={null} onDeleteProduct={onDeleteProduct} onUpdateProductStatus={onUpdateProductStatus} onMarkProductViewed={onMarkProductViewed} onMarkProductAgainViewed={onMarkProductAgainViewed} /> : undefined}
+        </AdminProductsSkeleton>
       ) : (
         <>
           <div className="admin-products-view-head">

@@ -2556,6 +2556,17 @@ button {
   overflow: auto;
 }
 
+.admin-accounts-empty {
+  padding: 20px 16px;
+  border: 1px dashed #d8e0ec;
+  border-radius: 10px;
+  background: #f8fafc;
+  color: #667085;
+  text-align: center;
+  font-size: 14px;
+  line-height: 1.5;
+}
+
 .admin-accounts-role {
   display: flex;
   align-items: center;
