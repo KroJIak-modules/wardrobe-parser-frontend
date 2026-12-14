@@ -82,7 +82,7 @@ export function AdminPricingSvcSection({
                 }}
               />
               <button type="button" hidden={!canEdit} onClick={() => setSvcRuleDrafts((prev) => prev.filter((item) => item.id !== rule.id))}>
-                Удалить
+                Удалить диапазон
               </button>
             </div>
           );

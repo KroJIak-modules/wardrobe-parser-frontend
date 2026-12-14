@@ -300,7 +300,19 @@ export function AdminDesignersTab({
     <div className="card designers-tab-card">
       <div className="designers-tab-head">
         <div className="designers-tab-title-block">
-          <h2>Дизайнеры</h2>
+          <div className="designers-tab-title-row">
+            <h2>Дизайнеры</h2>
+            {canEditDesigners && viewMode === "designers" ? (
+              <button
+                type="button"
+                className="designers-tab-create"
+                disabled={saving}
+                onClick={() => onCreateDesigner("")}
+              >
+                Создать дизайнера
+              </button>
+            ) : null}
+          </div>
           <div className="designers-tab-summary">
             <div className="tabs designers-tab-modes" role="tablist" aria-label="Режим просмотра дизайнеров">
               <button
@@ -351,16 +363,6 @@ export function AdminDesignersTab({
               </label>
             </div>
             <div className="designers-tab-summary__actions">
-            {canEditDesigners && viewMode === "designers" ? (
-              <button
-                type="button"
-                className="designers-tab-create"
-                disabled={saving}
-                onClick={() => onCreateDesigner("")}
-              >
-                Создать дизайнера
-              </button>
-            ) : null}
             {canEditDesigners ? (
               <button
                 type="button"

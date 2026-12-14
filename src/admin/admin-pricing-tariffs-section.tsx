@@ -53,9 +53,11 @@ export function AdminPricingTariffsSection({
             return (
               <div key={`tariff-card-${item.id}`} className="card pricing-tariff-card">
                 <div className="pricing-tariff-card-head">
-                  <input
+                  <label className="pricing-tariff-name">
+                    <span>Название</span>
+                    <input
                     disabled={!canEdit}
-                    readOnly={!canEdit}
+                    readOnly={!canEdit || isAltCard}
                     type="text"
                     value={isAltCard ? title : (tariffNameDrafts[item.id] ?? title)}
                     onChange={
@@ -64,8 +66,8 @@ export function AdminPricingTariffsSection({
                         : (event) => setTariffNameDrafts((prev) => ({ ...prev, [item.id]: event.target.value }))
                     }
                     placeholder="Название тарифа"
-                    readOnly={isAltCard}
-                  />
+                    />
+                  </label>
                   <div className="pricing-tariff-card-head-actions">
                     <button
                       type="button"
@@ -128,7 +130,7 @@ export function AdminPricingTariffsSection({
                         title="Удалить диапазон"
                         onClick={() => onRemoveTariffRange(item.id, row.id)}
                       >
-                        <span className="pricing-tariff-delete-text">Удалить</span>
+                        <span className="pricing-tariff-delete-text">Удалить диапазон</span>
                         <Trash2 size={16} aria-hidden="true" />
                       </button>
                     </div>
@@ -153,7 +155,7 @@ export function AdminPricingTariffsSection({
             </div>
           );
         })}
-        <div className="pricing-source-map-row">
+        <div className="pricing-source-map-row pricing-tariff-create-row">
           <input
             disabled={!canEdit}
             readOnly={!canEdit}

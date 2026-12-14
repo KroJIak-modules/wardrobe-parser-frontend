@@ -17,6 +17,8 @@ type HeroAsset = {
 type Props = {
   title: string;
   description: string;
+  /** Защита выключена: предпросмотр показывается серым. */
+  dimmed?: boolean;
 };
 
 /** Размеры экрана посетителя: столько пикселей он видит на реальном устройстве. */
@@ -122,7 +124,7 @@ function PreviewScreen({
  * Сайт не грузится — рисуется только карточка пароля, поэтому превью
  * появляется мгновенно и не мешает админке.
  */
-export function AdminSiteAccessPreview({ title, description }: Props) {
+export function AdminSiteAccessPreview({ title, description, dimmed = false }: Props) {
   const [heroes, setHeroes] = useState<Record<PreviewVariant, HeroAsset | null>>({
     desktop: null,
     mobile: null,
@@ -152,7 +154,7 @@ export function AdminSiteAccessPreview({ title, description }: Props) {
   }, []);
 
   return (
-    <div className="admin-site-access__preview">
+    <div className={dimmed ? "admin-site-access__preview admin-site-access__preview--off" : "admin-site-access__preview"}>
       <span className="admin-site-access__preview-label">Предпросмотр</span>
       <div className="admin-site-access__preview-frames">
         <PreviewScreen variant="desktop" title={title} description={description} hero={heroes.desktop} />

@@ -215,8 +215,11 @@ export function AdminSiteAccessSection({ pushToast }: Props) {
     return null;
   }
 
+  // При выключенной защите настройки доступны только для просмотра.
+  const isOff = !draft.enabled;
+
   return (
-    <section className="card admin-settings-panel admin-site-access">
+    <section className={`card admin-settings-panel admin-site-access${isOff ? " admin-site-access--off" : ""}`}>
       <div className="admin-settings-panel__head admin-site-access__head">
         <div className="admin-site-access__title">
           <h2>Пароль сайта</h2>
@@ -244,7 +247,7 @@ export function AdminSiteAccessSection({ pushToast }: Props) {
             className="input"
             value={draft.title}
             onChange={(event) => setDraft((current) => ({ ...current, title: event.target.value }))}
-            disabled={loading || !canEdit}
+            disabled={loading || !canEdit || isOff}
           />
         </label>
         <label className="admin-settings-field">
@@ -252,7 +255,7 @@ export function AdminSiteAccessSection({ pushToast }: Props) {
           <textarea
             value={draft.description}
             onChange={(event) => setDraft((current) => ({ ...current, description: event.target.value }))}
-            disabled={loading || !canEdit}
+            disabled={loading || !canEdit || isOff}
           />
         </label>
         <div className="admin-settings-field">
@@ -267,13 +270,13 @@ export function AdminSiteAccessSection({ pushToast }: Props) {
                 aria-label="Пароль сайта"
                 value={draft.password}
                 onChange={(event) => setDraft((current) => ({ ...current, password: event.target.value }))}
-                disabled={loading || !canEdit}
+                disabled={loading || !canEdit || isOff}
               />
               <button
                 type="button"
                 className="admin-site-access__icon-btn"
                 onClick={() => setPasswordVisible((current) => !current)}
-                disabled={loading}
+                disabled={loading || isOff}
                 aria-label={passwordVisible ? "Скрыть пароль" : "Показать пароль"}
                 title={passwordVisible ? "Скрыть пароль" : "Показать пароль"}
               >
@@ -283,7 +286,7 @@ export function AdminSiteAccessSection({ pushToast }: Props) {
                 type="button"
                 className="admin-site-access__icon-btn"
                 onClick={() => void generatePassword()}
-                disabled={loading || generating || !canEdit}
+                disabled={loading || generating || !canEdit || isOff}
                 aria-label="Сгенерировать пароль"
                 title="Сгенерировать пароль"
               >
@@ -295,7 +298,7 @@ export function AdminSiteAccessSection({ pushToast }: Props) {
       </div>
 
       <div className="admin-site-access__preview-column">
-        <AdminSiteAccessPreview title={draft.title} description={draft.description} />
+        <AdminSiteAccessPreview title={draft.title} description={draft.description} dimmed={isOff} />
       </div>
       </div>
     </section>

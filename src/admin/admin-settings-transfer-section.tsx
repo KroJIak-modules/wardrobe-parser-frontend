@@ -1,4 +1,5 @@
 import type { ChangeEvent, RefObject } from "react";
+import { AdminModal } from "../shared/admin-modal";
 import { AdminSectionSkeleton } from "../shared/skeleton";
 
 type Props = {

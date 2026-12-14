@@ -47,7 +47,6 @@
 
 .products-table-status-btn:hover:not(:disabled):not(.products-table-status-btn--static),
 .products-table-status-btn:focus-visible:not(:disabled):not(.products-table-status-btn--static) {
-  transform: translateY(-1px);
   box-shadow: 0 8px 18px rgba(16, 24, 40, 0.08);
   outline: none;
 }
@@ -205,7 +204,6 @@
   border-color: #b7c3d6;
   background: #f8fafc;
   box-shadow: 0 8px 18px rgba(16, 24, 40, 0.08);
-  transform: translateY(-1px);
   outline: none;
 }
 

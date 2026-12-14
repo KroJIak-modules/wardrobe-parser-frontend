@@ -24,6 +24,24 @@
   gap: 16px;
 }
 
+/* Заблокированные поля: видно, что их нельзя менять. */
+.admin .admin-site-access__fields input:disabled,
+.admin .admin-site-access__fields textarea:disabled {
+  background: #f5f6f8;
+  color: #8a90a0;
+  cursor: not-allowed;
+}
+
+.admin-site-access__password-input .input:disabled {
+  background: #f5f6f8;
+}
+
+/* Защита выключена: предпросмотр серый. */
+.admin-site-access__preview--off .admin-site-access__preview-frame {
+  filter: grayscale(1);
+  opacity: 0.72;
+}
+
 .admin-site-access__preview-frame {
   position: relative;
   flex: 0 0 auto;

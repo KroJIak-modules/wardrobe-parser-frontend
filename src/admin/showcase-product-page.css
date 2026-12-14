@@ -117,7 +117,6 @@
 .svp-edit-toggle:focus-visible {
   border-color: #111827;
   box-shadow: 0 10px 24px rgba(17, 24, 39, 0.16);
-  transform: translateY(-1px);
   outline: none;
 }
 
@@ -266,7 +265,6 @@
 
 .svp-state-pill--button:hover:not(:disabled),
 .svp-state-pill--button:focus-visible:not(:disabled) {
-  transform: translateY(-1px);
   box-shadow: 0 8px 18px rgba(16, 24, 40, 0.08);
   filter: saturate(1.04);
   border-color: rgba(109, 124, 150, 0.16);
@@ -378,7 +376,6 @@
 
 .svp-reset-button:hover:not(:disabled),
 .svp-reset-button:focus-visible:not(:disabled) {
-  transform: translateY(-1px);
   border-color: #9bb1d2;
   color: #24324a;
   box-shadow: 0 8px 16px rgba(16, 24, 40, 0.08);
@@ -618,7 +615,6 @@
 .svp-variants-add:focus-visible:not(:disabled),
 .svp-variant-remove:hover:not(:disabled),
 .svp-variant-remove:focus-visible:not(:disabled) {
-  transform: translateY(-1px);
   box-shadow: 0 8px 18px rgba(16, 24, 40, 0.08);
   outline: none;
 }
@@ -860,7 +856,6 @@
 
 .svp-gallery-card .svp-thumb-action:hover,
 .svp-gallery-card .svp-thumb-action:focus-visible {
-  transform: translateY(-1px);
   border-color: #c4d1e6;
   box-shadow: 0 10px 24px rgba(16, 24, 40, 0.16);
   color: #12233f;

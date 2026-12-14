@@ -141,7 +141,6 @@
 
 .sources-order-move__button:hover:not(:disabled) {
   color: #1d4ed8;
-  transform: translateY(-1px);
 }
 
 .sources-order-move__button:disabled {

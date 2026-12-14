@@ -1,4 +1,4 @@
-import { IconClose } from "./mono-icons";
+import { X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import type { ToastItem } from "./use-toasts";
 
@@ -84,12 +84,13 @@ export function ToastStack({ toasts, onClose, onPause, onResume }: ToastStackPro
           <button
             type="button"
             className="toast-close"
+            aria-label="Закрыть уведомление"
             onClick={(event) => {
               event.stopPropagation();
               requestClose(toast.id);
             }}
           >
-            <IconClose className="icon-svg icon-svg--sm" />
+            <X size={18} />
           </button>
         </div>
       ))}

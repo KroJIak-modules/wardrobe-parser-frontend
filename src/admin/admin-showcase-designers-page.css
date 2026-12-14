@@ -60,7 +60,6 @@
   background: #f5f7fb;
   color: #11151c;
   outline: none;
-  transform: translateY(-1px);
 }
 
 .designers-page__alphabet-btn--disabled,
@@ -284,7 +283,6 @@
   border-color: rgba(188, 196, 209, 0.98);
   color: #11151c;
   outline: none;
-  transform: translateY(-1px);
 }
 
 .designers-page__action-btn:disabled {

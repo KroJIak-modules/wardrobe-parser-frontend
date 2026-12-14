@@ -123,14 +123,15 @@ export function AdminPricingSourcesSection({
                 <span className="percent-input-sign">%</span>
               </div>
               </div>
-              <label className="switch-wrap pricing-cell pricing-cell--row" data-label="Промокод">
-                <input
-                  disabled={!canEdit}
-                  readOnly={!canEdit}
-                  type="checkbox"
-                  checked={draft?.promoOnlyNoDiscount ?? Boolean(source.promo_only_no_discount)}
-                  onChange={(event) => {
-                    const nextValue = event.target.checked;
+              <div className="pricing-cell pricing-cell--row pricing-cell--promo" data-label="Промокод">
+                <div className="promo-mode" role="group" aria-label={`Промокод: ${source.key}`}>
+                  {[false, true].map((nextValue) => (
+                    <button
+                      key={String(nextValue)}
+                      type="button"
+                      disabled={!canEdit}
+                      aria-pressed={(draft?.promoOnlyNoDiscount ?? Boolean(source.promo_only_no_discount)) === nextValue}
+                      onClick={() => {
                     setSourcePricingDrafts((prev) => ({
                       ...prev,
                       [source.key]: {
@@ -138,10 +139,11 @@ export function AdminPricingSourcesSection({
                         promoOnlyNoDiscount: nextValue,
                       },
                     }));
-                  }}
-                />
-                <span className="promo-mode-compact">{(draft?.promoOnlyNoDiscount ?? Boolean(source.promo_only_no_discount)) ? "Без скидки" : "Всегда"}</span>
-              </label>
+                      }}
+                    >{nextValue ? "Товарам без скидки" : "Всегда"}</button>
+                  ))}
+                </div>
+              </div>
             </div>
           );
         })}

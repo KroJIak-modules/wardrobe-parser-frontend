@@ -1087,7 +1087,6 @@ button.topbar-cta {
 .icon-btn:hover {
   border-color: #bcc6d8;
   background: #f3f6fc;
-  transform: translateY(-1px);
 }
 
 .icon-btn:active {
@@ -2083,7 +2082,6 @@ button {
 
 .product-edit-icon-btn:hover {
   color: #1f3f78;
-  transform: translateY(-1px);
 }
 
 .product-edit-icon-btn .icon-svg {
@@ -2319,7 +2317,6 @@ button {
 .product-image-add-tile:hover {
   border-color: #afc0de;
   color: #2f5ea8;
-  transform: translateY(-1px);
 }
 
 .product-image-add-tile .icon-svg {
@@ -2694,10 +2691,14 @@ button {
 /* Модальное окно админки: общие правила живут в AdminModal. */
 .admin-modal {
   display: grid;
-  gap: 14px;
+  gap: 8px;
   align-content: start;
   max-height: min(90vh, 900px);
   overflow: auto;
+}
+
+.admin-modal > .modal-head {
+  margin-bottom: 0;
 }
 
 .admin-modal__title {
@@ -2731,6 +2732,12 @@ button {
 
 .admin-modal__body {
   min-width: 0;
+}
+
+.admin-modal__body > p {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.5;
 }
 
 /* Кнопки окна — внизу справа. */
@@ -4240,7 +4247,7 @@ textarea {
 .pricing-source-map-list {
   border: 1px solid #e4e8f0;
   border-radius: 10px;
-  overflow: hidden;
+  overflow-x: auto;
   margin: 8px 0 14px;
   background: #ffffff;
 }
@@ -4283,8 +4290,36 @@ textarea {
   display: flex;
   gap: 10px;
   justify-content: space-between;
-  align-items: center;
+  align-items: flex-end;
   margin-bottom: 8px;
+}
+
+.pricing-tariff-name {
+  display: grid;
+  gap: 5px;
+  width: 40%;
+  min-width: 0;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.pricing-tariff-card-head .pricing-tariff-name input {
+  width: 100%;
+  min-width: 0;
+}
+
+.pricing-source-map-row.pricing-tariff-create-row {
+  display: flex;
+  min-width: 0;
+  flex-wrap: wrap;
+}
+
+.pricing-tariff-create-row input {
+  width: min(280px, 100%);
+}
+
+.pricing-tariff-create-row button {
+  flex: 0 0 auto;
 }
 
 .pricing-tariff-card-head-actions {
@@ -4349,7 +4384,8 @@ textarea {
 .pricing-source-map-head,
 .pricing-source-map-row {
   display: grid;
-  grid-template-columns: minmax(180px, 1.15fr) minmax(160px, 1fr) 120px 120px 120px 120px minmax(140px, 1fr);
+  grid-template-columns: minmax(180px, 1.15fr) minmax(160px, 1fr) 120px 120px 120px minmax(230px, 1fr);
+  min-width: 990px;
   gap: 8px;
   align-items: center;
   padding: 8px 10px;
@@ -4394,11 +4430,31 @@ textarea {
   font-weight: 600;
 }
 
-.promo-mode-compact {
+.admin .promo-mode {
+  display: inline-flex;
+  width: max-content;
+  max-width: 100%;
+  border: 1px solid #d1d8e2;
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+.admin .promo-mode button {
+  flex: 0 0 auto;
+  border: 0;
+  border-radius: 0;
+  padding: 7px 10px;
+  background: #fff;
+  color: #556274;
   font-size: 13px;
   line-height: 1.25;
   white-space: nowrap;
 }
+
+.admin .promo-mode button + button { border-left: 1px solid #d1d8e2; }
+.admin .promo-mode button[aria-pressed="true"] { background: #e8eef9; color: #243247; font-weight: 600; }
+.admin .promo-mode button:disabled { opacity: 0.6; cursor: not-allowed; }
+.admin .promo-mode button:hover:not(:disabled) { transform: none; }
 
 .pricing-source-map-row .switch-wrap {
   display: flex;
@@ -4495,7 +4551,7 @@ textarea {
 
 .toast-item {
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   justify-content: space-between;
   gap: 12px;
   border: 1px solid #d7d7d7;
@@ -4531,13 +4587,14 @@ textarea {
 
 .toast-close {
   margin: 0;
-  width: 24px;
-  height: 24px;
+  width: 34px;
+  height: 34px;
+  min-height: 34px;
   padding: 0;
-  border: 1px solid #d8d8d8;
-  border-radius: 999px;
-  background: #f8f8f8;
-  color: #545454;
+  border: 1px solid transparent;
+  border-radius: 9px;
+  background: transparent;
+  color: #556274;
   line-height: 0;
   cursor: pointer;
   display: inline-flex;
@@ -4547,8 +4604,10 @@ textarea {
 }
 
 .toast-close:hover {
-  background: #efefef;
-  border-color: #c9c9c9;
+  background: #eef2f9;
+  border-color: transparent;
+  color: #1f2937;
+  transform: none;
 }
 
 @keyframes toast-in {
@@ -4930,6 +4989,17 @@ textarea {
 
 .admin-settings-inline-row .input {
   max-width: 220px;
+}
+
+.admin-sources-sync-period .admin-settings-inline-row {
+  align-items: stretch;
+}
+
+.admin-sources-sync-period .admin-settings-inline-row .input {
+  min-width: 0;
+  padding: 7px 10px;
+  font-size: 13px;
+  line-height: 1.2;
 }
 
 .admin-sync-period-error {
@@ -6470,7 +6540,7 @@ button:disabled {
     flex: 0 0 auto;
   }
 
-  /* Тарифы SSR: карточки в столбик, диапазон = 3 поля + компактная кнопка */
+  /* Тарифы SSR: карточки в столбик, кнопка диапазона под полями. */
   .pricing-tariff-main {
     grid-template-columns: 1fr;
   }
@@ -6485,13 +6555,17 @@ button:disabled {
 
   .pricing-tariff-head,
   .pricing-tariff-row {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr) auto;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 6px;
     padding: 6px 2px;
   }
 
   .pricing-tariff-head {
     font-size: 11px;
+  }
+
+  .pricing-tariff-head span:last-child {
+    display: none;
   }
 
   .pricing-tariff-row input {
@@ -6506,10 +6580,11 @@ button:disabled {
   }
 
   .admin .pricing-tariff-row .pricing-tariff-delete {
-    width: 38px;
+    grid-column: 1 / -1;
+    width: auto;
     height: 38px;
-    min-width: 38px;
-    padding: 0;
+    min-width: 0;
+    padding: 0 12px;
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -6519,11 +6594,11 @@ button:disabled {
   }
 
   .admin .pricing-tariff-row .pricing-tariff-delete .pricing-tariff-delete-text {
-    display: none;
+    display: inline;
   }
 
   .admin .pricing-tariff-row .pricing-tariff-delete svg {
-    display: block;
+    display: none;
   }
 
   .pricing-tariff-ranges-block > button {
@@ -6538,6 +6613,7 @@ button:disabled {
 
   .pricing-source-map-row {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+    min-width: 0;
     gap: 8px;
     padding: 10px;
     border: 1px solid #edf0f6;
@@ -6574,6 +6650,15 @@ button:disabled {
     flex-direction: row;
     align-items: center;
     gap: 6px;
+  }
+
+  .pricing-source-map-row .pricing-cell--promo {
+    grid-column: 1 / -1;
+  }
+
+  .admin .promo-mode button {
+    flex: 1 1 auto;
+    white-space: normal;
   }
 
   .pricing-source-map-row .switch-wrap {
@@ -7034,6 +7119,10 @@ button:disabled {
 .admin .btn-link:hover {
   border-color: #bdbdbd;
   background: #f7f7f7;
+}
+
+.admin .admin-tabs__desktop > .tab:hover:not(:disabled),
+.admin .admin-settings-subtabs > .tab:hover:not(:disabled) {
   transform: translateY(-1px);
 }
 
@@ -7214,6 +7303,18 @@ button:disabled {
   display: grid;
   gap: 10px;
   width: 100%;
+}
+
+.designers-tab-title-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.designers-tab-title-row h2 {
+  margin: 0;
 }
 
 .designers-tab-summary {
