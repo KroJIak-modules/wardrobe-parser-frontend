@@ -1,5 +1,6 @@
 import { useMemo, useRef } from "react";
 import { ImageWithFallback } from "../shared/image-with-fallback";
+import { AdminModal } from "../shared/admin-modal";
 import { IconClose, IconPlus, IconStar } from "../shared/mono-icons";
 import { ToggleSwitch } from "../shared/toggle-switch";
 import { optimizeImageUrl } from "../shared/product-image";
@@ -89,14 +90,22 @@ export function AdminManualProductEditModal({
   if (!open) return null;
 
   return (
-    <div className="modal-backdrop" onClick={onClose}>
-      <div className="modal product-create-modal" onClick={(event) => event.stopPropagation()}>
-        <div className="modal-head">
-          <h3>{`Редактировать товар${productTitle ? `: ${productTitle}` : ""}`}</h3>
-          <button type="button" className="icon-btn" aria-label="Закрыть" onClick={onClose} disabled={saving}>
-            <IconClose className="icon-svg" />
+    <AdminModal
+      open
+      title={`Редактировать товар${productTitle ? `: ${productTitle}` : ""}`}
+      onClose={onClose}
+      closeDisabled={saving}
+      className="product-create-modal"
+      footer={
+        <>
+          <button type="button" className="btn btn-danger" onClick={onDelete} disabled={saving}>Удалить</button>
+          <button type="button" onClick={onClose} disabled={saving}>Отменить</button>
+          <button type="button" disabled={saving || !draft.title.trim() || validVariantsCount === 0} onClick={onSave}>
+            {saving ? "Сохраняем..." : "Сохранить"}
           </button>
-        </div>
+        </>
+      }
+    >
 
         <section className="product-create__editor">
           <div className="product-create__editor-grid">
@@ -281,14 +290,6 @@ export function AdminManualProductEditModal({
           {validVariantsCount === 0 ? <span className="product-create__field-error">Добавь хотя бы один вариант с названием и ценой.</span> : null}
         </section>
 
-        <div className="product-create__actions">
-          <button type="button" className="btn btn-danger" onClick={onDelete} disabled={saving}>Удалить</button>
-          <button type="button" onClick={onClose} disabled={saving}>Отменить</button>
-          <button type="button" disabled={saving || !draft.title.trim() || validVariantsCount === 0} onClick={onSave}>
-            {saving ? "Сохраняем..." : "Сохранить"}
-          </button>
-        </div>
-      </div>
-    </div>
+    </AdminModal>
   );
 }

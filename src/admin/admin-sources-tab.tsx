@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useRef, useState, type ChangeEvent, type DragEvent } from "react";
 import { AdminSourcesSkeleton } from "../shared/skeleton";
-import { IconChevronDown, IconChevronUp, IconClose } from "../shared/mono-icons";
+import { IconChevronDown, IconChevronUp } from "../shared/mono-icons";
 import { ImageWithFallback } from "../shared/image-with-fallback";
 import { ToggleSwitch } from "../shared/toggle-switch";
+import { AdminModal } from "../shared/admin-modal";
 import { normalizeServiceProduct } from "../shared/live-product-normalizer";
 import { deriveProductWriteStateFromVariants, getProductStateClass, getProductStateLabel } from "../shared/product-state";
 import { optimizeImageUrl } from "../shared/product-image";
@@ -1168,15 +1169,14 @@ export function AdminSourcesTab({
       ) : null}
 
       {deleteSourceKey ? (
-        <div className="modal-backdrop" onClick={() => (!deleteSourceSaving ? setDeleteSourceKey(null) : undefined)}>
-          <div className="modal modal--danger-confirm" role="dialog" aria-modal="true" aria-labelledby="delete-source-products-title" onClick={(event) => event.stopPropagation()}>
-            <div className="modal-head">
-              <h3 id="delete-source-products-title">Удалить все товары источника?</h3>
-            </div>
-            <p className="muted">
-              Будут удалены все товары и записи выбранного источника. Сам источник, его настройки и товары других источников не изменятся. Действие нельзя отменить.
-            </p>
-            <div className="settings-transfer-actions">
+        <AdminModal
+          open
+          title="Удалить все товары источника?"
+          onClose={() => (!deleteSourceSaving ? setDeleteSourceKey(null) : undefined)}
+          closeDisabled={deleteSourceSaving}
+          className="modal--danger-confirm"
+          footer={
+            <>
               <button type="button" onClick={() => setDeleteSourceKey(null)} disabled={deleteSourceSaving}>Отменить</button>
               <button
                 type="button"
@@ -1196,19 +1196,21 @@ export function AdminSourcesTab({
               >
                 {deleteSourceSaving ? "Удаление..." : "Удалить все товары"}
               </button>
-            </div>
-          </div>
-        </div>
+            </>
+          }
+        >
+            <p className="muted">
+              Будут удалены все товары и записи выбранного источника. Сам источник, его настройки и товары других источников не изменятся. Действие нельзя отменить.
+            </p>
+        </AdminModal>
       ) : null}
       {sourceProductsOpen ? (
-        <div className="modal-backdrop" onClick={() => setSourceProductsOpen(false)}>
-          <div className="modal source-products-modal" onClick={(event) => event.stopPropagation()}>
-            <div className="modal-head">
-              <h3>{sourceProductsTitle ? `Добавленные товары: ${sourceProductsTitle}` : "Добавленные товары"}</h3>
-              <button type="button" className="icon-btn" onClick={() => setSourceProductsOpen(false)} aria-label="Закрыть">
-                <IconClose className="icon-svg" />
-              </button>
-            </div>
+        <AdminModal
+          open
+          title={sourceProductsTitle ? `Добавленные товары: ${sourceProductsTitle}` : "Добавленные товары"}
+          onClose={() => setSourceProductsOpen(false)}
+          className="source-products-modal"
+        >
             {sourceProductsLoading ? (
               <AdminSourcesSkeleton rows={2} />
             ) : sourceProductsError ? (
@@ -1246,8 +1248,7 @@ export function AdminSourcesTab({
                 ))}
               </div>
             )}
-          </div>
-        </div>
+        </AdminModal>
       ) : null}
 
       <AdminManualProductEditModal

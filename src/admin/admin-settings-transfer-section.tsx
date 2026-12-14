@@ -70,40 +70,46 @@ export function AdminSettingsTransferSection({
         />
       </div>
       {pendingImport ? (
-        <div className="modal-backdrop" onClick={onCancelImportSettings}>
-          <div className="modal modal--danger-confirm" onClick={(event) => event.stopPropagation()}>
-            <div className="modal-head">
-              <h3>Импорт настроек</h3>
-            </div>
-            <p className="muted">
-              Импорт заменит настройки на сервере: источники, тарифы, правила веса, структуру каталога и текстовый контент. Бренды и дизайнеры каталога, изображения и другое медиа не затрагиваются. Отсутствующие в файле источники и тарифы будут удалены. Файл содержит пароль доступа к сайту в открытом виде.
-            </p>
-            <div className="settings-transfer-actions">
+        <AdminModal
+          open
+          title="Импорт настроек"
+          onClose={onCancelImportSettings}
+          closeDisabled={settingsImportInProgress}
+          className="modal--danger-confirm"
+          footer={
+            <>
               <button type="button" onClick={onCancelImportSettings} disabled={settingsImportInProgress}>Отменить</button>
               <button type="button" className="topbar-cta--danger" onClick={() => void onConfirmImportSettings()} disabled={settingsImportInProgress}>
                 {settingsImportInProgress ? "Импорт..." : "Импортировать"}
               </button>
-            </div>
-          </div>
-        </div>
+            </>
+          }
+        >
+            <p className="muted">
+              Импорт заменит настройки на сервере: источники, тарифы, правила веса, структуру каталога и текстовый контент. Бренды и дизайнеры каталога, изображения и другое медиа не затрагиваются. Отсутствующие в файле источники и тарифы будут удалены. Файл содержит пароль доступа к сайту в открытом виде.
+            </p>
+        </AdminModal>
       ) : null}
       {resetConfirmOpen ? (
-        <div className="modal-backdrop" onClick={onCancelResetSettings}>
-          <div className="modal modal--danger-confirm" onClick={(event) => event.stopPropagation()}>
-            <div className="modal-head">
-              <h3>Сброс настроек</h3>
-            </div>
-            <p className="muted">
-              Сброс заменит цены, тарифы, настройки источников, правила веса, пароль сайта, текст «Обо мне» и FAQ значениями по умолчанию. Бренды и дизайнеры каталога не затрагиваются. Это действие необратимо.
-            </p>
-            <div className="settings-transfer-actions">
+        <AdminModal
+          open
+          title="Сброс настроек"
+          onClose={onCancelResetSettings}
+          closeDisabled={settingsResetInProgress}
+          className="modal--danger-confirm"
+          footer={
+            <>
               <button type="button" onClick={onCancelResetSettings} disabled={settingsResetInProgress}>Отменить</button>
               <button type="button" className="topbar-cta--danger" onClick={() => void onConfirmResetSettings()} disabled={settingsResetInProgress}>
                 Сбросить
               </button>
-            </div>
-          </div>
-        </div>
+            </>
+          }
+        >
+            <p className="muted">
+              Сброс заменит цены, тарифы, настройки источников, правила веса, пароль сайта, текст «Обо мне» и FAQ значениями по умолчанию. Бренды и дизайнеры каталога не затрагиваются. Это действие необратимо.
+            </p>
+        </AdminModal>
       ) : null}
     </>
   );

@@ -1,6 +1,5 @@
-import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
-import { useAdminBodyScrollLock } from "../hooks/use-admin-body-scroll-lock";
-import { IconClose } from "../../shared/mono-icons";
+import { useEffect, useState, type FormEvent } from "react";
+import { AdminModal } from "../../shared/admin-modal";
 import type { Payment, PaymentDraft } from "./payments-api";
 import { formatPaymentLinkLifetime, getPaymentLinkRemainingSeconds } from "./payment-lifetime";
 import { getPaymentStatusLabel } from "./payment-status";
@@ -20,7 +19,6 @@ type Props = {
 };
 
 export function PaymentModal({ payment, userId, busy, draft, onClose, onCreate, onDraftChange }: Props) {
-  useAdminBodyScrollLock(true);
   const initial = payment;
   const [title, setTitle] = useState(initial?.title ?? draft?.title ?? "");
   const [amount, setAmount] = useState(initial ? String(initial.amount) : (draft?.amount !== undefined ? String(draft.amount) : ""));
@@ -30,8 +28,6 @@ export function PaymentModal({ payment, userId, busy, draft, onClose, onCreate, 
   const [customerName, setCustomerName] = useState(initial?.customer_name ?? draft?.customer_name ?? "");
   const [error, setError] = useState("");
   const [now, setNow] = useState(() => Date.now());
-  const dialogRef = useRef<HTMLDivElement>(null);
-  const closeRef = useRef<HTMLButtonElement>(null);
   const readOnly = Boolean(payment);
 
   // Черновик уходит наружу на лету: закрытие окна не должно стирать
@@ -57,23 +53,6 @@ export function PaymentModal({ payment, userId, busy, draft, onClose, onCreate, 
     const timer = window.setInterval(() => setNow(Date.now()), 1000);
     return () => window.clearInterval(timer);
   }, [payment]);
-
-  useEffect(() => {
-    const previous = document.activeElement instanceof HTMLElement ? document.activeElement : null;
-    closeRef.current?.focus();
-    return () => { if (previous?.isConnected) previous.focus(); };
-  }, []);
-
-  function onKeyDown(event: KeyboardEvent<HTMLDivElement>) {
-    if (event.key === "Escape" && !busy) { event.preventDefault(); onClose(); return; }
-    if (event.key !== "Tab") return;
-    const elements = Array.from(dialogRef.current?.querySelectorAll<HTMLElement>('button:not(:disabled), input:not(:disabled), textarea:not(:disabled), [href], [tabindex]:not([tabindex="-1"])') ?? []);
-    if (!elements.length) { event.preventDefault(); dialogRef.current?.focus(); return; }
-    const first = elements[0];
-    const last = elements[elements.length - 1];
-    if (event.shiftKey && (document.activeElement === first || !dialogRef.current?.contains(document.activeElement))) { event.preventDefault(); last.focus(); }
-    else if (!event.shiftKey && (document.activeElement === last || !dialogRef.current?.contains(document.activeElement))) { event.preventDefault(); first.focus(); }
-  }
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -104,10 +83,24 @@ export function PaymentModal({ payment, userId, busy, draft, onClose, onCreate, 
   }
 
   return (
-    <div className="modal-backdrop" onClick={() => !busy && onClose()}>
-      <div ref={dialogRef} tabIndex={-1} className="modal payment-modal" role="dialog" aria-modal="true" aria-labelledby="payment-modal-title" onKeyDown={onKeyDown} onClick={(event) => event.stopPropagation()}>
-        <div className="modal-head"><h2 id="payment-modal-title">{payment ? `Платёж ${payment.order_number}` : "Создать платёж"}</h2><button ref={closeRef} type="button" className="payment-modal__close" onClick={onClose} disabled={busy} aria-label="Закрыть"><IconClose className="icon-svg" /></button></div>
-        <form onSubmit={submit} className="payment-form">
+    <AdminModal
+      open
+      title={payment ? `Платёж ${payment.order_number}` : "Создать платёж"}
+      onClose={onClose}
+      closeDisabled={busy}
+      className="payment-modal"
+      footer={
+        <>
+          <button type="button" className="ghost" onClick={onClose} disabled={busy}>Закрыть</button>
+          {!payment ? (
+            <button type="submit" form="payment-modal-form" disabled={busy || !title.trim()}>
+              {busy ? "Создание..." : "Создать"}
+            </button>
+          ) : null}
+        </>
+      }
+    >
+        <form id="payment-modal-form" onSubmit={submit} className="payment-form">
           {payment && (
             <div className="payment-modal__summary" aria-label="Сведения о платеже">
               <div className="payment-modal__summary-item">
@@ -131,9 +124,7 @@ export function PaymentModal({ payment, userId, busy, draft, onClose, onCreate, 
           <label className="field"><span className="field__label">Телефон</span><input type="tel" readOnly={readOnly || busy} value={phone} onChange={(e) => setPhone(e.target.value)} /></label>
           <label className="field"><span className="field__label">Имя клиента</span><input readOnly={readOnly || busy} value={customerName} onChange={(e) => setCustomerName(e.target.value)} /></label>
           {error && <p role="alert" className="payment-error">{error}</p>}
-          <div className="payment-actions"><button type="button" className="ghost" onClick={onClose} disabled={busy}>Закрыть</button>{!payment && <button type="submit" disabled={busy || !title.trim()}>{busy ? "Создание..." : "Создать"}</button>}</div>
         </form>
-      </div>
-    </div>
+    </AdminModal>
   );
 }

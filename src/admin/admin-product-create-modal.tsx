@@ -3,11 +3,11 @@ import { Link } from "react-router-dom";
 import { EmptyState } from "../shared/empty-state";
 import { toExternalHttpUrl } from "../shared/external-links";
 import { ImageWithFallback } from "../shared/image-with-fallback";
+import { AdminModal } from "../shared/admin-modal";
 import { optimizeImageUrl } from "../shared/product-image";
 import { getProductPriceSummary, withPriceRangePrefix } from "../shared/product-pricing";
 import { SkeletonBlock } from "../shared/skeleton";
 import { ToggleSwitch } from "../shared/toggle-switch";
-import { useAdminBodyScrollLock } from "./hooks/use-admin-body-scroll-lock";
 import { IconClose, IconExternalLink, IconEye, IconEyeOff, IconPencil, IconPlus, IconStar } from "../shared/mono-icons";
 import type { ServiceProduct } from "../shared/live-data-types";
 import type { ProductCreateVariant } from "./hooks/use-admin-product-create";
@@ -161,7 +161,6 @@ export function AdminProductCreateModal({
   onCreate,
   onZoomImage,
 }: Props) {
-  useAdminBodyScrollLock(open);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const designerCloseTimerRef = useRef<number | null>(null);
   const [favoritePickerOpen, setFavoritePickerOpen] = useState<boolean>(false);
@@ -232,14 +231,33 @@ export function AdminProductCreateModal({
   const favoriteSummary = "Кастомные каталоги";
 
   return (
-    <div className="modal-backdrop" onClick={onClose}>
-      <div className="modal product-create-modal product-create-modal--add" onClick={(event) => event.stopPropagation()}>
-        <div className="modal-head">
-          <h3>Добавить товар</h3>
-          <button type="button" className="icon-btn" aria-label="Закрыть" onClick={onClose}>
-            <IconClose className="icon-svg" />
+    <AdminModal
+      open
+      title="Добавить товар"
+      onClose={onClose}
+      closeDisabled={isCreating}
+      className="product-create-modal product-create-modal--add"
+      footer={
+        <>
+          <button type="button" onClick={onClose} disabled={isCreating}>
+            Отменить
           </button>
-        </div>
+          <button
+            type="button"
+            disabled={!canCreate}
+            onClick={() => {
+              if (!draft.title.trim() || validVariantsCount === 0) {
+                setShowValidation(true);
+                return;
+              }
+              onCreate();
+            }}
+          >
+            {isCreating ? "Создаем..." : "Создать товар"}
+          </button>
+        </>
+      }
+    >
 
         <section className="product-create__entry">
           <div className="product-create__entry-head">
@@ -799,25 +817,6 @@ export function AdminProductCreateModal({
           ) : null}
         </section>
 
-        <div className="product-create__actions">
-          <button type="button" onClick={onClose} disabled={isCreating}>
-            Отменить
-          </button>
-          <button
-            type="button"
-            disabled={!canCreate}
-            onClick={() => {
-              if (!draft.title.trim() || validVariantsCount === 0) {
-                setShowValidation(true);
-                return;
-              }
-              onCreate();
-            }}
-          >
-            {isCreating ? "Создаем..." : "Создать товар"}
-          </button>
-        </div>
-      </div>
-    </div>
+    </AdminModal>
   );
 }

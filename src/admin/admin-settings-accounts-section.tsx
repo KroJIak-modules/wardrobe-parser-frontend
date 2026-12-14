@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
-import { Trash2, X } from "lucide-react";
+import { Trash2 } from "lucide-react";
 import { API_BASE, authFetch, getAdminMeCached } from "../shared/admin-auth";
 import { ADMIN_PERMISSION_SCOPES } from "../shared/admin-permission-scopes";
 import { ToggleSwitch } from "../shared/toggle-switch";
-import { useAdminBodyScrollLock } from "./hooks/use-admin-body-scroll-lock";
+import { AdminModal } from "../shared/admin-modal";
 
 type ScopeItem = {
   key: string;
@@ -99,8 +99,6 @@ export function AdminSettingsAccountsSection({ pushToast }: Props) {
   /** Состояние пользователей, сохранённое на сервере: по нему считаем «изменено». */
   const savedUsersRef = useRef<Map<number, { login: string; role_id: number | null }>>(new Map());
 
-  // Пока открыто окно создания роли, страница под ним не листается.
-  useAdminBodyScrollLock(isCreateRoleOpen);
 
   const loadMe = useCallback(async () => {
     setLoadingMe(true);
@@ -552,21 +550,23 @@ export function AdminSettingsAccountsSection({ pushToast }: Props) {
       </section>
 
       {isCreateRoleOpen ? (
-        <div className="modal-backdrop" onClick={closeCreateRoleModal}>
-          <div className="modal admin-accounts-create-modal" onClick={(event) => event.stopPropagation()}>
-            <div className="modal-head">
-              <h3>Создание роли</h3>
-              <button
-                type="button"
-                className="admin-accounts-modal-close"
-                onClick={closeCreateRoleModal}
-                disabled={busy}
-                aria-label="Закрыть создание роли"
-                title="Закрыть"
-              >
-                <X className="icon-svg" aria-hidden="true" />
+        <AdminModal
+          open
+          title="Создание роли"
+          onClose={closeCreateRoleModal}
+          closeDisabled={busy}
+          className="admin-accounts-create-modal"
+          footer={
+            <>
+              <button type="button" onClick={closeCreateRoleModal} disabled={busy}>
+                Отмена
               </button>
-            </div>
+              <button type="button" onClick={() => void onCreateRole()} disabled={busy}>
+                Создать
+              </button>
+            </>
+          }
+        >
             <label className="admin-accounts-form-grid">
               <span>Название роли</span>
               <input
@@ -606,16 +606,7 @@ export function AdminSettingsAccountsSection({ pushToast }: Props) {
                 </div>
               ))}
             </div>
-            <div className="admin-accounts-actions">
-              <button type="button" onClick={closeCreateRoleModal} disabled={busy}>
-                Отмена
-              </button>
-              <button type="button" onClick={() => void onCreateRole()} disabled={busy}>
-                Создать
-              </button>
-            </div>
-          </div>
-        </div>
+        </AdminModal>
       ) : null}
 
       <section className="admin-accounts-block">

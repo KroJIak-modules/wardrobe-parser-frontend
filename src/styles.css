@@ -2691,21 +2691,55 @@ button {
   margin-bottom: 0;
 }
 
-.admin-accounts-modal-close {
+/* Модальное окно админки: общие правила живут в AdminModal. */
+.admin-modal {
+  display: grid;
+  gap: 14px;
+  align-content: start;
+  max-height: min(90vh, 900px);
+  overflow: auto;
+}
+
+.admin-modal__title {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 700;
+  color: #243247;
+}
+
+/* Крестик закрытия — как в окне создания роли. */
+.admin .admin-modal__close {
   display: inline-grid;
   place-items: center;
   width: 34px;
   height: 34px;
   min-height: 34px;
   padding: 0;
+  border: 1px solid transparent;
   border-radius: 9px;
+  background: transparent;
   color: #556274;
+  flex: 0 0 auto;
 }
 
-.admin-accounts-modal-close:hover:not(:disabled) {
+.admin .admin-modal__close:hover:not(:disabled) {
+  border-color: transparent;
   background: #eef2f9;
   color: #1f2937;
   transform: none;
+}
+
+.admin-modal__body {
+  min-width: 0;
+}
+
+/* Кнопки окна — внизу справа. */
+.admin-modal__footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
 }
 
 .admin-accounts-form-grid label > span {
