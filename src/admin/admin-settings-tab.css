@@ -229,12 +229,11 @@
 }
 
 /*
- * Блок «Пароль сайта»: слева форма, справа превью экрана посетителя.
- * Карточка не растягивается на всю страницу — иначе справа остаётся
- * необъяснимо пустое место.
+ * Блок «Пароль сайта»: слева форма, справа предпросмотр экрана посетителя.
+ * Карточка по ширине такая же, как «Безопасность», — пустого места нет.
  */
 .admin-site-access {
-  max-width: 1080px;
+  max-width: none;
 }
 
 .admin-site-access__head {
@@ -271,15 +270,16 @@
 
 .admin-site-access__body {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 420px;
+  grid-template-columns: minmax(0, 520px) minmax(0, 1fr);
   gap: 40px;
   align-items: start;
   margin-top: 20px;
 }
 
 .admin-site-access__preview-column {
-  width: 420px;
-  max-width: 100%;
+  display: flex;
+  justify-content: flex-end;
+  min-width: 0;
 }
 
 .admin-site-access__fields {

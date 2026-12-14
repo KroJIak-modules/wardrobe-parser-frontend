@@ -19,8 +19,6 @@ type Props = {
   description: string;
 };
 
-const FRAME_WIDTH = 420;
-
 /** Размеры экрана посетителя: столько пикселей он видит на реальном устройстве. */
 const VIEWPORTS: Record<PreviewVariant, { width: number; height: number }> = {
   desktop: { width: 1280, height: 914 },
@@ -30,7 +28,7 @@ const VIEWPORTS: Record<PreviewVariant, { width: number; height: number }> = {
 /** Размер рамки превью: на компьютере — окно, на телефоне — сам телефон. */
 const FRAMES: Record<PreviewVariant, { width: number; height: number }> = {
   desktop: { width: 420, height: 300 },
-  mobile: { width: 200, height: 420 },
+  mobile: { width: 186, height: 400 },
 };
 
 function withWidth(url: string, width: number): string {
@@ -38,36 +36,20 @@ function withWidth(url: string, width: number): string {
   return `${url}${separator}w=${width}`;
 }
 
-export function AdminSiteAccessPreview({ title, description }: Props) {
-  const [variant, setVariant] = useState<PreviewVariant>("desktop");
-  const [hero, setHero] = useState<HeroAsset | null>(null);
+function PreviewScreen({
+  variant,
+  title,
+  description,
+  hero,
+}: {
+  variant: PreviewVariant;
+  title: string;
+  description: string;
+  hero: HeroAsset | null;
+}) {
   const cardRef = useRef<HTMLFormElement | null>(null);
   const viewport = VIEWPORTS[variant];
-
-  useEffect(() => {
-    let disposed = false;
-    const query = variant === "mobile" ? "mobile" : "desktop";
-    void authFetch(`${API_BASE}/site/home/hero?viewport=${query}`)
-      .then(async (response) => {
-        if (!response.ok) {
-          return null;
-        }
-        return (await response.json()) as { asset: HeroAsset | null };
-      })
-      .then((payload) => {
-        if (!disposed) {
-          setHero(payload?.asset ?? null);
-        }
-      })
-      .catch(() => {
-        if (!disposed) {
-          setHero(null);
-        }
-      });
-    return () => {
-      disposed = true;
-    };
-  }, [variant]);
+  const frame = FRAMES[variant];
 
   // Фон-картинка: маленькая копия, чтобы превью не тянуло оригинал.
   const heroImageUrl = useMemo(() => {
@@ -91,7 +73,6 @@ export function AdminSiteAccessPreview({ title, description }: Props) {
     surfaceSelector: ".admin-site-access__preview-surface",
   });
 
-  const frame = FRAMES[variant];
   const scale = Math.min(frame.width / viewport.width, frame.height / viewport.height);
   const renderedWidth = viewport.width * scale;
   const renderedHeight = viewport.height * scale;
@@ -99,59 +80,83 @@ export function AdminSiteAccessPreview({ title, description }: Props) {
   const offsetY = Math.max(0, (frame.height - renderedHeight) / 2);
 
   return (
-    <div className="admin-site-access__preview">
-      <div className="admin-site-access__preview-toolbar">
-        <span>Как видит посетитель</span>
-        <div className="admin-site-access__preview-switch" role="group" aria-label="Размер экрана">
-          <button
-            type="button"
-            className={variant === "desktop" ? "tab tab--active" : "tab"}
-            onClick={() => setVariant("desktop")}
-          >
-            Компьютер
-          </button>
-          <button
-            type="button"
-            className={variant === "mobile" ? "tab tab--active" : "tab"}
-            onClick={() => setVariant("mobile")}
-          >
-            Телефон
-          </button>
-        </div>
-      </div>
-
+    <div
+      className="admin-site-access__preview-frame"
+      data-variant={variant}
+      style={{ width: frame.width, height: frame.height }}
+    >
       <div
-        className="admin-site-access__preview-frame"
+        className="site-password admin-site-access__preview-surface"
         data-variant={variant}
-        style={{ width: frame.width, height: frame.height }}
+        style={{
+          width: viewport.width,
+          height: viewport.height,
+          transform: `scale(${scale})`,
+          left: offsetX,
+          top: offsetY,
+        }}
       >
-        <div
-          className="site-password admin-site-access__preview-surface"
-          data-variant={variant}
-          style={{
-            width: viewport.width,
-            height: viewport.height,
-            transform: `scale(${scale})`,
-            left: offsetX,
-            top: offsetY,
-          }}
-        >
-          {heroImageUrl ? (
-            <div className="site-password__hero">
-              <img className="site-password__hero-media" src={heroImageUrl} alt="" />
-            </div>
-          ) : null}
-          <div className="site-password__scrim" />
-          <SitePasswordCard
-            cardRef={cardRef}
-            title={title}
-            description={description}
-            password=""
-            onPasswordChange={() => {}}
-            tone={tone}
-            readOnly
-          />
-        </div>
+        {heroImageUrl ? (
+          <div className="site-password__hero">
+            <img className="site-password__hero-media" src={heroImageUrl} alt="" />
+          </div>
+        ) : null}
+        <div className="site-password__scrim" />
+        <SitePasswordCard
+          cardRef={cardRef}
+          title={title}
+          description={description}
+          password=""
+          onPasswordChange={() => {}}
+          tone={tone}
+          readOnly
+        />
+      </div>
+    </div>
+  );
+}
+
+/**
+ * Превью экрана пароля: как витрину видит посетитель на компьютере и на телефоне.
+ *
+ * Сайт не грузится — рисуется только карточка пароля, поэтому превью
+ * появляется мгновенно и не мешает админке.
+ */
+export function AdminSiteAccessPreview({ title, description }: Props) {
+  const [heroes, setHeroes] = useState<Record<PreviewVariant, HeroAsset | null>>({
+    desktop: null,
+    mobile: null,
+  });
+
+  useEffect(() => {
+    let disposed = false;
+    const load = async (viewport: PreviewVariant) => {
+      try {
+        const response = await authFetch(`${API_BASE}/site/home/hero?viewport=${viewport}`);
+        if (!response.ok) {
+          return null;
+        }
+        return ((await response.json()) as { asset: HeroAsset | null }).asset ?? null;
+      } catch {
+        return null;
+      }
+    };
+    void Promise.all([load("desktop"), load("mobile")]).then(([desktop, mobile]) => {
+      if (!disposed) {
+        setHeroes({ desktop, mobile });
+      }
+    });
+    return () => {
+      disposed = true;
+    };
+  }, []);
+
+  return (
+    <div className="admin-site-access__preview">
+      <span className="admin-site-access__preview-label">Предпросмотр</span>
+      <div className="admin-site-access__preview-frames">
+        <PreviewScreen variant="desktop" title={title} description={description} hero={heroes.desktop} />
+        <PreviewScreen variant="mobile" title={title} description={description} hero={heroes.mobile} />
       </div>
     </div>
   );

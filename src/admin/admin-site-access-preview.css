@@ -9,30 +9,24 @@
 .admin-site-access__preview {
   display: grid;
   gap: 10px;
-  justify-items: center;
 }
 
-.admin-site-access__preview-toolbar {
+/* Подпись — как у полей («Заголовок», «Описание», «Пароль»). */
+.admin-site-access__preview-label {
+  font-size: 14px;
+  font-weight: 700;
+  color: #243247;
+}
+
+.admin-site-access__preview-frames {
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  width: 100%;
-}
-
-.admin-site-access__preview-toolbar > span {
-  font-size: 12px;
-  font-weight: 600;
-  color: #5c687b;
-}
-
-.admin-site-access__preview-switch {
-  display: inline-flex;
-  gap: 6px;
+  align-items: flex-start;
+  gap: 16px;
 }
 
 .admin-site-access__preview-frame {
   position: relative;
+  flex: 0 0 auto;
   max-width: 100%;
   overflow: hidden;
   border: 1px solid #d7deeb;
