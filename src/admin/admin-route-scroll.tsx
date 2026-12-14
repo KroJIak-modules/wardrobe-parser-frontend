@@ -5,6 +5,11 @@ import { readAdminProductsReturnState } from "./admin-products-return-state";
 const positions = new Map<string, number>();
 const MAX_POSITIONS = 100;
 
+/** Вкладка панели управления: /control/<tab>. */
+function isControlTabPath(path: string | null): boolean {
+  return Boolean(path) && /^\/control\/[^/]+$/.test(path as string);
+}
+
 export function saveAdminRouteScroll(key: string, scrollY: number): void {
   if (!key || !Number.isFinite(scrollY)) return;
   positions.delete(key);
@@ -27,8 +32,14 @@ export function AdminRouteScroll() {
   }, []);
 
   useLayoutEffect(() => {
-    const pathChanged = previousPath.current !== null && previousPath.current !== location.pathname;
+    const previousPathValue = previousPath.current;
+    const pathChanged = previousPathValue !== null && previousPathValue !== location.pathname;
     previousPath.current = location.pathname;
+
+    // Переключение между вкладками панели не должно подкидывать наверх:
+    // администратор просто смотрит другую вкладку с того же места.
+    const switchingControlTabs =
+      pathChanged && isControlTabPath(previousPathValue) && isControlTabPath(location.pathname);
 
     // The control-panel table has its own restoration for incrementally loaded rows.
     const returnState = location.pathname === "/control/products" ? readAdminProductsReturnState() : null;
@@ -37,8 +48,8 @@ export function AdminRouteScroll() {
     if (navigationType === "POP" && !tableWillRestore) {
       const saved = positions.get(location.key);
       if (saved !== undefined) window.scrollTo({ top: saved, left: 0, behavior: "instant" });
-      else if (pathChanged) window.scrollTo({ top: 0, left: 0, behavior: "instant" });
-    } else if (pathChanged && !tableWillRestore) {
+      else if (pathChanged && !switchingControlTabs) window.scrollTo({ top: 0, left: 0, behavior: "instant" });
+    } else if (pathChanged && !tableWillRestore && !switchingControlTabs) {
       window.scrollTo({ top: 0, left: 0, behavior: "instant" });
     }
 

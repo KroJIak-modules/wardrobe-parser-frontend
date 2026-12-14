@@ -2677,9 +2677,14 @@ button {
   width: min(920px, 100%);
   max-height: min(90vh, 900px);
   overflow: auto;
-  padding: 20px;
+  padding: 16px 20px 20px;
   display: grid;
-  gap: 16px;
+  gap: 12px;
+}
+
+/* Действия в модалке — справа. */
+.admin-accounts-create-modal .admin-accounts-actions {
+  justify-content: flex-end;
 }
 
 .admin-accounts-create-modal .modal-head {
@@ -5557,7 +5562,15 @@ button:disabled {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 12px;
   margin-bottom: 10px;
+}
+
+/* Заголовок в шапке модалки: без стандартного отступа браузера. */
+.modal-head h1,
+.modal-head h2,
+.modal-head h3 {
+  margin: 0;
 }
 
 .url-fetch-row {
