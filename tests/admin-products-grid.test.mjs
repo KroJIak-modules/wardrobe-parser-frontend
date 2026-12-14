@@ -94,7 +94,7 @@ test("loading, loading-more and empty states are distinct", () => {
   assert.equal((loading.match(/aria-label="Загрузка товара"/g) || []).length, 8);
   assert.doesNotMatch(loading, /По текущим фильтрам товаров нет/);
   const more = render({ tableLoadingMore: true });
-  assert.equal((more.match(/aria-label="Загрузка товара"/g) || []).length, 2);
+  assert.equal((more.match(/aria-label="Загрузка товара"/g) || []).length, 4);
   assert.match(more, /Шерстяное пальто/);
   assert.match(render({ tableProducts: [] }), /По текущим фильтрам товаров нет/);
 });

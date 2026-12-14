@@ -1,4 +1,4 @@
-import { useCallback, useRef, useState, type MouseEvent } from "react";
+import { useCallback, useEffect, useRef, useState, type MouseEvent } from "react";
 import { Link } from "react-router-dom";
 import { ExternalLink, Globe2, Pencil, Trash2 } from "lucide-react";
 import { EmptyState } from "../shared/empty-state";
@@ -91,8 +91,24 @@ function ProductCard({ product, productsReturnHref, sourceById, onDeleteProduct,
 }
 
 export function AdminProductsGrid({ tableLoading, tableProducts, productsReturnHref, sourceById, tableLoadingMore, productsSentinelRef, deletingProductId, statusUpdatingProductId, onDeleteProduct, onUpdateProductStatus, onMarkProductViewed, onMarkProductAgainViewed }: AdminProductsTableProps) {
+  const gridRef = useRef<HTMLDivElement>(null);
+  const [gridColumns, setGridColumns] = useState(4);
   const permissions = useAdminPermissions();
   const canEdit = permissions.ready && permissions.canEdit("control.showcase");
+  useEffect(() => {
+    const grid = gridRef.current;
+    if (!grid) return;
+    const updateColumns = () => {
+      const width = grid.clientWidth;
+      const gap = width <= 600 ? 4 : 8;
+      const minimum = width <= 600 ? (width - gap) / 2 : 240;
+      setGridColumns(Math.max(1, Math.floor((width + gap) / (minimum + gap))));
+    };
+    updateColumns();
+    const observer = new ResizeObserver(updateColumns);
+    observer.observe(grid);
+    return () => observer.disconnect();
+  }, []);
   const rememberState = useCallback((event: MouseEvent) => {
     if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey || event.button !== 0) return;
     captureAdminProductsReturnState({ href: productsReturnHref, scrollY: window.scrollY, loadedCount: tableProducts.length });
@@ -100,9 +116,9 @@ export function AdminProductsGrid({ tableLoading, tableProducts, productsReturnH
 
   return (
     <div className="admin-products-grid-wrap">
-      <div className="admin-products-grid">
+      <div ref={gridRef} className="admin-products-grid">
         {!tableLoading && tableProducts.map((product) => <ProductCard key={product.id} product={product} productsReturnHref={productsReturnHref} sourceById={sourceById} deleting={deletingProductId === product.id} updatingStatus={false} canEdit={canEdit} onDeleteProduct={onDeleteProduct} onUpdateProductStatus={onUpdateProductStatus} onMarkProductViewed={onMarkProductViewed} onMarkProductAgainViewed={onMarkProductAgainViewed} onRememberState={rememberState} />)}
-        {(tableLoading || tableLoadingMore) && Array.from({ length: tableLoading ? 8 : 2 }, (_, index) => <div key={`loading-${index}`} className="admin-products-grid__skeleton" aria-label="Загрузка товара" />)}
+        {(tableLoading || tableLoadingMore) && Array.from({ length: gridColumns * (tableLoading ? 2 : 1) }, (_, index) => <div key={`loading-${index}`} className="admin-products-grid__skeleton" aria-label="Загрузка товара" />)}
       </div>
       {!tableLoading && tableProducts.length === 0 ? <EmptyState compact title="По текущим фильтрам товаров нет" /> : null}
       <div ref={productsSentinelRef} className="products-sentinel" />

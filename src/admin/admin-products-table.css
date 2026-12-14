@@ -20,6 +20,7 @@
   white-space: nowrap;
   line-height: 1;
   text-align: center;
+  user-select: none;
   transition: transform 0.16s ease, box-shadow 0.16s ease, opacity 0.16s ease;
 }
 
