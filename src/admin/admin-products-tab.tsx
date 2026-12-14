@@ -1,8 +1,11 @@
-import type { RefObject } from "react";
+import { useState, type RefObject } from "react";
+import { Grid2X2, List } from "lucide-react";
 import { AdminProductsSkeleton } from "../shared/skeleton";
 import type { AdminFilterFacetOption, AdminProductsTableItem } from "./admin-types";
 import { AdminProductsFilters } from "./admin-products-filters";
 import { AdminProductsTable } from "./admin-products-table";
+import { AdminProductsGrid } from "./admin-products-grid";
+import "./admin-products-view.css";
 import type { ProductWriteState } from "../shared/product-state";
 
 type SourceLabel = {
@@ -106,13 +109,35 @@ export function AdminProductsTab({
   onMarkProductViewed,
   onMarkProductAgainViewed,
 }: Props) {
+  const [view, setView] = useState<"table" | "grid">(() => {
+    try {
+      return localStorage.getItem("admin-products-view") === "grid" ? "grid" : "table";
+    } catch {
+      return "table";
+    }
+  });
+  const selectView = (next: "table" | "grid") => {
+    setView(next);
+    try {
+      localStorage.setItem("admin-products-view", next);
+    } catch {
+      // Viewing products must work when browser storage is unavailable.
+    }
+  };
+  const ProductsView = view === "grid" ? AdminProductsGrid : AdminProductsTable;
   return (
     <div className="card">
       {initialTableLoading ? (
         <AdminProductsSkeleton />
       ) : (
         <>
-          <h2>{`Все товары (${tableTotal}/${tableOverallTotal})`}</h2>
+          <div className="admin-products-view-head">
+            <h2>{`Все товары (${tableTotal}/${tableOverallTotal})`}</h2>
+            <div className="admin-products-view-switch" role="group" aria-label="Вид товаров">
+              <button type="button" aria-label="Таблица" title="Таблица" aria-pressed={view === "table"} onClick={() => selectView("table")}><List size={18} aria-hidden="true" /></button>
+              <button type="button" aria-label="Сетка" title="Сетка" aria-pressed={view === "grid"} onClick={() => selectView("grid")}><Grid2X2 size={18} aria-hidden="true" /></button>
+            </div>
+          </div>
 
           <div className="products-layout">
             <AdminProductsFilters
@@ -148,7 +173,7 @@ export function AdminProductsTab({
               markAllViewedPending={markAllViewedPending}
               onMarkAllProductsViewed={onMarkAllProductsViewed}
             />
-            <AdminProductsTable
+            <ProductsView
               tableLoading={tableLoading}
               tableProducts={tableProducts}
               productsReturnHref={productsReturnHref}

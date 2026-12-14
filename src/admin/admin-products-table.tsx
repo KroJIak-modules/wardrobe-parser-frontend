@@ -6,12 +6,11 @@ import { publicProductUrl, publicSiteLabel } from "../shared/public-product-link
 import { useAdminPermissions } from "../shared/use-admin-permissions";
 import { ImageWithFallback } from "../shared/image-with-fallback";
 import { getProductPrimaryImageUrl } from "../shared/product-image";
-import { getProductPriceSummary, withPriceRangePrefix } from "../shared/product-pricing";
+import { getProductPriceSummary } from "../shared/product-pricing";
 import { getProductSourceLabel } from "../shared/product-source-label";
 import { AdminTableSkeleton, AdminTableSkeletonRow } from "../shared/skeleton";
 import { EmptyState } from "../shared/empty-state";
 import {
-  buildHiddenProductWriteState,
   canSwitchAvailabilityToInStock,
   getAvailabilityModeLockedReason,
   type ProductWriteState,
@@ -19,7 +18,7 @@ import {
 import type { AdminProductsTableItem } from "./admin-types";
 import { captureAdminProductsReturnState } from "./admin-products-return-state";
 import { FloatingPopover } from "./floating-popover";
-import { deriveStatusAfterUnhide } from "./showcase-catalog-helpers";
+import { availabilityPill, formatPriceSummary, getAvailabilityToggleState, getVisibilityToggleState, orderabilityPill, pricingReasonRu, unavailableReasonRu, visibilityPill } from "./admin-products-presentation";
 import "./admin-action-popover.css";
 import "./admin-products-table.css";
 
@@ -27,12 +26,7 @@ type SourceLabel = {
   name: string;
 };
 
-type StatePill = {
-  label: string;
-  cls: string;
-};
-
-type Props = {
+export type AdminProductsTableProps = {
   tableLoading: boolean;
   tableProducts: AdminProductsTableItem[];
   productsReturnHref: string;
@@ -46,113 +40,6 @@ type Props = {
   onMarkProductViewed: (productId: number) => void;
   onMarkProductAgainViewed: (productId: number) => void;
 };
-
-function formatPriceSummary(price: number | null | undefined, currency: string | null | undefined, hasRange: boolean): string {
-  if (price === null || price === undefined || Number.isNaN(Number(price))) {
-    return "—";
-  }
-  const normalizedCurrency = String(currency || "").trim().toUpperCase() || "RUB";
-  const rounded = normalizedCurrency === "RUB" ? Math.round(Number(price)) : Number(price);
-  return withPriceRangePrefix(`${rounded} ${normalizedCurrency}`, hasRange);
-}
-
-function visibilityPill(product: AdminProductsTableItem): StatePill {
-  const hidden = String(product.visibility_status || "").trim().toLowerCase() === "hidden";
-  return hidden
-    ? { label: "Скрыт", cls: "status-pill status-pill--muted" }
-    : { label: "Показан", cls: "status-pill status-pill--visible" };
-}
-
-function availabilityPill(product: AdminProductsTableItem): StatePill {
-  const mode = String(product.availability_mode || "").trim().toLowerCase();
-  return mode === "by_order"
-    ? { label: "Под заказ", cls: "status-pill status-pill--warn" }
-    : { label: "В наличии", cls: "status-pill status-pill--ok" };
-}
-
-function orderabilityPill(product: AdminProductsTableItem): StatePill {
-  const status = String(product.orderability_status || "").trim().toLowerCase();
-  if (status === "unavailable") {
-    return { label: "Недоступен", cls: "status-pill status-pill--bad" };
-  }
-  if (status === "sold_out") {
-    return { label: "Распродан", cls: "status-pill status-pill--warn" };
-  }
-  return { label: "Доступен", cls: "status-pill status-pill--ok" };
-}
-
-function unavailableReasonRu(reason: string | null | undefined): string | null {
-  const normalized = String(reason || "").trim().toLowerCase();
-  if (!normalized) {
-    return "Причина недоступности не указана";
-  }
-  if (normalized === "missing_weight") {
-    return "Не указан вес товара";
-  }
-  if (normalized === "missing_images") {
-    return "У товара нет ни одной фотографии";
-  }
-  if (normalized === "missing_source_price") {
-    return "У товара не указана цена";
-  }
-  if (normalized === "missing_final_price") {
-    return "Не удалось рассчитать итоговую цену";
-  }
-  if (normalized === "missing_currency") {
-    return "Не указана валюта товара";
-  }
-  if (normalized === "unsupported_currency") {
-    return "У товара указана неподдерживаемая валюта";
-  }
-  if (normalized === "invalid_fx_settings") {
-    return "Не настроен курс валют для расчета цены";
-  }
-  if (normalized === "source_removed") {
-    return "Товар больше не найден в источнике";
-  }
-  if (normalized === "missing_variants") {
-    return "У товара нет доступных вариантов";
-  }
-  if (normalized === "product_not_found") {
-    return "Товар не найден";
-  }
-  if (normalized === "dedup_combined_source") {
-    return "Товар отключен после объединения дубликатов";
-  }
-  if (normalized === "dedup_hidden_by_keep") {
-    return "Товар отключен решением оставить другой дубль";
-  }
-  return `Техническая причина: ${normalized}`;
-}
-
-function pricingReasonRu(reason: string | null | undefined): string | null {
-  const normalized = String(reason || "").trim().toLowerCase();
-  if (!normalized) {
-    return null;
-  }
-  if (normalized === "missing_source_price") {
-    return "У источника нет цены";
-  }
-  if (normalized === "missing_weight") {
-    return "Не хватает веса для расчета";
-  }
-  if (normalized === "missing_supplier") {
-    return "У источника не назначен поставщик";
-  }
-  if (normalized === "missing_tariff") {
-    return "У поставщика нет тарифов доставки";
-  }
-  if (normalized === "unsupported_currency") {
-    return "Валюта источника не поддерживается";
-  }
-  if (normalized === "invalid_fx_settings") {
-    return "Некорректные валютные настройки";
-  }
-  if (normalized.startsWith("pricing_error:")) {
-    return "Внутренняя ошибка расчета цены";
-  }
-  return `Техническая причина: ${normalized}`;
-}
 
 function DeleteConfirmPopover({
   anchorRef,
@@ -252,22 +139,12 @@ const AdminProductsTableRow = memo(function AdminProductsTableRow({
   }, [deleting]);
 
   const toggleVisibility = () => {
-    const nextState = hidden
-      ? deriveStatusAfterUnhide((product as { variants?: unknown }).variants, product)
-      : buildHiddenProductWriteState(product);
-    void onUpdateProductStatus(product.id, nextState);
+    void onUpdateProductStatus(product.id, getVisibilityToggleState(product));
   };
 
   const toggleAvailability = () => {
-    const currentAvailabilityMode = String(product.availability_mode || "").trim().toLowerCase() === "by_order" ? "by_order" : "in_stock";
-    const nextAvailabilityMode = currentAvailabilityMode === "by_order" ? "in_stock" : "by_order";
-    if (nextAvailabilityMode === "in_stock" && !canSwitchToInStock) {
-      return;
-    }
-    void onUpdateProductStatus(product.id, {
-      visibility_status: hidden ? "hidden" : "visible",
-      availability_mode: nextAvailabilityMode,
-    });
+    const nextState = getAvailabilityToggleState(product);
+    if (nextState) void onUpdateProductStatus(product.id, nextState);
   };
 
   return (
@@ -451,7 +328,7 @@ export function AdminProductsTable({
   onUpdateProductStatus,
   onMarkProductViewed,
   onMarkProductAgainViewed,
-}: Props) {
+}: AdminProductsTableProps) {
   // Позицию списка сохраняем перед уходом в карточку товара, чтобы вернуться
   // ровно туда же. Открытие в новой вкладке со списка не уводит — сохранять нечего.
   const permissions = useAdminPermissions();

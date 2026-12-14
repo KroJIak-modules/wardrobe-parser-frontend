@@ -1,0 +1,27 @@
+.admin-products-view-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+
+.admin-products-view-head h2 {
+  margin: 0;
+}
+
+.admin-products-view-switch {
+  display: inline-flex;
+  flex: 0 0 auto;
+  gap: 4px;
+}
+
+.admin .admin-products-view-switch button {
+  width: 36px;
+  height: 36px;
+  padding: 0;
+}
+
+.admin .admin-products-view-switch button[aria-pressed="true"] {
+  background: #e9eef7;
+  border-color: #b9c7dd;
+}
