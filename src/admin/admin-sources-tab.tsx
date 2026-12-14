@@ -747,8 +747,10 @@ export function AdminSourcesTab({
       {canReadSync ? (
       <div className="admin-sources-sync-period">
         <h3>Автоматическая синхронизация</h3>
-        <label className="admin-settings-field">
-          <span className="muted">Период автосинхронизации (минуты, минимум 60)</span>
+        {/* Не label: внутри него кнопки-пресеты и поле с кнопкой, и клик по
+            пустому месту активировал бы первую кнопку («60 мин»). */}
+        <div className="admin-settings-field">
+          <span className="muted" id="admin-sync-period-label">Период автосинхронизации (минуты, минимум 60)</span>
           <div className="admin-sync-period-presets" role="group" aria-label="Быстрый выбор периода">
             {[60, 120, 180, 360, 720].map((value) => {
               const selected = Number(autoSyncDraft) === value;
@@ -770,6 +772,7 @@ export function AdminSourcesTab({
               type="number"
               step={1}
               className="input"
+              aria-labelledby="admin-sync-period-label"
               value={autoSyncDraft}
               disabled={!canEditAutoSyncPeriod}
               onChange={(event) => {
@@ -807,7 +810,7 @@ export function AdminSourcesTab({
             </button>
             {autoSyncValidationError ? <span className="admin-sync-period-error">{autoSyncValidationError}</span> : null}
           </div>
-        </label>
+        </div>
         <div className="admin-sync-next-run">
           <div className="admin-sync-next-run__item">
             <span className="muted">Следующая синхронизация через</span>

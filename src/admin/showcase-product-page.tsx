@@ -1675,7 +1675,7 @@ export function ShowcaseProductPage() {
               <div className="svp-editor-top">
                 <div className="svp-editor-fields">
                 <div className="svp-editor-grid">
-                  <label className="svp-field svp-field--full">
+                  <div className="svp-field svp-field--full">
                     <span className="svp-field-head">
                       <span>Название для витрины</span>
                       <button type="button" className="svp-reset-button" onMouseDown={(event) => event.preventDefault()} onClick={() => void resetFieldToDefault("title")} disabled={detailsSaving || !hasTitleOverride} title="Сбросить название" aria-label="Сбросить название">
@@ -1683,7 +1683,7 @@ export function ShowcaseProductPage() {
                       </button>
                     </span>
                     <input value={titleDraft} onChange={(event) => { setTitleDraft(event.target.value); queueCoreSave(); }} onBlur={flushCoreSave} placeholder="Название товара" />
-                  </label>
+                  </div>
                   <div className="svp-field svp-field--full">
                     <span className="svp-field-head">
                       <span>Бренд</span>
@@ -1757,7 +1757,7 @@ export function ShowcaseProductPage() {
                       ) : null}
                     </div>
                   </div>
-                  <label className="svp-field">
+                  <div className="svp-field">
                     <span className="svp-field-head">
                       <span>Гендер</span>
                       <button type="button" className="svp-reset-button" onMouseDown={(event) => event.preventDefault()} onClick={() => void resetFieldToDefault("gender")} disabled={detailsSaving || !product.gender_is_manual} title="Сбросить гендер" aria-label="Сбросить гендер">
@@ -1769,8 +1769,8 @@ export function ShowcaseProductPage() {
                         <option value="female">Женский</option>
                         <option value="unisex">Унисекс</option>
                       </select>
-                    </label>
-                    <label className="svp-field">
+                    </div>
+                    <div className="svp-field">
                       <span className="svp-field-head">
                         <span>Ручной вес, г</span>
                         <button type="button" className="svp-reset-button" onMouseDown={(event) => event.preventDefault()} onClick={() => void onResetManualWeight()} disabled={detailsSaving || !hasManualWeightOverride} title="Сбросить ручной вес" aria-label="Сбросить ручной вес">
@@ -1778,7 +1778,7 @@ export function ShowcaseProductPage() {
                         </button>
                       </span>
                       <input value={manualWeightDraft} onChange={(event) => { setManualWeightDraft(event.target.value); queueCoreSave(); }} onBlur={flushCoreSave} inputMode="numeric" />
-                    </label>
+                    </div>
                   </div>
                 </div>
                 {passportCard}
