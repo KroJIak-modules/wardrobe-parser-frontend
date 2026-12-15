@@ -10,6 +10,10 @@ type ImageWithFallbackProps = {
   fallbackText?: string;
   loading?: "lazy" | "eager";
   fetchPriority?: "high" | "low" | "auto";
+  /** Набор вариантов по ширине: браузер сам выберет нужный. */
+  srcSet?: string | null;
+  /** Ожидаемый размер картинки в CSS px: нужен браузеру для выбора варианта. */
+  sizes?: string;
 };
 
 function ImageWithFallbackBase({
@@ -22,6 +26,8 @@ function ImageWithFallbackBase({
   fallbackText,
   loading = "lazy",
   fetchPriority = "auto",
+  srcSet = null,
+  sizes,
 }: ImageWithFallbackProps) {
   const normalizedSrc = useMemo(() => {
     const raw = (src || "").trim();
@@ -59,6 +65,8 @@ function ImageWithFallbackBase({
         ref={imageRef}
         className={className}
         src={normalizedSrc}
+        srcSet={srcSet ?? undefined}
+        sizes={srcSet ? sizes : undefined}
         alt={alt}
         loading={loading}
         decoding="async"

@@ -1,4 +1,4 @@
-import { startTransition, useCallback, useEffect, useRef, useState } from "react";
+import { startTransition, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useLocation } from "react-router-dom";
 import { API_BASE, authFetch } from "../auth-fetch";
 import { PAGE_SIZE } from "../admin-constants";
@@ -10,10 +10,11 @@ import type { ProductWriteState } from "../../shared/product-state";
 import { ProductStatusQueue, type ProductStatusAction } from "../product-status-queue";
 import { readAdminProductsTableCache, saveAdminProductsTableCache } from "../admin-products-table-cache";
 import {
-  isAdminProductsReturnStateFresh,
   markAdminProductsReturnStateRestored,
+  readAdminProductsRestoreTarget,
   readAdminProductsReturnState,
   resolveAdminProductsRestoreScrollTop,
+  type AdminProductsRestoreTarget,
 } from "../admin-products-return-state";
 import { markAdminProductAgainViewed, markAdminProductViewed, markAllAdminProductsViewed } from "../admin-product-views-api";
 import {
@@ -113,10 +114,88 @@ function matchesAdminTableMutationFilters(item: AdminProductsTableItem, query: P
   return true;
 }
 
+type ReturnedProductsSnapshot = {
+  items: AdminProductsTableItem[];
+  total: number;
+  overallTotal: number;
+  offset: number;
+  hasMore: boolean;
+};
+
+/**
+ * Строки возврата из кеша.
+ *
+ * Кеш живёт в модуле, поэтому переход на страницу товара его не стирает.
+ * Читать его нужно при первом рендере, а не в эффекте: иначе список
+ * появится пустым, страница покажет верх, и только потом прыгнет вниз.
+ */
+function readReturnedProductsSnapshot(tab: string, href: string): ReturnedProductsSnapshot | null {
+  if (tab !== "products") {
+    return null;
+  }
+  const returnState = readAdminProductsReturnState();
+  if (!returnState?.pending || returnState.href !== href) {
+    return null;
+  }
+  const cached = readAdminProductsTableCache(href);
+  if (!cached) {
+    return null;
+  }
+  const locallyViewedIds = readLocallyViewedProductIds();
+  return {
+    items: cached.items.map((item) => (
+      item.is_new && locallyViewedIds.has(item.id) ? { ...item, is_new: false } : item
+    )),
+    total: cached.total,
+    overallTotal: cached.overallTotal,
+    offset: cached.offset,
+    hasMore: cached.hasMore,
+  };
+}
+
+/**
+ * Обновляет уже загруженные строки свежими данными, не сокращая список.
+ *
+ * При возврате список восстановлен из кеша и содержит больше страниц, чем
+ * пришлёт сервер. Если заменить его целиком, страница станет короче и
+ * сохранённая позиция прокрутки уедет.
+ */
+function mergeRefreshedItems(
+  previous: AdminProductsTableItem[],
+  refreshed: AdminProductsTableItem[],
+): AdminProductsTableItem[] {
+  const refreshedById = new Map(refreshed.map((item) => [item.id, item]));
+  let hasUpdates = false;
+  const merged = previous.map((item) => {
+    const fresh = refreshedById.get(item.id);
+    if (!fresh) {
+      return item;
+    }
+    hasUpdates = true;
+    return fresh;
+  });
+  return hasUpdates ? merged : previous;
+}
+
 export function useAdminProductsTable(params: UseAdminProductsTableParams) {
   const { tab, latestJobStatus, query, pushToast } = params;
   const location = useLocation();
   const debouncedQuery = useDebouncedValue(query, 220);
+  const currentHref = `${location.pathname}${location.search}`;
+  // Ссылка на актуальный адрес: колбэки перезагрузки не должны зависеть от
+  // того адреса, под который их создали.
+  const currentHrefRef = useRef(currentHref);
+  currentHrefRef.current = currentHref;
+
+  // Кеш возврата и цель восстановления читаются синхронно, до первой
+  // отрисовки. Если ждать эффекта, браузер успевает показать верх страницы,
+  // а список потом прыгает вниз.
+  const [returnedSnapshot] = useState<ReturnedProductsSnapshot | null>(
+    () => readReturnedProductsSnapshot(tab, currentHref),
+  );
+  const [restoreTarget] = useState<AdminProductsRestoreTarget | null>(
+    () => (tab === "products" ? readAdminProductsRestoreTarget(currentHref) : null),
+  );
 
   const [productsSentinel, setProductsSentinel] = useState<HTMLDivElement | null>(null);
   // A callback ref makes the observer follow the sentinel when a loading
@@ -124,14 +203,16 @@ export function useAdminProductsTable(params: UseAdminProductsTableParams) {
   const productsSentinelRef = useCallback((node: HTMLDivElement | null) => {
     setProductsSentinel(node);
   }, []);
-  const [tableProducts, setTableProducts] = useState<AdminProductsTableItem[]>([]);
-  const [tableTotal, setTableTotal] = useState<number>(0);
-  const [tableOverallTotal, setTableOverallTotal] = useState<number>(0);
-  const [tableHasMore, setTableHasMore] = useState<boolean>(false);
-  const [tableOffset, setTableOffset] = useState<number>(0);
-  const [tableLoading, setTableLoading] = useState<boolean>(true);
+  const [tableProducts, setTableProducts] = useState<AdminProductsTableItem[]>(
+    () => returnedSnapshot?.items ?? [],
+  );
+  const [tableTotal, setTableTotal] = useState<number>(() => returnedSnapshot?.total ?? 0);
+  const [tableOverallTotal, setTableOverallTotal] = useState<number>(() => returnedSnapshot?.overallTotal ?? 0);
+  const [tableHasMore, setTableHasMore] = useState<boolean>(() => returnedSnapshot?.hasMore ?? false);
+  const [tableOffset, setTableOffset] = useState<number>(() => returnedSnapshot?.offset ?? 0);
+  const [tableLoading, setTableLoading] = useState<boolean>(() => !returnedSnapshot);
   const [tableLoadingMore, setTableLoadingMore] = useState<boolean>(false);
-  const [tableLoadedOnce, setTableLoadedOnce] = useState<boolean>(false);
+  const [tableLoadedOnce, setTableLoadedOnce] = useState<boolean>(() => Boolean(returnedSnapshot));
   const [deletingProductId, setDeletingProductId] = useState<number | null>(null);
   // Kept for existing consumers; status controls must remain clickable during writes.
   const statusUpdatingProductId = null;
@@ -143,19 +224,20 @@ export function useAdminProductsTable(params: UseAdminProductsTableParams) {
   const [productGenders, setProductGenders] = useState<AdminFilterFacetOption[]>([]);
   const requestSeqRef = useRef(0);
   const facetsRequestSeqRef = useRef(0);
-  const tableOffsetRef = useRef(0);
+  const tableOffsetRef = useRef<number>(returnedSnapshot?.offset ?? 0);
   const loadMoreInFlightRef = useRef(false);
   const fullReloadInFlightRef = useRef(false);
   const backgroundReloadInFlightRef = useRef(false);
   const previousJobStatusRef = useRef<string | null>(latestJobStatus ?? null);
   const restoreRequestInFlightRef = useRef(false);
   // Позиция возврата: цель восстановления и отметка, что она уже применена.
-  const restoreTargetRef = useRef<{
-    scrollY: number;
-    loadedCount: number;
-    anchor: { id: number; offset: number } | null;
-  } | null>(null);
-  const restoreAppliedCapturedAtRef = useRef(0);
+  const restoreTargetRef = useRef<AdminProductsRestoreTarget | null>(restoreTarget);
+  const restoreAppliedRef = useRef(false);
+  // Сессия возврата: список восстановлен из кеша, и тихая перезагрузка
+  // не должна сокращать его, пока сервер не подтвердил первую страницу.
+  const returnSessionRef = useRef<boolean>(Boolean(returnedSnapshot));
+  // Адрес, для которого строки уже восстановлены синхронно.
+  const restoredHrefRef = useRef<string | null>(returnedSnapshot ? currentHref : null);
   const cachedReturnState = useRef(false);
   const tableProductsRef = useRef(tableProducts);
   tableProductsRef.current = tableProducts;
@@ -174,6 +256,12 @@ export function useAdminProductsTable(params: UseAdminProductsTableParams) {
       return;
     }
     cachedReturnState.current = true;
+    if (restoredHrefRef.current === href) {
+      // Строки уже восстановлены при первом рендере: перекладывать их заново
+      // незачем, достаточно тихого обновления от сервера.
+      return;
+    }
+    restoredHrefRef.current = href;
     tableOffsetRef.current = cached.offset;
     const locallyViewedIds = readLocallyViewedProductIds();
     setTableProducts(cached.items.map((item) => (
@@ -256,24 +344,20 @@ export function useAdminProductsTable(params: UseAdminProductsTableParams) {
       });
       setTableTotal(payload.total || 0);
       setTableOverallTotal(payload.total || 0);
+      // Во время сессии возврата список восстановлен из кеша и длиннее, чем
+      // ответ сервера. Заменять его целиком нельзя: страница станет короче
+      // и сохранённая позиция прокрутки уедет.
+      const returnState = readAdminProductsReturnState();
+      const returningToList = returnSessionRef.current
+        || Boolean(returnState?.pending && returnState.href === currentHrefRef.current);
       setTableProducts((previous) => {
-        const returnState = readAdminProductsReturnState();
-        const currentHref = `${location.pathname}${location.search}`;
-        const shouldKeepRestoredPages = returnState?.pending
-          && returnState.href === currentHref
-          && previous.length > items.length;
-        if (shouldKeepRestoredPages) {
-          return previous;
+        if (returningToList && previous.length > items.length) {
+          return mergeRefreshedItems(previous, items);
         }
         return items;
       });
       const loadedCount = items.length;
-      const returnState = readAdminProductsReturnState();
-      const currentHref = `${location.pathname}${location.search}`;
-      const shouldKeepRestoredPages = returnState?.pending
-        && returnState.href === currentHref
-        && tableOffsetRef.current > loadedCount;
-      if (!shouldKeepRestoredPages) {
+      if (!(returningToList && tableOffsetRef.current > loadedCount)) {
         tableOffsetRef.current = loadedCount;
         setTableOffset(loadedCount);
         setTableHasMore(loadedCount < Number(payload.total || 0));
@@ -343,9 +427,15 @@ export function useAdminProductsTable(params: UseAdminProductsTableParams) {
         pushToast(error instanceof Error ? error.message : "Ошибка обновления фильтров товаров");
       });
       // Cached rows carry a stale is_new flag, silent refresh picks up views made on product pages.
-      void reloadTableProducts({ silent: true }).catch((error) => {
-        pushToast(error instanceof Error ? error.message : "Ошибка обновления таблицы товаров");
-      });
+      void reloadTableProducts({ silent: true })
+        .catch((error) => {
+          pushToast(error instanceof Error ? error.message : "Ошибка обновления таблицы товаров");
+        })
+        .finally(() => {
+          // Сервер подтвердил первую страницу: сессия возврата закончена,
+          // и список можно обновлять как обычно.
+          returnSessionRef.current = false;
+        });
       return;
     }
 
@@ -443,37 +533,13 @@ export function useAdminProductsTable(params: UseAdminProductsTableParams) {
     return () => observer.disconnect();
   }, [tab, productsSentinel, tableLoading, tableHasMore, tableLoadingMore, loadMoreTableProducts]);
 
-  // Позиция возврата из карточки товара восстанавливается ровно один раз.
-  // Раньше эффект срабатывал на каждую догрузку списка и уводил страницу
-  // наверх, из-за чего дальше товаров было не доскроллить.
-  useEffect(() => {
+  // Позиция возврата из карточки товара ставится до первой отрисовки.
+  // useLayoutEffect, а не useEffect: иначе браузер успевает показать верх
+  // страницы, и список потом прыгает вниз.
+  useLayoutEffect(() => {
     if (tab !== "products") {
       return;
     }
-    const currentHref = `${location.pathname}${location.search}`;
-    const returnState = readAdminProductsReturnState();
-    if (!returnState?.pending || returnState.href !== currentHref) {
-      return;
-    }
-    if (returnState.capturedAt <= restoreAppliedCapturedAtRef.current) {
-      return;
-    }
-    restoreAppliedCapturedAtRef.current = returnState.capturedAt;
-    if (!isAdminProductsReturnStateFresh(returnState)) {
-      // Пользователь давно не возвращался к списку: позиция больше не нужна.
-      markAdminProductsReturnStateRestored();
-      return;
-    }
-    restoreTargetRef.current = {
-      scrollY: returnState.scrollY,
-      loadedCount: returnState.loadedCount,
-      anchor: returnState.anchorId
-        ? { id: returnState.anchorId, offset: returnState.anchorOffset }
-        : null,
-    };
-  }, [tab, location.pathname, location.search]);
-
-  useEffect(() => {
     const target = restoreTargetRef.current;
     if (!target || tableLoading || tableLoadingMore) {
       return;
@@ -491,21 +557,29 @@ export function useAdminProductsTable(params: UseAdminProductsTableParams) {
       }
       return;
     }
-    const frame = window.requestAnimationFrame(() => {
-      const maxScrollTop = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
-      const desired = resolveAdminProductsRestoreScrollTop(target.anchor ?? null, target.scrollY);
-      window.scrollTo({ top: Math.min(desired, maxScrollTop), left: 0, behavior: "auto" });
-      restoreTargetRef.current = null;
-      markAdminProductsReturnStateRestored();
-    });
-    return () => window.cancelAnimationFrame(frame);
+    const maxScrollTop = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
+    const desired = resolveAdminProductsRestoreScrollTop(target.anchor ?? null, target.scrollY);
+    window.scrollTo({ top: Math.min(desired, maxScrollTop), left: 0, behavior: "auto" });
+    restoreTargetRef.current = null;
+    restoreAppliedRef.current = true;
   }, [
+    tab,
     tableLoading,
     tableLoadingMore,
     tableHasMore,
     tableProducts.length,
     loadMoreTableProducts,
   ]);
+
+  // Отметку о восстановлении снимаем после отрисовки. Пока она стоит, список
+  // владеет позицией страницы: чужие обработчики прокрутки ему не мешают.
+  useEffect(() => {
+    if (!restoreAppliedRef.current) {
+      return;
+    }
+    restoreAppliedRef.current = false;
+    markAdminProductsReturnStateRestored();
+  });
   const deleteTableProduct = useCallback(async (productId: number) => {
     const normalizedProductId = Number(productId);
     if (!Number.isFinite(normalizedProductId) || normalizedProductId <= 0) {

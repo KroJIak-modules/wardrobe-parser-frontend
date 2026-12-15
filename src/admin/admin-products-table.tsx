@@ -5,7 +5,7 @@ import { toExternalHttpUrl } from "../shared/external-links";
 import { publicProductUrl, publicSiteLabel } from "../shared/public-product-links";
 import { useAdminPermissions } from "../shared/use-admin-permissions";
 import { ImageWithFallback } from "../shared/image-with-fallback";
-import { getProductPrimaryImageUrl } from "../shared/product-image";
+import { buildProductImageSource, productImageWidths } from "../shared/product-image";
 import { getProductPriceSummary } from "../shared/product-pricing";
 import { getProductSourceLabel } from "../shared/product-source-label";
 import { AdminTableSkeleton, AdminTableSkeletonRow } from "../shared/skeleton";
@@ -131,6 +131,15 @@ const AdminProductsTableRow = memo(function AdminProductsTableRow({
   const sourceTags = (product.source_tags || [])
     .map((item) => String(item || "").trim())
     .filter(Boolean);
+  // Миниатюра в таблице показывается размером 72x96 css px. Варианты берём
+  // от 144 px: даже на обычном мониторе снимок остаётся резким, а на Retina
+  // браузер возьмёт следующий по ширине.
+  const tableImage = buildProductImageSource(product.image_urls?.[0], {
+    widths: productImageWidths(144),
+    sizes: "72px",
+    fallbackWidth: 144,
+    quality: 78,
+  });
   useEffect(() => {
     if (!deleting) {
       return;
@@ -158,7 +167,9 @@ const AdminProductsTableRow = memo(function AdminProductsTableRow({
           onClick={onRememberTableState}
         >
           <ImageWithFallback
-            src={getProductPrimaryImageUrl(product, { w: 216, h: 288, q: 55 })}
+            src={tableImage.src}
+            srcSet={tableImage.srcSet}
+            sizes={tableImage.sizes}
             alt={product.title}
             className="thumb-mini-image"
             placeholderClassName="thumb-mini photo-placeholder"

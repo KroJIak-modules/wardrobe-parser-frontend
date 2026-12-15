@@ -4,7 +4,7 @@ import { ExternalLink, Globe2, Pencil, Trash2 } from "lucide-react";
 import { EmptyState } from "../shared/empty-state";
 import { toExternalHttpUrl } from "../shared/external-links";
 import { ImageWithFallback } from "../shared/image-with-fallback";
-import { getProductPrimaryImageUrl } from "../shared/product-image";
+import { buildProductImageSource, productImageWidths } from "../shared/product-image";
 import { getProductPriceSummary } from "../shared/product-pricing";
 import { getProductSourceLabel } from "../shared/product-source-label";
 import { canSwitchAvailabilityToInStock, getAvailabilityModeLockedReason } from "../shared/product-state";
@@ -22,9 +22,11 @@ type CardProps = Pick<AdminProductsTableProps, "productsReturnHref" | "sourceByI
   canEdit: boolean;
   deleting: boolean;
   onRememberState: (event: MouseEvent) => void;
+  /** Ширина колонки в CSS px: по ней подбираем вариант фотографии. */
+  columnWidth: number;
 };
 
-function ProductCard({ product, productsReturnHref, sourceById, onDeleteProduct, onUpdateProductStatus, onMarkProductViewed, onMarkProductAgainViewed, updatingStatus, deleting, canEdit, onRememberState }: CardProps) {
+function ProductCard({ product, productsReturnHref, sourceById, onDeleteProduct, onUpdateProductStatus, onMarkProductViewed, onMarkProductAgainViewed, updatingStatus, deleting, canEdit, onRememberState, columnWidth }: CardProps) {
   const [showFilter, setShowFilter] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
   const deleteRef = useRef<HTMLButtonElement>(null);
@@ -45,12 +47,20 @@ function ProductCard({ product, productsReturnHref, sourceById, onDeleteProduct,
   const externalUrl = toExternalHttpUrl(product.url);
   const adminHref = `/product/${product.id}`;
   const linkState = { fromControlPanel: true, adminReturnHref: productsReturnHref };
+  // Фото занимает всю ширину колонки: берём варианты в 1x, 2x и 3x от неё,
+  // чтобы картинка оставалась резкой на Retina и не мылилась.
+  const image = buildProductImageSource(product.image_urls?.[0], {
+    widths: productImageWidths(columnWidth),
+    sizes: `${Math.round(columnWidth)}px`,
+    fallbackWidth: Math.round(columnWidth * 2),
+    quality: 82,
+  });
 
   return (
     <article className="admin-products-grid__card" data-product-id={product.id}>
       <div className="admin-products-grid__photo-wrap">
         <Link to={adminHref} state={linkState} onClick={onRememberState} className="admin-products-grid__photo" aria-label={`Открыть товар ${product.title}`}>
-          <ImageWithFallback src={getProductPrimaryImageUrl(product, { w: 864, h: 1152, q: 85 })} alt={product.title} className="admin-products-grid__image" placeholderClassName="admin-products-grid__placeholder photo-placeholder" placeholderText={product.image_count > 0 ? `${product.image_count} фото` : "Нет фото"} loadingText={product.image_count > 0 ? "Загружаем..." : "Нет фото"} />
+          <ImageWithFallback src={image.src} srcSet={image.srcSet} sizes={image.sizes} alt={product.title} className="admin-products-grid__image" placeholderClassName="admin-products-grid__placeholder photo-placeholder" placeholderText={product.image_count > 0 ? `${product.image_count} фото` : "Нет фото"} loadingText={product.image_count > 0 ? "Загружаем..." : "Нет фото"} />
         </Link>
         {product.is_new ? (
           <button type="button" className="products-table-new-badge admin-products-grid__badge" title="Вы еще не открывали этот товар" onClick={() => onMarkProductViewed(product.id)}>NEW</button>
@@ -90,25 +100,51 @@ function ProductCard({ product, productsReturnHref, sourceById, onDeleteProduct,
   );
 }
 
+/**
+ * Число колонок и ширина колонки сетки.
+ *
+ * Размеры колонок задаёт CSS, поэтому берём их из вычисленных стилей:
+ * своя формула в JavaScript рано или поздно разойдётся с вёрсткой, а
+ * фотографии тогда грузятся не того размера и выглядят размыто.
+ */
+function measureGrid(grid: HTMLElement): { columns: number; columnWidth: number } {
+  const tracks = getComputedStyle(grid)
+    .gridTemplateColumns
+    .split(" ")
+    .map((value) => Number.parseFloat(value))
+    .filter((value) => Number.isFinite(value) && value > 0);
+  if (tracks.length > 0) {
+    return { columns: tracks.length, columnWidth: Math.round(tracks[0]) };
+  }
+  return { columns: 1, columnWidth: Math.max(1, Math.round(grid.clientWidth)) };
+}
+
 export function AdminProductsGrid({ tableLoading, tableProducts, productsReturnHref, sourceById, tableLoadingMore, productsSentinelRef, deletingProductId, statusUpdatingProductId, onDeleteProduct, onUpdateProductStatus, onMarkProductViewed, onMarkProductAgainViewed }: AdminProductsTableProps) {
-  const gridRef = useRef<HTMLDivElement>(null);
+  const [gridNode, setGridNode] = useState<HTMLDivElement | null>(null);
   const [gridColumns, setGridColumns] = useState(4);
+  // Ширина колонки нужна карточкам: по ней подбирается вариант фотографии.
+  const [columnWidth, setColumnWidth] = useState(240);
   const permissions = useAdminPermissions();
   const canEdit = permissions.ready && permissions.canEdit("control.showcase");
-  useEffect(() => {
-    const grid = gridRef.current;
-    if (!grid) return;
-    const updateColumns = () => {
-      const width = grid.clientWidth;
-      const gap = width <= 600 ? 4 : 8;
-      const minimum = width <= 600 ? (width - gap) / 2 : 240;
-      setGridColumns(Math.max(1, Math.floor((width + gap) / (minimum + gap))));
-    };
-    updateColumns();
-    const observer = new ResizeObserver(updateColumns);
-    observer.observe(grid);
-    return () => observer.disconnect();
+  const applyGridSize = useCallback((grid: HTMLElement) => {
+    const measured = measureGrid(grid);
+    setGridColumns(measured.columns);
+    setColumnWidth(measured.columnWidth);
   }, []);
+  // Ширину колонки узнаём сразу, до первой отрисовки карточек: иначе
+  // браузер успеет взять слишком мелкий вариант фотографии и перекачает его.
+  const gridRef = useCallback((node: HTMLDivElement | null) => {
+    setGridNode(node);
+    if (node) {
+      applyGridSize(node);
+    }
+  }, [applyGridSize]);
+  useEffect(() => {
+    if (!gridNode) return;
+    const observer = new ResizeObserver(() => applyGridSize(gridNode));
+    observer.observe(gridNode);
+    return () => observer.disconnect();
+  }, [gridNode, applyGridSize]);
   const rememberState = useCallback((event: MouseEvent) => {
     if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey || event.button !== 0) return;
     captureAdminProductsReturnState({
@@ -122,7 +158,7 @@ export function AdminProductsGrid({ tableLoading, tableProducts, productsReturnH
   return (
     <div className="admin-products-grid-wrap">
       <div ref={gridRef} className="admin-products-grid">
-        {!tableLoading && tableProducts.map((product) => <ProductCard key={product.id} product={product} productsReturnHref={productsReturnHref} sourceById={sourceById} deleting={deletingProductId === product.id} updatingStatus={false} canEdit={canEdit} onDeleteProduct={onDeleteProduct} onUpdateProductStatus={onUpdateProductStatus} onMarkProductViewed={onMarkProductViewed} onMarkProductAgainViewed={onMarkProductAgainViewed} onRememberState={rememberState} />)}
+        {!tableLoading && tableProducts.map((product) => <ProductCard key={product.id} product={product} productsReturnHref={productsReturnHref} sourceById={sourceById} deleting={deletingProductId === product.id} updatingStatus={false} canEdit={canEdit} onDeleteProduct={onDeleteProduct} onUpdateProductStatus={onUpdateProductStatus} onMarkProductViewed={onMarkProductViewed} onMarkProductAgainViewed={onMarkProductAgainViewed} onRememberState={rememberState} columnWidth={columnWidth} />)}
         {(tableLoading || tableLoadingMore) && Array.from({ length: gridColumns * (tableLoading ? 2 : 1) }, (_, index) => <div key={`loading-${index}`} className="admin-products-grid__skeleton" aria-label="Загрузка товара" />)}
       </div>
       {!tableLoading && tableProducts.length === 0 ? <EmptyState compact title="По текущим фильтрам товаров нет" /> : null}

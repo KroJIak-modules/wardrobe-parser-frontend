@@ -14,6 +14,12 @@ export type AdminProductsListAnchor = {
   offset: number;
 };
 
+export type AdminProductsRestoreTarget = {
+  scrollY: number;
+  loadedCount: number;
+  anchor: AdminProductsListAnchor | null;
+};
+
 const STORAGE_KEY = "admin-products-return-state:v1";
 // Сохранённая позиция актуальна, пока пользователь возвращается к списку.
 // Если он не вернулся за это время, восстанавливать уже нечего.
@@ -24,16 +30,15 @@ function isBrowser(): boolean {
 }
 
 /**
- * Опорный товар списка: элемент, пересекающий верхний край экрана, и его
- * отступ от него. Восстановление по нему точнее, чем по пикселям: строки
- * после загрузки могут занять другую высоту, но товар останется на том же
- * месте экрана.
+ * Опорный товар списка: верхний видимый элемент и его отступ от края экрана.
+ * Восстановление по нему точнее, чем по пикселям: строки после загрузки
+ * могут занять другую высоту, но товар останется на том же месте экрана.
  */
 export function captureAdminProductsListAnchor(): AdminProductsListAnchor | null {
   if (!isBrowser()) {
     return null;
   }
-  let best: { id: number; offset: number } | null = null;
+  let best: AdminProductsListAnchor | null = null;
   for (const node of document.querySelectorAll<HTMLElement>("[data-product-id]")) {
     const rect = node.getBoundingClientRect();
     if (rect.bottom <= 0 || rect.top >= window.innerHeight) {
@@ -43,9 +48,7 @@ export function captureAdminProductsListAnchor(): AdminProductsListAnchor | null
     if (!Number.isFinite(id)) {
       continue;
     }
-    // Из видимых берём тот, у которого верхний край ниже всех: он пересекает
-    // верх экрана и поэтому задаёт позицию возврата.
-    if (!best || rect.top > best.offset) {
+    if (!best || rect.top < best.offset) {
       best = { id, offset: rect.top };
     }
   }
@@ -145,4 +148,26 @@ export function isAdminProductsReturnStateFresh(state: AdminProductsReturnState,
 
 export function getAdminProductsReturnHref(): string | null {
   return readAdminProductsReturnState()?.href || null;
+}
+
+/**
+ * Цель восстановления позиции: куда вернуть страницу и какая строка должна
+ * оказаться на своём месте.
+ *
+ * Читается синхронно, до первой отрисовки: если ждать эффекта, браузер
+ * успеет показать верх страницы, а потом список прыгнет вниз.
+ */
+export function readAdminProductsRestoreTarget(href: string): AdminProductsRestoreTarget | null {
+  const state = readAdminProductsReturnState();
+  if (!state?.pending || state.href !== href) {
+    return null;
+  }
+  if (!isAdminProductsReturnStateFresh(state)) {
+    return null;
+  }
+  return {
+    scrollY: state.scrollY,
+    loadedCount: state.loadedCount,
+    anchor: state.anchorId ? { id: state.anchorId, offset: state.anchorOffset } : null,
+  };
 }

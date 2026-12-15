@@ -74,7 +74,7 @@ export function AdminDedupProductCard({
     >
       <div className="dedup-card-image">
       <ImageWithFallback
-        src={getProductPrimaryImageUrl({ image_urls: imageUrls, image_ids: imageIds }, { w: 390, h: 520, q: 55 })}
+        src={getProductPrimaryImageUrl({ image_urls: imageUrls, image_ids: imageIds }, { width: 390, height: 520, quality: 70 })}
         alt={title}
         className="dedup-card-media"
         placeholderClassName="dedup-card-media dedup-card-media--placeholder photo-placeholder"
