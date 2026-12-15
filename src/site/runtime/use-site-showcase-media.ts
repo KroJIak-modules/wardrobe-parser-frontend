@@ -5,16 +5,7 @@ import {
   type SiteApiMediaAsset,
 } from "./site-public-api";
 import { buildSiteImageProbeUrl, buildSiteImageSource } from "../features/image/site-image-source";
-
-function preloadImage(src: string) {
-  return new Promise<void>((resolve, reject) => {
-    const image = new Image();
-    image.decoding = "async";
-    image.onload = () => resolve();
-    image.onerror = () => reject(new Error(`Failed to preload image: ${src}`));
-    image.src = src;
-  });
-}
+import { preloadImage } from "./site-image-preload";
 
 function toSlide(asset: SiteApiMediaAsset) {
   const image = buildSiteImageSource(asset.url, "showcaseSlide");
