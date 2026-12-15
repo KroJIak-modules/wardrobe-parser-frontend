@@ -62,11 +62,6 @@ function ProductCard({ product, productsReturnHref, sourceById, onDeleteProduct,
         <Link to={adminHref} state={linkState} onClick={onRememberState} className="admin-products-grid__photo" aria-label={`Открыть товар ${product.title}`}>
           <ImageWithFallback src={image.src} srcSet={image.srcSet} sizes={image.sizes} alt={product.title} className="admin-products-grid__image" placeholderClassName="admin-products-grid__placeholder photo-placeholder" placeholderText={product.image_count > 0 ? `${product.image_count} фото` : "Нет фото"} loadingText={product.image_count > 0 ? "Загружаем..." : "Нет фото"} />
         </Link>
-        {product.is_new ? (
-          <button type="button" className="products-table-new-badge admin-products-grid__badge" title="Вы еще не открывали этот товар" onClick={() => onMarkProductViewed(product.id)}>NEW</button>
-        ) : product.is_again ? (
-          <button type="button" className="products-table-again-badge admin-products-grid__badge" title="Товар снова появился в источнике" onClick={() => onMarkProductAgainViewed(product.id)}>AGAIN</button>
-        ) : null}
       </div>
       <div className="admin-products-grid__body">
         <div className="admin-products-grid__designer">{(product.display_designer_name || product.designer_name || product.source_designer_name || "").trim() || "—"}</div>
@@ -89,6 +84,15 @@ function ProductCard({ product, productsReturnHref, sourceById, onDeleteProduct,
         <div className="admin-products-grid__links">
           <div className="admin-products-grid__edit-actions">
             {canEdit ? <><Link className="products-table-icon-btn" to={adminHref} state={{ ...linkState, openEditMode: true }} onClick={onRememberState} aria-label="Редактировать товар" title="Редактировать товар"><Pencil size={17} /></Link><button ref={deleteRef} type="button" className="products-table-icon-btn products-table-icon-btn--danger" onClick={() => setDeleteOpen(true)} disabled={deleting} aria-label="Удалить товар" title="Удалить товар"><Trash2 size={17} /></button><DeleteConfirmPopover anchorRef={deleteRef} open={deleteOpen && !deleting} title={product.title} deleting={deleting} onClose={() => setDeleteOpen(false)} onConfirm={() => { setDeleteOpen(false); void onDeleteProduct(product.id); }} /></> : null}
+          </div>
+          {/* Плашки NEW и AGAIN стоят в нижнем ряду, между кнопками: */}
+          {/* на фото они перекрывали снимок и терялись среди кнопок. */}
+          <div className="admin-products-grid__badges">
+            {product.is_new ? (
+              <button type="button" className="products-table-new-badge admin-products-grid__badge" title="Вы еще не открывали этот товар" onClick={() => onMarkProductViewed(product.id)}>NEW</button>
+            ) : product.is_again ? (
+              <button type="button" className="products-table-again-badge admin-products-grid__badge" title="Товар снова появился в источнике" onClick={() => onMarkProductAgainViewed(product.id)}>AGAIN</button>
+            ) : null}
           </div>
           <div className="admin-products-grid__source-actions">
             <a className="products-table-icon-btn" href={publicProductUrl(product.id)} target="_blank" rel="noreferrer" aria-label={publicSiteLabel()} title={publicSiteLabel()}><Globe2 size={17} aria-hidden="true" /></a>
