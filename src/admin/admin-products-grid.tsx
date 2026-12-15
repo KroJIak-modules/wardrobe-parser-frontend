@@ -10,7 +10,7 @@ import { getProductSourceLabel } from "../shared/product-source-label";
 import { canSwitchAvailabilityToInStock, getAvailabilityModeLockedReason } from "../shared/product-state";
 import { publicProductUrl, publicSiteLabel } from "../shared/public-product-links";
 import { useAdminPermissions } from "../shared/use-admin-permissions";
-import { captureAdminProductsReturnState } from "./admin-products-return-state";
+import { captureAdminProductsListAnchor, captureAdminProductsReturnState } from "./admin-products-return-state";
 import { availabilityPill, formatPriceSummary, getAvailabilityToggleState, getVisibilityToggleState, orderabilityPill, pricingReasonRu, unavailableReasonRu, visibilityPill } from "./admin-products-presentation";
 import { DeleteConfirmPopover, type AdminProductsTableProps } from "./admin-products-table";
 import type { AdminProductsTableItem } from "./admin-types";
@@ -47,7 +47,7 @@ function ProductCard({ product, productsReturnHref, sourceById, onDeleteProduct,
   const linkState = { fromControlPanel: true, adminReturnHref: productsReturnHref };
 
   return (
-    <article className="admin-products-grid__card">
+    <article className="admin-products-grid__card" data-product-id={product.id}>
       <div className="admin-products-grid__photo-wrap">
         <Link to={adminHref} state={linkState} onClick={onRememberState} className="admin-products-grid__photo" aria-label={`Открыть товар ${product.title}`}>
           <ImageWithFallback src={getProductPrimaryImageUrl(product, { w: 864, h: 1152, q: 85 })} alt={product.title} className="admin-products-grid__image" placeholderClassName="admin-products-grid__placeholder photo-placeholder" placeholderText={product.image_count > 0 ? `${product.image_count} фото` : "Нет фото"} loadingText={product.image_count > 0 ? "Загружаем..." : "Нет фото"} />
@@ -111,7 +111,12 @@ export function AdminProductsGrid({ tableLoading, tableProducts, productsReturnH
   }, []);
   const rememberState = useCallback((event: MouseEvent) => {
     if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey || event.button !== 0) return;
-    captureAdminProductsReturnState({ href: productsReturnHref, scrollY: window.scrollY, loadedCount: tableProducts.length });
+    captureAdminProductsReturnState({
+      href: productsReturnHref,
+      scrollY: window.scrollY,
+      loadedCount: tableProducts.length,
+      anchor: captureAdminProductsListAnchor(),
+    });
   }, [productsReturnHref, tableProducts.length]);
 
   return (

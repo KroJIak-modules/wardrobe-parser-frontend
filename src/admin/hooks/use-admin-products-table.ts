@@ -13,6 +13,7 @@ import {
   isAdminProductsReturnStateFresh,
   markAdminProductsReturnStateRestored,
   readAdminProductsReturnState,
+  resolveAdminProductsRestoreScrollTop,
 } from "../admin-products-return-state";
 import { markAdminProductAgainViewed, markAdminProductViewed, markAllAdminProductsViewed } from "../admin-product-views-api";
 import {
@@ -149,7 +150,11 @@ export function useAdminProductsTable(params: UseAdminProductsTableParams) {
   const previousJobStatusRef = useRef<string | null>(latestJobStatus ?? null);
   const restoreRequestInFlightRef = useRef(false);
   // Позиция возврата: цель восстановления и отметка, что она уже применена.
-  const restoreTargetRef = useRef<{ scrollY: number; loadedCount: number } | null>(null);
+  const restoreTargetRef = useRef<{
+    scrollY: number;
+    loadedCount: number;
+    anchor: { id: number; offset: number } | null;
+  } | null>(null);
   const restoreAppliedCapturedAtRef = useRef(0);
   const cachedReturnState = useRef(false);
   const tableProductsRef = useRef(tableProducts);
@@ -179,6 +184,9 @@ export function useAdminProductsTable(params: UseAdminProductsTableParams) {
     setTableOffset(cached.offset);
     setTableHasMore(cached.hasMore);
     setTableLoadedOnce(true);
+    // The cache already holds rows to show, so the view must not stay in the
+    // skeleton state while the background refresh runs.
+    setTableLoading(false);
   }, [location.pathname, location.search, tab]);
 
   const loadMoreTableProducts = useCallback(async () => {
@@ -459,6 +467,9 @@ export function useAdminProductsTable(params: UseAdminProductsTableParams) {
     restoreTargetRef.current = {
       scrollY: returnState.scrollY,
       loadedCount: returnState.loadedCount,
+      anchor: returnState.anchorId
+        ? { id: returnState.anchorId, offset: returnState.anchorOffset }
+        : null,
     };
   }, [tab, location.pathname, location.search]);
 
@@ -482,7 +493,8 @@ export function useAdminProductsTable(params: UseAdminProductsTableParams) {
     }
     const frame = window.requestAnimationFrame(() => {
       const maxScrollTop = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
-      window.scrollTo({ top: Math.min(target.scrollY, maxScrollTop), left: 0, behavior: "auto" });
+      const desired = resolveAdminProductsRestoreScrollTop(target.anchor ?? null, target.scrollY);
+      window.scrollTo({ top: Math.min(desired, maxScrollTop), left: 0, behavior: "auto" });
       restoreTargetRef.current = null;
       markAdminProductsReturnStateRestored();
     });

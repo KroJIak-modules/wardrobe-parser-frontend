@@ -16,7 +16,7 @@ import {
 } from "../shared/product-state";
 import type { ProductStatusAction } from "./product-status-queue";
 import type { AdminProductsTableItem } from "./admin-types";
-import { captureAdminProductsReturnState } from "./admin-products-return-state";
+import { captureAdminProductsListAnchor, captureAdminProductsReturnState } from "./admin-products-return-state";
 import { FloatingPopover } from "./floating-popover";
 import { availabilityPill, formatPriceSummary, getAvailabilityToggleState, getVisibilityToggleState, orderabilityPill, pricingReasonRu, unavailableReasonRu, visibilityPill } from "./admin-products-presentation";
 import "./admin-action-popover.css";
@@ -148,7 +148,7 @@ const AdminProductsTableRow = memo(function AdminProductsTableRow({
   };
 
   return (
-    <tr>
+    <tr data-product-id={product.id}>
       <td>
         <Link
           className="thumb-mini-link"
@@ -342,6 +342,7 @@ export function AdminProductsTable({
       href: productsReturnHref,
       scrollY: window.scrollY,
       loadedCount: tableProducts.length,
+      anchor: captureAdminProductsListAnchor(),
     });
   }, [productsReturnHref, tableProducts.length]);
 
