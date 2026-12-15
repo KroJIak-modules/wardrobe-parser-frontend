@@ -426,7 +426,8 @@ export function useAdminProductsTable(params: UseAdminProductsTableParams) {
       void reloadTableFacets().catch((error) => {
         pushToast(error instanceof Error ? error.message : "Ошибка обновления фильтров товаров");
       });
-      // Cached rows carry a stale is_new flag, silent refresh picks up views made on product pages.
+      // Кеш списка устарел: обновляем цены и фильтры молча, не показывая
+      // скелетон и не сбрасывая позицию прокрутки.
       void reloadTableProducts({ silent: true })
         .catch((error) => {
           pushToast(error instanceof Error ? error.message : "Ошибка обновления таблицы товаров");

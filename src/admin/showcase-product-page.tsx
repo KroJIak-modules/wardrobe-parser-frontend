@@ -19,8 +19,6 @@ import { buildProductPriceDisplay, getProductPriceSummary, withPriceRangePrefix 
 import { useToasts } from "../shared/use-toasts";
 import { useAdminPermissions } from "../shared/use-admin-permissions";
 import { ToggleSwitch } from "../shared/toggle-switch";
-import { markAdminProductAgainViewed, markAdminProductViewed } from "./admin-product-views-api";
-import { forgetLocallyViewedProductIds, rememberLocallyViewedProductIds } from "./admin-product-views-local";
 import { getAdminProductsReturnHref } from "./admin-products-return-state";
 import { FloatingPopover } from "./floating-popover";
 import {
@@ -295,19 +293,8 @@ export function ShowcaseProductPage() {
       if (fetched) {
         setProduct(fetched);
         setError(null);
-        // Any open of the admin product page counts as viewing it, whatever link it came from.
-        void (async () => {
-          rememberLocallyViewedProductIds([productId]);
-          try {
-            const ok = await markAdminProductViewed(productId);
-              void markAdminProductAgainViewed(productId);
-            if (!ok) {
-              forgetLocallyViewedProductIds([productId]);
-            }
-          } catch {
-            forgetLocallyViewedProductIds([productId]);
-          }
-        })();
+        // Открытие карточки не считается просмотром: бейджи NEW и AGAIN
+        // снимаются только по явному клику админа.
       } else {
         setProduct(null);
         setError(`Товар #${productId} не найден`);
