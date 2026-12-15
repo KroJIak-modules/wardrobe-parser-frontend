@@ -15,7 +15,7 @@
 .admin-products-grid__filters-tooltip { position: absolute; z-index: 3; left: 0; bottom: calc(100% + 4px); width: max-content; max-width: min(360px, 90vw); padding: 6px 8px; border-radius: 5px; background: #253246; color: #fff; font-size: 12px; line-height: 1.35; white-space: normal; overflow-wrap: anywhere; box-shadow: 0 5px 14px rgba(16, 24, 40, .16); }
 .admin-products-grid__prices { display: flex; flex-direction: column; gap: 2px; }
 .admin-products-grid__prices span, .admin-products-grid__reason { font-size: 12px; color: #777; }
-.admin-products-grid__links { display: flex; justify-content: space-between; gap: 6px; align-items: center; margin-top: auto; }
+.admin-products-grid__links { display: flex; justify-content: space-between; gap: 6px; align-items: center; }
 .admin-products-grid__edit-actions, .admin-products-grid__source-actions { display: flex; gap: 5px; align-items: center; }
 /* Плашка NEW/AGAIN стоит в нижнем ряду карточки, между кнопками. */
 .admin-products-grid__badges { display: flex; flex: 1 1 auto; align-items: center; justify-content: center; min-width: 0; }
@@ -24,10 +24,13 @@
 .admin-products-grid__action:hover, .admin-products-grid__action:focus-visible { border-color: #aab7c8; background: #fff; color: #111827; }
 .admin-products-grid__action--disabled { opacity: .48; }
 .admin-products-grid__statuses { display: flex; flex-wrap: nowrap; gap: 3px; align-items: center; min-width: 0; }
+/* Плашки статусов прижаты к низу карточки: их положение не зависит от */
+ /* высоты названия и цен, поэтому в ряду карточки они стоят на одной линии. */
+.admin-products-grid__statuses { margin-top: auto; }
 .admin .admin-products-grid__statuses > .status-pill { box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center; flex: 1 1 0; width: auto; min-width: 0; min-height: 24px; padding: 2px 1px; font-size: clamp(8px, 0.8vw, 11px); line-height: 1; text-align: center; white-space: nowrap; }
 .admin-products-grid__statuses > span.status-pill { user-select: none; }
 .admin-products-grid__skeleton { position: relative; overflow: hidden; border: 1px solid #e7ebf0; border-radius: 8px; background: #fff; }
 .admin-products-grid__skeleton::before { content: ""; display: block; aspect-ratio: 3 / 4; background: linear-gradient(100deg, #eef1f4 25%, #f8f9fa 38%, #eef1f4 55%); background-size: 220% 100%; animation: admin-products-grid-skeleton 1.15s ease-in-out infinite; }
 .admin-products-grid__skeleton::after { content: ""; position: absolute; left: 10px; right: 10px; top: calc(75% + 22px); height: 54px; border-radius: 5px; background: linear-gradient(#eef1f4 0 9px, transparent 9px 16px, #eef1f4 16px 29px, transparent 29px 36px, #eef1f4 36px 46px, transparent 46px); }
 @keyframes admin-products-grid-skeleton { from { background-position: 100% 0; } to { background-position: -20% 0; } }
-@media (max-width: 600px) { .admin-products-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 4px; } .admin-products-grid__body { padding: 8px 6px; } .admin .admin-products-grid__statuses > .status-pill { font-size: 8px; } /* Между кнопками плашке не поместиться: поднимаем её отдельной строкой. */ .admin-products-grid__links { flex-wrap: wrap; row-gap: 6px; } .admin-products-grid__badges { order: -1; flex: 1 0 100%; } .admin-products-grid .products-table-icon-btn { width: 30px; min-width: 30px; height: 30px; min-height: 30px; } }
+@media (max-width: 600px) { .admin-products-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 4px; } .admin-products-grid__body { padding: 8px 6px; } .admin .admin-products-grid__statuses > .status-pill { font-size: 8px; } /* Между кнопками плашке не поместиться: на мобильном она уходит в левый верхний угол карточки, внутри её границ. */ .admin-products-grid__card { position: relative; } .admin-products-grid__badges { position: absolute; top: 8px; left: 8px; z-index: 2; } .admin-products-grid .products-table-icon-btn { width: 30px; min-width: 30px; height: 30px; min-height: 30px; } }

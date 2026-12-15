@@ -75,12 +75,14 @@ function ProductCard({ product, productsReturnHref, sourceById, onDeleteProduct,
           <span>Источник: {formatPriceSummary(price?.source_display_price, price?.source_currency, Boolean(price?.source_has_range))}</span>
           {pricingReason ? <span>{pricingReason}</span> : null}
         </div>
+        {/* Причина недоступности идёт над плашками статусов: сами плашки */}
+        {/* прижаты к низу карточки и не должны гулять вместе с текстом выше. */}
+        {reason ? <span className="admin-products-grid__reason">{reason}</span> : null}
         <div className="admin-products-grid__statuses">
           {canEdit ? <button type="button" className={`${visibility.cls} products-table-status-btn products-table-status-btn--state-pill`} aria-pressed={!hidden} title={hidden ? "Показать товар" : "Скрыть товар"} onClick={() => void onUpdateProductStatus(product.id, "visibility")}>{visibility.label}</button> : <span className={visibility.cls}>{visibility.label}</span>}
           {canEdit ? <button type="button" className={`${availability.cls} products-table-status-btn products-table-status-btn--state-pill`} disabled={byOrder && !canSwitchToInStock} aria-pressed={byOrder} title={byOrder ? (getAvailabilityModeLockedReason(orderabilityStatus) || "Переключить на В наличии") : "Переключить на Под заказ"} onClick={() => { const nextState = getAvailabilityToggleState(product); if (nextState) void onUpdateProductStatus(product.id, "availability"); }}>{availability.label}</button> : <span className={availability.cls}>{availability.label}</span>}
           <span className={orderability.cls} title={reason || undefined}>{orderability.label}</span>
         </div>
-        {reason ? <span className="admin-products-grid__reason">{reason}</span> : null}
         <div className="admin-products-grid__links">
           <div className="admin-products-grid__edit-actions">
             {canEdit ? <><Link className="products-table-icon-btn" to={adminHref} state={{ ...linkState, openEditMode: true }} onClick={onRememberState} aria-label="Редактировать товар" title="Редактировать товар"><Pencil size={17} /></Link><button ref={deleteRef} type="button" className="products-table-icon-btn products-table-icon-btn--danger" onClick={() => setDeleteOpen(true)} disabled={deleting} aria-label="Удалить товар" title="Удалить товар"><Trash2 size={17} /></button><DeleteConfirmPopover anchorRef={deleteRef} open={deleteOpen && !deleting} title={product.title} deleting={deleting} onClose={() => setDeleteOpen(false)} onConfirm={() => { setDeleteOpen(false); void onDeleteProduct(product.id); }} /></> : null}
