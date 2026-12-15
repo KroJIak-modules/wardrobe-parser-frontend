@@ -131,6 +131,8 @@ export type AdminDesignerSourceRow = {
   source_public_product_count: number;
   designer_name: string;
   include_in_designers: boolean;
+  /** Состояние бренда меняли вручную: автоматическое правило его не трогает. */
+  is_admin_touched?: boolean;
   is_new?: boolean;
   is_again?: boolean;
 };

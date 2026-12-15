@@ -7547,6 +7547,32 @@ button:disabled {
   white-space: nowrap;
 }
 
+/* Кнопка сброса ручного состояния брендов дизайнера. */
+.designers-item__reset {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 32px;
+  padding: 0 12px;
+  border: 1px solid #d6dde8;
+  border-radius: 10px;
+  background: #fff;
+  color: #46536a;
+  font-size: 13px;
+  font-weight: 600;
+  transition: border-color 0.16s ease, background-color 0.16s ease, color 0.16s ease;
+}
+
+.designers-item__reset:hover:not(:disabled) {
+  border-color: #b7c3d6;
+  background: #f8fafc;
+  color: #293241;
+}
+
+.designers-item__reset:disabled {
+  opacity: 0.6;
+}
+
 .designers-item__delete {
   display: inline-flex;
   align-items: center;

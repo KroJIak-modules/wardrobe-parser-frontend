@@ -30,6 +30,7 @@ type Props = {
   onChangeFinalDesignerDescription: (designerId: string, description: string) => void;
   onCreateDesigner: (designerName: string) => void;
   onDeleteDesigner: (designerId: string) => Promise<void>;
+  onResetDesignerManualState: (designerId: string) => Promise<void>;
   saving: boolean;
 };
 
@@ -119,6 +120,7 @@ export function AdminDesignersTab({
   onChangeFinalDesignerDescription,
   onCreateDesigner,
   onDeleteDesigner,
+  onResetDesignerManualState,
   saving,
 }: Props) {
   const permissions = useAdminPermissions();
@@ -206,6 +208,8 @@ export function AdminDesignersTab({
       const enabledSourceCount = linkedRows.filter((row) => row.include_in_designers).length;
       const allIncluded = linkedRows.length > 0 && enabledSourceCount === linkedRows.length;
       const partiallyIncluded = enabledSourceCount > 0 && enabledSourceCount < linkedRows.length;
+      // Ручное состояние брендов: автоматическое правило их больше не трогает.
+      const hasManualState = linkedRows.some((row) => row.is_admin_touched);
 
       return {
         designer,
@@ -222,6 +226,7 @@ export function AdminDesignersTab({
         enabledSourceCount,
         allIncluded,
         partiallyIncluded,
+        hasManualState,
       };
     });
   }, [deferredSearch, designerNameOptions, designers, rowsByDesignerName, viewMode]);
@@ -514,6 +519,17 @@ export function AdminDesignersTab({
                       </span>
                     </div>
                     <div className="designers-item__actions">
+                      {canEditDesigners && item.hasManualState ? (
+                        <button
+                          type="button"
+                          className="designers-item__reset"
+                          title="Сбросить ручное состояние: снова действует правило «есть публичные товары — включён»"
+                          onClick={() => void onResetDesignerManualState(item.designer.id)}
+                          disabled={saving}
+                        >
+                          Сбросить
+                        </button>
+                      ) : null}
                       <ToggleSwitch
                         checked={item.allIncluded}
                         onChange={(checked) => {

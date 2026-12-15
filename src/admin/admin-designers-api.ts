@@ -45,6 +45,7 @@ function normalizePayload(payload: AdminDesignerMappingsPayload): AdminDesignerM
       source_public_product_count: Math.max(0, Math.trunc(Number(row.source_public_product_count) || 0)),
       designer_name: normalizeText(row.designer_name),
       include_in_designers: Boolean(row.include_in_designers),
+      is_admin_touched: Boolean(row.is_admin_touched),
       is_new: Boolean(row.is_new),
       is_again: Boolean(row.is_again),
     })),
@@ -92,6 +93,20 @@ export async function deleteAdminDesigner(designerId: string): Promise<AdminDesi
   const saved = await apiJson<AdminDesignerMappingsPayload>(
     `${API_BASE}/admin/designers/${encodeURIComponent(designerId)}`,
     { method: "DELETE" },
+  );
+  return writeStore(saved);
+}
+
+/**
+ * Снимает ручное состояние брендов дизайнера.
+ *
+ * После сброса снова действует автоматическое правило: бренд с
+ * публичными товарами включён, бренд без товаров выключен.
+ */
+export async function resetAdminDesignerManualState(designerId: string): Promise<AdminDesignerMappingsPayload> {
+  const saved = await apiJson<AdminDesignerMappingsPayload>(
+    `${API_BASE}/admin/designers/editor/designers/${encodeURIComponent(designerId)}/reset`,
+    { method: "POST" },
   );
   return writeStore(saved);
 }

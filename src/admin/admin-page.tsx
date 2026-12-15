@@ -133,6 +133,8 @@ function AdminPageContent({ adminMe }: { adminMe: AdminMePayload | null }) {
     loadingMoreDedupCandidates,
     dedupDecisions,
     dedupDecisionsTotal,
+    dedupDecisionsQuery,
+    setDedupDecisionsQuery,
     loadingDedupDecisions,
     dedupDecisionsLoaded,
     dedupDecisionsHasMore,
@@ -624,6 +626,7 @@ function AdminPageContent({ adminMe }: { adminMe: AdminMePayload | null }) {
     onChangeFinalDesignerDescription,
     onCreateDesigner,
     onDeleteDesigner,
+    onResetDesignerManualState: onResetDesignerManualStateHook,
   } = useAdminDesignerMappings(tab, pushToast);
   const tabContentProps = useAdminTabContentProps({
     tab,
@@ -687,6 +690,8 @@ function AdminPageContent({ adminMe }: { adminMe: AdminMePayload | null }) {
       loadingMoreDedupCandidates,
       dedupDecisions,
       dedupDecisionsTotal,
+      dedupDecisionsQuery,
+      setDedupDecisionsQuery,
       loadingDedupDecisions,
       dedupDecisionsLoaded,
       dedupDecisionsHasMore,
@@ -694,7 +699,6 @@ function AdminPageContent({ adminMe }: { adminMe: AdminMePayload | null }) {
       dedupBusyPairKeys,
       dedupChoosingPairKey,
       setDedupChoosingPairKey,
-      getProductById,
       onRunDedupScan,
       onMergeProducts,
       onRejectProducts,
@@ -722,6 +726,7 @@ function AdminPageContent({ adminMe }: { adminMe: AdminMePayload | null }) {
       onChangeFinalDesignerDescription,
       onCreateDesigner,
       onDeleteDesigner,
+      onResetDesignerManualState: onResetDesignerManualStateHook,
     },
     sourcesTabProps: {
       sources,

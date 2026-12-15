@@ -8,6 +8,7 @@ import {
   markAdminDesignerViewed,
   markAllAdminDesignerViewsViewed,
   readAdminDesignerMappingsState,
+  resetAdminDesignerManualState,
   saveAdminDesignerMappings,
   setAdminDesignerSourceEnabled,
   type DesignerViewKind,
@@ -24,6 +25,7 @@ function normalizeRow(row: AdminDesignerSourceRow): AdminDesignerSourceRow {
     source_public_product_count: Number.isFinite(row.source_public_product_count) ? Math.max(0, Math.trunc(row.source_public_product_count)) : 0,
     designer_name: String(row.designer_name || "").trim(),
     include_in_designers: Boolean(row.include_in_designers),
+    is_admin_touched: Boolean(row.is_admin_touched),
     is_new: Boolean(row.is_new),
     is_again: Boolean(row.is_again),
   };
@@ -129,11 +131,13 @@ export function useAdminDesignerMappings(tab: string, pushToast: (message: strin
     const requestRevision = (sourceToggleRevisionRef.current.get(sourceBrand) ?? 0) + 1;
     sourceToggleRevisionRef.current.set(sourceBrand, requestRevision);
     draftRevisionRef.current += 1;
+    // Переключение вручную: с этого момента бренд не трогает автоматическое
+    // правило «0 товаров — выключить», поэтому помечаем состояние сразу.
     setRows((prev) =>
-      prev.map((row) => (row.source_brand === sourceBrand ? { ...row, include_in_designers: includeInDesigners } : row))
+      prev.map((row) => (row.source_brand === sourceBrand ? { ...row, include_in_designers: includeInDesigners, is_admin_touched: true } : row))
     );
     setBaselineRows((prev) =>
-      prev.map((row) => (row.source_brand === sourceBrand ? { ...row, include_in_designers: includeInDesigners } : row))
+      prev.map((row) => (row.source_brand === sourceBrand ? { ...row, include_in_designers: includeInDesigners, is_admin_touched: true } : row))
     );
 
     void setAdminDesignerSourceEnabled(sourceBrand, includeInDesigners).catch((error) => {
@@ -199,8 +203,30 @@ export function useAdminDesignerMappings(tab: string, pushToast: (message: strin
     }
   }, [pushToast]);
 
-  const onMarkAllViewed = useCallback(async (kind: DesignerViewKind) => {
-    if (markAllViewedPending) {
+  const onResetDesignerManualState = useCallback(async (designerId: string) => {
+    draftRevisionRef.current += 1;
+    if (saveTimeoutRef.current !== null) {
+      window.clearTimeout(saveTimeoutRef.current);
+      saveTimeoutRef.current = null;
+    }
+    await persistInFlightRef.current;
+    setSaving(true);
+    try {
+      const nextPayload = await resetAdminDesignerManualState(designerId);
+      const nextRows = nextPayload.rows.map(normalizeRow);
+      const nextDesigners = nextPayload.designers.map(normalizeDesigner);
+      setRows(nextRows);
+      setDesigners(nextDesigners);
+      setBaselineRows(nextRows);
+      setBaselineDesigners(nextDesigners);
+    } catch (error) {
+      pushToast(error instanceof Error ? error.message : "Не удалось сбросить состояние дизайнера");
+    } finally {
+      setSaving(false);
+    }
+  }, [pushToast]);
+
+  const onMarkAllViewed = useCallback(async (kind: DesignerViewKind) => {    if (markAllViewedPending) {
       return;
     }
     setMarkAllViewedPending(kind);
@@ -366,5 +392,6 @@ export function useAdminDesignerMappings(tab: string, pushToast: (message: strin
     onChangeFinalDesignerDescription,
     onCreateDesigner,
     onDeleteDesigner,
+    onResetDesignerManualState,
   };
 }
