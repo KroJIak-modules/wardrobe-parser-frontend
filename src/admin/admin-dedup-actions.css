@@ -10,6 +10,11 @@
 [data-tooltip]::after { content: attr(data-tooltip); }
 .dedup-tooltip:hover .dedup-tooltip__content, .dedup-tooltip:focus .dedup-tooltip__content, [data-tooltip]:hover::after, [data-tooltip]:focus-visible::after { opacity: 1; visibility: visible; }
 .dedup-card { position: relative; min-height: 0; }
+/* Фильтр и сортировка списка решений. */
+.dedup-filters { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px; margin-bottom: 14px; }
+.dedup-filters__field { display: grid; gap: 4px; min-width: 180px; }
+.dedup-filters__label { color: #7a879b; font-size: 12px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; }
+.dedup-filters__count { margin-left: auto; padding-bottom: 8px; }
 .dedup-card-title { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; min-height: 2.7em; }
 .dedup-card-choose { position: absolute; z-index: 2; top: 50%; left: 50%; transform: translate(-50%, -50%); box-shadow: 0 3px 14px #0003; }
 .admin .dedup-card-choose:hover:not(:disabled),

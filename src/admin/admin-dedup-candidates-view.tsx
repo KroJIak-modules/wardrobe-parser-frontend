@@ -11,16 +11,6 @@ import { useAdminPermissions } from "../shared/use-admin-permissions";
 
 type DedupMergeMode = "combine" | "keep_left" | "keep_right";
 
-type PairResolution =
-  | { kind: "combine"; product: ServiceProduct | null }
-  | { kind: "keep"; keptProductId: number }
-  | { kind: "reject" };
-
-type ResolvedPair = {
-  candidate: DedupCandidate;
-  resolution: PairResolution;
-};
-
 type Props = {
   dedupCandidates: DedupCandidate[];
   dedupScanResetKey: string;
@@ -31,7 +21,6 @@ type Props = {
   dedupChoosingPairKey: string | null;
   setDedupChoosingPairKey: (key: string | null | ((prev: string | null) => string | null)) => void;
   openProductCard: (event: MouseEvent<HTMLElement> | KeyboardEvent<HTMLElement>, productId: number) => void;
-  getProductById: (id: number, opts?: { forceFetch?: boolean }) => Promise<ServiceProduct | null>;
   onMergeProducts: (productIds: number[], mergeMode?: DedupMergeMode, primaryProductId?: number) => Promise<{
     ok: boolean;
     createdProductId?: number;
@@ -41,16 +30,6 @@ type Props = {
   onRejectProducts: (productIds: number[]) => Promise<{ ok: boolean } | undefined>;
   onLoadMore: () => Promise<void>;
 };
-
-function isProductDisabled(resolution: PairResolution | undefined, productId: number): boolean {
-  if (!resolution) {
-    return false;
-  }
-  if (resolution.kind === "keep") {
-    return resolution.keptProductId !== productId;
-  }
-  return true;
-}
 
 export function AdminDedupCandidatesView({
   dedupCandidates,
@@ -62,7 +41,6 @@ export function AdminDedupCandidatesView({
   dedupChoosingPairKey,
   setDedupChoosingPairKey,
   openProductCard,
-  getProductById,
   onMergeProducts,
   onRejectProducts,
   onLoadMore,
@@ -70,13 +48,15 @@ export function AdminDedupCandidatesView({
   const loadMoreRef = useRef<HTMLDivElement | null>(null);
   const candidateOrderRef = useRef<string[]>(dedupCandidates.map((candidate) => candidate.pair_key));
   const [autoLoadArmed, setAutoLoadArmed] = useState(false);
-  const [resolvedPairs, setResolvedPairs] = useState<Record<string, ResolvedPair>>({});
+  // Решённые пары убираются из списка сразу: ждать обновления с сервера
+  // не нужно, очередь должна сдвинуться к следующей паре.
+  const [resolvedPairKeys, setResolvedPairKeys] = useState<Set<string>>(new Set());
   const [staleProductIds, setStaleProductIds] = useState<Set<number>>(new Set());
   const [recomputedCandidates, setRecomputedCandidates] = useState<DedupCandidate[]>([]);
   const [combiningPairKey, setCombiningPairKey] = useState<string | null>(null);
 
   useEffect(() => {
-    setResolvedPairs({});
+    setResolvedPairKeys(new Set());
     setStaleProductIds(new Set());
     setRecomputedCandidates([]);
     setCombiningPairKey(null);
@@ -104,33 +84,30 @@ export function AdminDedupCandidatesView({
   // Кнопки между карточками меняют данные — только при праве редактирования.
   const canEditDedup = permissions.ready && permissions.canEdit("control.dedup");
   const visibleCandidates = candidateOrderRef.current
-    .map((pairKey) => resolvedPairs[pairKey]?.candidate || candidateByPair.get(pairKey))
+    .map((pairKey) => candidateByPair.get(pairKey))
     .filter((candidate): candidate is DedupCandidate => Boolean(candidate))
+    .filter((candidate) => !resolvedPairKeys.has(candidate.pair_key))
     .filter((candidate) => (
-      Boolean(resolvedPairs[candidate.pair_key])
-      || ![candidate.left.id, candidate.right.id].some((id) => staleProductIds.has(Number(id)))
+      ![candidate.left.id, candidate.right.id].some((id) => staleProductIds.has(Number(id)))
     ));
 
-  const setPairResolution = (candidate: DedupCandidate, resolution: PairResolution) => {
-    setResolvedPairs((current) => ({
-      ...current,
-      [candidate.pair_key]: { candidate, resolution },
-    }));
+  const markPairResolved = (pairKey: string) => {
+    setResolvedPairKeys((current) => {
+      if (current.has(pairKey)) {
+        return current;
+      }
+      const next = new Set(current);
+      next.add(pairKey);
+      return next;
+    });
   };
 
   const handleCombine = async (candidate: DedupCandidate, primaryProductId: number) => {
     setDedupChoosingPairKey(null);
     setStaleProductIds((current) => new Set([...current, candidate.left.id, candidate.right.id]));
-    setPairResolution(candidate, { kind: "combine", product: null });
-
     setCombiningPairKey(null);
     const result = await onMergeProducts([candidate.left.id, candidate.right.id], "combine", primaryProductId);
     if (!result?.ok || !result.createdProductId) {
-      setResolvedPairs((current) => {
-        const next = { ...current };
-        delete next[candidate.pair_key];
-        return next;
-      });
       setStaleProductIds((current) => {
         const next = new Set(current);
         next.delete(candidate.left.id);
@@ -141,21 +118,8 @@ export function AdminDedupCandidatesView({
     }
 
     setRecomputedCandidates(result.relatedCandidates || []);
-    setPairResolution(candidate, { kind: "combine", product: result.createdProduct || null });
-    const product = result.createdProduct || await getProductById(result.createdProductId, { forceFetch: true });
-    setResolvedPairs((current) => {
-      const currentPair = current[candidate.pair_key];
-      if (!currentPair || currentPair.resolution.kind !== "combine") {
-        return current;
-      }
-      return {
-        ...current,
-        [candidate.pair_key]: {
-          ...currentPair,
-          resolution: { kind: "combine", product },
-        },
-      };
-    });
+    // Пара уходит сразу, а не после обновления с сервера.
+    markPairResolved(candidate.pair_key);
   };
 
   const handleKeep = async (
@@ -166,7 +130,8 @@ export function AdminDedupCandidatesView({
     const result = await onMergeProducts([candidate.left.id, candidate.right.id], mode);
     if (result?.ok) {
       setDedupChoosingPairKey(null);
-      setPairResolution(candidate, { kind: "keep", keptProductId });
+      setStaleProductIds((current) => new Set([...current, candidate.left.id, candidate.right.id]));
+      markPairResolved(candidate.pair_key);
     }
   };
 
@@ -174,7 +139,7 @@ export function AdminDedupCandidatesView({
     const result = await onRejectProducts([candidate.left.id, candidate.right.id]);
     if (result?.ok) {
       setDedupChoosingPairKey(null);
-      setPairResolution(candidate, { kind: "reject" });
+      markPairResolved(candidate.pair_key);
     }
   };
 
@@ -228,12 +193,10 @@ export function AdminDedupCandidatesView({
       ) : null}
       <div className="dedup-list">
         {visibleCandidates.map((candidate) => {
-          const pairResolution = resolvedPairs[candidate.pair_key]?.resolution;
           const pairBusy = dedupBusyPairKeys.has(`merge:${candidate.left.id},${candidate.right.id}`)
             || dedupBusyPairKeys.has(`reject:${candidate.left.id},${candidate.right.id}`);
           const choosing = dedupChoosingPairKey === candidate.pair_key;
           const combining = combiningPairKey === candidate.pair_key;
-          const combinedProduct = pairResolution?.kind === "combine" ? pairResolution.product : null;
 
           return (
             <div key={candidate.pair_key} className="dedup-item">
@@ -248,20 +211,19 @@ export function AdminDedupCandidatesView({
                   imageIds={candidate.left.image_ids}
                   url={candidate.left.url}
                   onOpen={openProductCard}
-                  disabled={isProductDisabled(pairResolution, candidate.left.id)}
-                  chooseAction={canEditDedup && !pairResolution && choosing ? {
+                  chooseAction={canEditDedup && choosing ? {
                     label: "Оставить левый товар",
                     direction: "left",
                     busy: pairBusy,
                     onChoose: () => void handleKeep(candidate, candidate.left.id, "keep_left"),
-                  } : !pairResolution && combining ? {
+                  } : combining ? {
                     label: "Сделать левый товар основой объединения",
                     direction: "left",
                     busy: pairBusy,
                     onChoose: () => void handleCombine(candidate, candidate.left.id),
                   } : undefined}
                 />
-                {canEditDedup && !pairResolution && !combining ? (
+                {canEditDedup && !combining ? (
                   <div className="dedup-pair-actions">
                     {choosing ? (
                       <button type="button" data-tooltip="Отменить выбор основы" aria-label="Отменить выбор основы" disabled={pairBusy} onClick={() => setDedupChoosingPairKey(null)}>
@@ -281,7 +243,7 @@ export function AdminDedupCandidatesView({
                       </>
                     )}
                   </div>
-                ) : canEditDedup && !pairResolution && combining ? (
+                ) : canEditDedup && combining ? (
                   <div className="dedup-pair-actions">
                     <button type="button" data-tooltip="Отменить выбор основы" aria-label="Отменить выбор основы" disabled={pairBusy} onClick={() => setCombiningPairKey(null)}>
                       <X size={20} />
@@ -298,34 +260,18 @@ export function AdminDedupCandidatesView({
                   imageIds={candidate.right.image_ids}
                   url={candidate.right.url}
                   onOpen={openProductCard}
-                  disabled={isProductDisabled(pairResolution, candidate.right.id)}
-                  chooseAction={!pairResolution && choosing ? {
+                  chooseAction={choosing ? {
                     label: "Оставить правый товар",
                     direction: "right",
                     busy: pairBusy,
                     onChoose: () => void handleKeep(candidate, candidate.right.id, "keep_right"),
-                  } : !pairResolution && combining ? {
+                  } : combining ? {
                     label: "Сделать правый товар основой объединения",
                     direction: "right",
                     busy: pairBusy,
                     onChoose: () => void handleCombine(candidate, candidate.right.id),
                   } : undefined}
                 />
-                {pairResolution?.kind === "combine" && combinedProduct ? (
-                  <div className="dedup-merged-card">
-                    <AdminDedupProductCard
-                      id={combinedProduct.id}
-                      title={combinedProduct.title}
-                      designerName={combinedProduct.display_designer_name || combinedProduct.designer_name || combinedProduct.source_designer_name || null}
-                      priceSummary={combinedProduct.price_summary}
-                      imageCount={combinedProduct.image_count}
-                      imageUrls={combinedProduct.image_urls}
-                      imageIds={combinedProduct.image_ids || []}
-                      url={combinedProduct.url || ""}
-                      onOpen={openProductCard}
-                    />
-                  </div>
-                ) : null}
               </div>
 
               <div className="dedup-reasons">

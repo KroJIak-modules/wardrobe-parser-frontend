@@ -1,4 +1,4 @@
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { API_BASE, getAdminMeCached } from "../admin-auth";
 import { hasAnyAdminPermission } from "../admin-permissions";
 import { apiJson } from "../api-client";
@@ -9,6 +9,7 @@ import type {
   AdminCategoryNode,
   DedupCandidate,
   DedupDecision,
+  DedupDecisionsQuery,
   DedupScanStatus,
   PricingSettings,
   TaxonomyFilterNode,
@@ -51,6 +52,21 @@ function mapTaxonomyFiltersToAdminCategories(filters: TaxonomyFilterNode[]): Adm
   return visit(filters, null);
 }
 
+/** Фильтр и сортировка списка решений по дедубликации. */
+export type { DedupDecisionsQuery } from "../live-data-types";
+function buildDedupDecisionsQuery(query: DedupDecisionsQuery): string {
+  const params = new URLSearchParams();
+  const action = String(query.action || "").trim();
+  if (action) {
+    params.set("action", action);
+  }
+  const sort = String(query.sort || "new").trim();
+  if (sort && sort !== "new") {
+    params.set("sort", sort);
+  }
+  return params.toString();
+}
+
 export function useLiveDataAdminReference(onError: (message: string) => void) {
   const MISSING_WEIGHT_PAGE_SIZE = 100;
   const DEDUP_PAGE_SIZE = 8;
@@ -67,6 +83,7 @@ export function useLiveDataAdminReference(onError: (message: string) => void) {
   });
   const [dedupDecisions, setDedupDecisions] = useState<DedupDecision[]>([]);
   const [dedupDecisionsTotal, setDedupDecisionsTotal] = useState<number>(0);
+  const [dedupDecisionsQuery, setDedupDecisionsQuery] = useState<DedupDecisionsQuery>({ action: "", sort: "new" });
   const [loadingDedupDecisions, setLoadingDedupDecisions] = useState<boolean>(false);
   const [weightRules, setWeightRules] = useState<WeightRule[]>([]);
   const [weightMissingProducts, setWeightMissingProducts] = useState<WeightMissingProduct[]>([]);
@@ -145,7 +162,7 @@ export function useLiveDataAdminReference(onError: (message: string) => void) {
     setLoadingDedupDecisions(true);
     try {
       const payload = await apiJson<{ items: DedupDecision[]; has_more?: boolean; total?: number; limit?: number; offset?: number }>(
-        `${API_BASE}/dedup/decisions?limit=${DEDUP_PAGE_SIZE}&offset=0`
+        `${API_BASE}/dedup/decisions?limit=${DEDUP_PAGE_SIZE}&offset=0&${buildDedupDecisionsQuery(dedupDecisionsQuery)}`
       );
       const items = (payload.items || []).map((item) => ({
         ...item,
@@ -161,7 +178,7 @@ export function useLiveDataAdminReference(onError: (message: string) => void) {
     } finally {
       setLoadingDedupDecisions(false);
     }
-  }, [onError]);
+  }, [dedupDecisionsQuery, onError]);
 
   const refreshDedupDecisionCountOnly = useCallback(async () => {
     if (dedupDecisionCountLoadPromiseRef.current) return dedupDecisionCountLoadPromiseRef.current;
@@ -209,7 +226,7 @@ export function useLiveDataAdminReference(onError: (message: string) => void) {
     setLoadingMoreDedupDecisions(true);
     try {
       const payload = await apiJson<{ items: DedupDecision[]; has_more?: boolean; total?: number; limit?: number; offset?: number }>(
-        `${API_BASE}/dedup/decisions?limit=${DEDUP_PAGE_SIZE}&offset=${dedupDecisionsOffset}`
+        `${API_BASE}/dedup/decisions?limit=${DEDUP_PAGE_SIZE}&offset=${dedupDecisionsOffset}&${buildDedupDecisionsQuery(dedupDecisionsQuery)}`
       );
       const nextItems = (payload.items || []).map((item) => ({
         ...item,
@@ -227,7 +244,7 @@ export function useLiveDataAdminReference(onError: (message: string) => void) {
     } finally {
       setLoadingMoreDedupDecisions(false);
     }
-  }, [dedupDecisionsHasMore, dedupDecisionsOffset, loadingMoreDedupDecisions]);
+  }, [dedupDecisionsHasMore, dedupDecisionsOffset, dedupDecisionsQuery, loadingMoreDedupDecisions]);
 
   const refreshDedupOnly = useCallback(async () => {
     if (dedupCandidatesLoadPromiseRef.current) return dedupCandidatesLoadPromiseRef.current;
@@ -252,6 +269,17 @@ export function useLiveDataAdminReference(onError: (message: string) => void) {
     dedupDecisionsLoadPromiseRef.current = request;
     return request;
   }, [fetchDedupDecisions]);
+
+  // Смена фильтра или сортировки перечитывает список решений с нуля.
+  const dedupDecisionsQueryRef = useRef(dedupDecisionsQuery);
+  useEffect(() => {
+    const previous = dedupDecisionsQueryRef.current;
+    if (previous.action === dedupDecisionsQuery.action && previous.sort === dedupDecisionsQuery.sort) {
+      return;
+    }
+    dedupDecisionsQueryRef.current = dedupDecisionsQuery;
+    void refreshDedupDecisionsOnly();
+  }, [dedupDecisionsQuery, refreshDedupDecisionsOnly]);
 
   const refreshPricingOnly = useCallback(async () => {
     const payload = await apiJson<PricingSettings>(`${API_BASE}/settings/pricing`);
@@ -419,6 +447,8 @@ export function useLiveDataAdminReference(onError: (message: string) => void) {
     setAdminCategories,
     setDedupCandidates,
     setDedupDecisions,
+    dedupDecisionsQuery,
+    setDedupDecisionsQuery,
     setPricingSettings,
     setAdminUiSettings,
   };

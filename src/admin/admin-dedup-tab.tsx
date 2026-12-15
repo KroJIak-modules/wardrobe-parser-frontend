@@ -2,6 +2,7 @@ import type { KeyboardEvent, MouseEvent } from "react";
 import type { DedupCandidate, DedupDecision, DedupScanStatus, ServiceProduct } from "../shared/live-data-types";
 import { AdminDedupSkeleton } from "../shared/skeleton";
 import { useAdminPermissions } from "../shared/use-admin-permissions";
+import type { DedupDecisionsQuery } from "../shared/live-data-types";
 import { AdminDedupCandidatesView } from "./admin-dedup-candidates-view";
 import { AdminDedupDecisionsView } from "./admin-dedup-decisions-view";
 
@@ -19,6 +20,8 @@ type Props = {
   loadingMoreDedupCandidates: boolean;
   dedupDecisions: DedupDecision[];
   dedupDecisionsTotal: number;
+  dedupDecisionsQuery: DedupDecisionsQuery;
+  setDedupDecisionsQuery: (query: DedupDecisionsQuery) => void;
   loadingDedupDecisions: boolean;
   dedupDecisionsLoaded: boolean;
   dedupDecisionsHasMore: boolean;
@@ -26,7 +29,6 @@ type Props = {
   dedupBusyPairKeys: Set<string>;
   dedupChoosingPairKey: string | null;
   setDedupChoosingPairKey: (key: string | null | ((prev: string | null) => string | null)) => void;
-  getProductById: (id: number, opts?: { forceFetch?: boolean }) => Promise<ServiceProduct | null>;
   onRunDedupScan: () => Promise<void>;
   onMergeProducts: (productIds: number[], mergeMode?: DedupMergeMode, primaryProductId?: number) => Promise<{
     ok: boolean;
@@ -52,6 +54,8 @@ export function AdminDedupTab({
   loadingMoreDedupCandidates,
   dedupDecisions,
   dedupDecisionsTotal,
+  dedupDecisionsQuery,
+  setDedupDecisionsQuery,
   loadingDedupDecisions,
   dedupDecisionsLoaded,
   dedupDecisionsHasMore,
@@ -59,7 +63,6 @@ export function AdminDedupTab({
   dedupBusyPairKeys,
   dedupChoosingPairKey,
   setDedupChoosingPairKey,
-  getProductById,
   onRunDedupScan,
   onMergeProducts,
   onRejectProducts,
@@ -119,7 +122,6 @@ export function AdminDedupTab({
           dedupChoosingPairKey={dedupChoosingPairKey}
           setDedupChoosingPairKey={setDedupChoosingPairKey}
           openProductCard={openDedupProductCard}
-          getProductById={getProductById}
           onMergeProducts={onMergeProducts}
           onRejectProducts={onRejectProducts}
           onLoadMore={onLoadMoreCandidates}
@@ -127,6 +129,9 @@ export function AdminDedupTab({
       ) : (
         <AdminDedupDecisionsView
           dedupDecisions={dedupDecisions}
+          dedupDecisionsTotal={dedupDecisionsTotal}
+          dedupDecisionsQuery={dedupDecisionsQuery}
+          setDedupDecisionsQuery={setDedupDecisionsQuery}
           loadingDedupDecisions={loadingDedupDecisions}
           dedupDecisionsHasMore={dedupDecisionsHasMore}
           loadingMoreDedupDecisions={loadingMoreDedupDecisions}

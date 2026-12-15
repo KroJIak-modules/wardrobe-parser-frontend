@@ -1,5 +1,13 @@
 export type DescriptionMode = "hidden" | "text";
 export type SourceMode = "auto" | "manual" | "personal";
+
+/** Фильтр и сортировка списка решений по дедубликации. */
+export type DedupDecisionsQuery = {
+  /** Решение: пусто — все решения, иначе combine/keep_left/keep_right/reject. */
+  action: string;
+  /** Сортировка: new — сначала новые, old — сначала старые, action — по типу решения. */
+  sort: string;
+};
 export type ProductWriteState = {
   visibility_status: "visible" | "hidden";
   availability_mode?: "in_stock" | "by_order";
@@ -683,6 +691,8 @@ export type LiveDataContextValue = {
   loadingMoreDedupCandidates: boolean;
   dedupDecisions: DedupDecision[];
   dedupDecisionsTotal: number;
+  dedupDecisionsQuery: DedupDecisionsQuery;
+  setDedupDecisionsQuery: (query: DedupDecisionsQuery) => void;
   loadingDedupDecisions: boolean;
   dedupDecisionsLoaded: boolean;
   dedupDecisionsHasMore: boolean;
