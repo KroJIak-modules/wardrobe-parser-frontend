@@ -1,0 +1,7 @@
+.skeleton-lab { display: grid; gap: 24px; padding-bottom: 80px; }
+.skeleton-lab > h1, .skeleton-lab > p { margin: 0; }
+.skeleton-lab__example { min-width: 0; padding: 20px; border: 1px solid #dce2eb; border-radius: 16px; background: white; }
+.skeleton-lab__example > header { margin-bottom: 20px; }
+.skeleton-lab__example > header h2 { margin: 0 0 8px; }
+.skeleton-lab__example > header p { margin: 6px 0 0; color: #667085; }
+.skeleton-lab__preview { min-width: 0; }

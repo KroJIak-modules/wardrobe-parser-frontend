@@ -338,7 +338,7 @@ export function AdminShowcaseCatalogPage({ viewKey }: { viewKey: CatalogViewKey 
         {loading && products.length === 0 ? (
           <div className="showcase-catalog-products__grid">
             {Array.from({ length: SKELETON_COUNT }, (_, index) => (
-              <AdminShowcaseProductCardSkeleton key={`showcase-catalog-skeleton-${index}`} />
+              <AdminShowcaseProductCardSkeleton key={`showcase-catalog-skeleton-${index}`} index={index} />
             ))}
           </div>
         ) : errorMessage ? (

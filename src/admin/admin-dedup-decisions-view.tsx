@@ -26,8 +26,7 @@ type Props = {
 const DECISION_FILTERS: { value: string; label: string }[] = [
   { value: "", label: "Все решения" },
   { value: "combine", label: "Соединить" },
-  { value: "keep_left", label: "Оставлен левый" },
-  { value: "keep_right", label: "Оставлен правый" },
+  { value: "keep", label: "Оставлен один" },
   { value: "reject", label: "Не дубль" },
 ];
 
@@ -70,6 +69,8 @@ function ProductCard({
       imageUrls={product.image_urls}
       imageIds={product.image_ids || []}
       url={product.url}
+      sourceName={product.source_name || null}
+      categoryName={product.internal_category_name || null}
       onOpen={onOpen}
       disabled={disabled}
     />
@@ -78,7 +79,6 @@ function ProductCard({
 
 export function AdminDedupDecisionsView({
   dedupDecisions,
-  dedupDecisionsTotal,
   dedupDecisionsQuery,
   setDedupDecisionsQuery,
   loadingDedupDecisions,
@@ -120,13 +120,13 @@ export function AdminDedupDecisionsView({
 
 return (
     <>
-      {loadingDedupDecisions && dedupDecisions.length === 0 ? <AdminDedupSkeleton rows={3} /> : null}
       <div className="dedup-filters">
         <label className="dedup-filters__field">
           <span className="dedup-filters__label">Решение</span>
           <select
-            className="input"
+            className="dedup-filter-select"
             value={dedupDecisionsQuery.action}
+            disabled={dedupDecisionsQuery.sort === "action"}
             onChange={(event) => setDedupDecisionsQuery({ ...dedupDecisionsQuery, action: event.target.value })}
           >
             {DECISION_FILTERS.map((option) => (
@@ -137,20 +137,18 @@ return (
         <label className="dedup-filters__field">
           <span className="dedup-filters__label">Сортировка</span>
           <select
-            className="input"
+            className="dedup-filter-select"
             value={dedupDecisionsQuery.sort}
             onChange={(event) => setDedupDecisionsQuery({ ...dedupDecisionsQuery, sort: event.target.value })}
           >
             {DECISION_SORTS.map((option) => (
-              <option key={option.value} value={option.value}>{option.label}</option>
+              <option key={option.value} value={option.value} disabled={option.value === "action" && Boolean(dedupDecisionsQuery.action)}>{option.label}</option>
             ))}
           </select>
         </label>
-        <span className="muted dedup-filters__count">
-          {`Решений: ${dedupDecisionsTotal}`}
-        </span>
       </div>
       <div className="dedup-list">
+        {loadingDedupDecisions && dedupDecisions.length === 0 ? <AdminDedupSkeleton rows={4} variant="decisions" /> : null}
         {dedupDecisions.map((decision) => {
           const members = Array.isArray(decision.members) ? decision.members : [];
           const action = String(decision.action || "").trim().toLowerCase();
@@ -195,20 +193,8 @@ return (
             </div>
           );
         })}
-        {loadingDedupDecisions && dedupDecisions.length > 0 ? <AdminDedupSkeleton rows={1} /> : null}
+        {(loadingMoreDedupDecisions || (loadingDedupDecisions && dedupDecisions.length > 0)) ? <AdminDedupSkeleton rows={2} variant="decisions" /> : null}
         {!loadingDedupDecisions && dedupDecisionsHasMore ? <div ref={loadMoreRef} style={{ height: 1 }} /> : null}
-        {loadingMoreDedupDecisions ? (
-          <div className="actions">
-            <span className="muted">Загрузка...</span>
-          </div>
-        ) : null}
-        {!loadingDedupDecisions && !loadingMoreDedupDecisions && dedupDecisionsHasMore ? (
-          <div className="actions">
-            <button type="button" onClick={() => void onLoadMore()}>
-              Показать еще
-            </button>
-          </div>
-        ) : null}
         {!loadingDedupDecisions && !loadingMoreDedupDecisions && dedupDecisions.length === 0 ? (
           <EmptyState compact title="Решений пока нет" />
         ) : null}

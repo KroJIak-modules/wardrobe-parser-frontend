@@ -1,6 +1,5 @@
 import type { KeyboardEvent, MouseEvent } from "react";
 import type { DedupCandidate, DedupDecision, DedupScanStatus, ServiceProduct } from "../shared/live-data-types";
-import { AdminDedupSkeleton } from "../shared/skeleton";
 import { useAdminPermissions } from "../shared/use-admin-permissions";
 import type { DedupDecisionsQuery } from "../shared/live-data-types";
 import { AdminDedupCandidatesView } from "./admin-dedup-candidates-view";

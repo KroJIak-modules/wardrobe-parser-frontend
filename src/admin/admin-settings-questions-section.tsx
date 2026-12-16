@@ -1,4 +1,5 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
+import { ChevronDown, ChevronUp } from "lucide-react";
 import type { AdminQuestionDraft } from "./hooks/use-admin-site-content";
 import { ToggleSwitch } from "../shared/toggle-switch";
 
@@ -19,16 +20,7 @@ export function AdminSettingsQuestionsSection({
   onMoveQuestion,
   onDeleteQuestion,
 }: Props) {
-  const [openQuestionId, setOpenQuestionId] = useState<string | null>(() => questions[0]?.id ?? null);
-
-  useEffect(() => {
-    setOpenQuestionId((prev) => {
-      if (prev && questions.some((item) => item.id === prev)) {
-        return prev;
-      }
-      return questions[0]?.id ?? null;
-    });
-  }, [questions]);
+  const [openQuestionId, setOpenQuestionId] = useState<string | null>(null);
 
   const toggleOpen = (questionId: string) => {
     setOpenQuestionId((prev) => (prev === questionId ? null : questionId));
@@ -60,6 +52,11 @@ export function AdminSettingsQuestionsSection({
             const isOpen = openQuestionId === item.id;
             return (
               <article key={item.id} className={isOpen ? "admin-settings-question admin-settings-question--open" : "admin-settings-question"}>
+                <div className="admin-settings-question__header">
+                  <div className="admin-settings-question__move">
+                    <button type="button" aria-label="Переместить вопрос выше" title="Переместить выше" onClick={() => onMoveQuestion(item.id, -1)} disabled={loading || index === 0}><ChevronUp size={20} /></button>
+                    <button type="button" aria-label="Переместить вопрос ниже" title="Переместить ниже" onClick={() => onMoveQuestion(item.id, 1)} disabled={loading || index === questions.length - 1}><ChevronDown size={20} /></button>
+                  </div>
                 <button
                   type="button"
                   className="admin-settings-question__head"
@@ -68,17 +65,11 @@ export function AdminSettingsQuestionsSection({
                 >
                   <div className="admin-settings-question__title-wrap">
                     <strong>{item.question.trim() || `Новый вопрос ${index + 1}`}</strong>
-                    <span className="muted">{item.answer.trim() ? `${item.answer.trim().length} символов в ответе` : "Ответ пока пустой"}</span>
+                    <span className="muted">{item.answer.trim() ? `${item.answer.trim().length} символов в ответе` : "Ответ пустой"}</span>
                   </div>
-                  <div className="admin-settings-question__badges">
-                    <span className="admin-settings-question__toggle-label">{isOpen ? "Свернуть" : "Открыть"}</span>
-                    <span className="admin-settings-question__state">
-                      {item.isEnabled ? "Показывается" : "Скрыт"}
-                      {" · "}
-                      {item.isExpandedByDefault ? "развернут по умолчанию" : "свернут по умолчанию"}
-                    </span>
-                  </div>
+                  <ChevronDown className={isOpen ? "admin-settings-question__chevron is-open" : "admin-settings-question__chevron"} aria-hidden="true" />
                 </button>
+                </div>
 
                 {isOpen ? (
                   <div className="admin-settings-question__body">
@@ -99,17 +90,6 @@ export function AdminSettingsQuestionsSection({
                     </div>
 
                     <div className="admin-settings-question__actions">
-                      <button type="button" className="admin-settings-ghost-btn" onClick={() => onMoveQuestion(item.id, -1)} disabled={loading || index === 0}>
-                        Выше
-                      </button>
-                      <button
-                        type="button"
-                        className="admin-settings-ghost-btn"
-                        onClick={() => onMoveQuestion(item.id, 1)}
-                        disabled={loading || index === questions.length - 1}
-                      >
-                        Ниже
-                      </button>
                       <button type="button" className="topbar-cta--danger" onClick={() => onDeleteQuestion(item.id)} disabled={loading}>
                         Удалить
                       </button>

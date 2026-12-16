@@ -5,6 +5,8 @@ import { toExternalHttpUrl } from "../shared/external-links";
 import { EmptyState } from "../shared/empty-state";
 import { AdminWeightSkeleton } from "../shared/skeleton";
 import { TagRemoveButton } from "../shared/tag-remove-button";
+import { ImageWithFallback } from "../shared/image-with-fallback";
+import "./admin-weight-tab.css";
 import type { WeightMissingProduct, WeightRecalcStatus, WeightRule } from "../shared/live-data-types";
 
 type Props = {
@@ -80,7 +82,7 @@ export function AdminWeightTab({
   }, [hasMoreWeightMissing, loadingMoreWeightMissing, onLoadMoreWeightMissing]);
 
   return (
-    <div className="card">
+    <div className="card admin-weight-tab">
       {weightTabLoading ? (
         <AdminWeightSkeleton />
       ) : (
@@ -88,15 +90,14 @@ export function AdminWeightTab({
           <section>
             <h2>Настройки веса</h2>
             <div className="weight-rule-create-row">
-              <input
+              <label className="weight-rule-create-field"><span>Вес (г)</span><input
                 type="number"
                 min={1}
                 value={newWeightRuleGrams}
                 onChange={(event) => setNewWeightRuleGrams(event.target.value)}
-                placeholder="Вес, г"
                 disabled={!canEditWeight}
                 readOnly={!canEditWeight}
-              />
+              /></label>
               {canEditWeight ? (
                 <button type="button" onClick={() => void onCreateWeightRule()}>
                   Добавить правило
@@ -164,7 +165,6 @@ export function AdminWeightTab({
                           void onAddWeightKeyword(rule.id);
                         }
                       }}
-                      placeholder="Введите keyword на английском и нажмите Enter"
                     />
                   </div>
                 </div>
@@ -180,8 +180,8 @@ export function AdminWeightTab({
                 <table className="products-table">
                   <thead>
                     <tr>
-                      <th>Товар</th>
-                      <th>Сайт</th>
+                      <th>Фото</th>
+                      <th>Название</th>
                       <th>Источник</th>
                     </tr>
                   </thead>
@@ -190,19 +190,19 @@ export function AdminWeightTab({
                       const sourceHref = toExternalHttpUrl(item.url);
                       return (
                         <tr key={item.id}>
+                          <td><Link className="thumb-mini-link" to={`/product/${item.id}`} state={{ fromControlPanel: true }}><ImageWithFallback src={item.image_url || ""} alt={item.title} className="thumb-mini-image" placeholderClassName="thumb-mini photo-placeholder" placeholderText="Нет фото" /></Link></td>
                           <td>
                             <Link className="btn-link" to={`/product/${item.id}`} state={{ fromControlPanel: true }}>
                               {item.title}
                             </Link>
                           </td>
-                          <td>{item.source_name}</td>
                           <td>
                             {sourceHref ? (
                               <a className="btn-link" href={sourceHref} target="_blank" rel="noreferrer">
-                                Открыть товар
+                                {item.source_name || "Источник"}
                               </a>
                             ) : (
-                              <span className="muted">—</span>
+                              <span className="muted">{item.source_name || "—"}</span>
                             )}
                           </td>
                         </tr>

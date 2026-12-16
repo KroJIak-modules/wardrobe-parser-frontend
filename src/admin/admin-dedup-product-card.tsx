@@ -1,6 +1,5 @@
 import type { KeyboardEvent, MouseEvent } from "react";
 import { ArrowLeft, ArrowRight } from "lucide-react";
-import { IconExternalLink } from "../shared/mono-icons";
 import { ImageWithFallback } from "../shared/image-with-fallback";
 import { getProductPrimaryImageUrl } from "../shared/product-image";
 import type { ProductPriceSummary } from "../shared/live-data-types";
@@ -16,6 +15,8 @@ type Props = {
   imageUrls: string[];
   imageIds: number[];
   url: string;
+  sourceName?: string | null;
+  categoryName?: string | null;
   onOpen: (event: MouseEvent<HTMLElement> | KeyboardEvent<HTMLElement>, productId: number) => void;
   disabled?: boolean;
   chooseAction?: { label: string; direction: "left" | "right"; onChoose: () => void; busy: boolean };
@@ -41,6 +42,8 @@ export function AdminDedupProductCard({
   imageUrls,
   imageIds,
   url,
+  sourceName,
+  categoryName,
   onOpen,
   disabled = false,
   chooseAction,
@@ -80,29 +83,30 @@ export function AdminDedupProductCard({
         placeholderClassName="dedup-card-media dedup-card-media--placeholder photo-placeholder"
         placeholderText={imageCount > 0 ? `${imageCount} фото` : "Нет фото"}
       />
-        {hasExternalProductUrl && !disabled ? (
-          <button
-            type="button"
-            className="icon-btn dedup-source-btn"
-            title="Открыть источник"
-            onClick={(event) => {
-              event.stopPropagation();
-              window.open(url, "_blank", "noreferrer");
-            }}
-          >
-            <IconExternalLink className="icon-svg" />
-          </button>
-        ) : null}
       </div>
       {chooseAction && !disabled ? (
-        <button type="button" className="dedup-card-choose" aria-label={chooseAction.label} data-tooltip={chooseAction.label} disabled={chooseAction.busy} onClick={(event) => { event.stopPropagation(); chooseAction.onChoose(); }}>
+        <button type="button" className={`dedup-card-choose dedup-card-choose--${chooseAction.direction}`} aria-label={chooseAction.label} data-tooltip={chooseAction.label} disabled={chooseAction.busy} onClick={(event) => { event.stopPropagation(); chooseAction.onChoose(); }}>
           {chooseAction.direction === "left" ? <ArrowLeft size={22} /> : <ArrowRight size={22} />}
         </button>
       ) : null}
       <div className="dedup-card-body">
+        <p className="dedup-card-designer">{designerName || "-"}</p>
         <strong className="dedup-card-title">{title}</strong>
-        <p className="muted dedup-card-meta">{designerName || "-"}</p>
-        <p className="muted dedup-card-meta">{priceLabel}</p>
+        {categoryName ? <p className="muted dedup-card-meta">{categoryName}</p> : null}
+        <div className="dedup-card-prices">
+          <p className="dedup-card-price">{priceLabel}</p>
+          <p className="dedup-card-price dedup-card-price--rub">
+            {priceSummary?.final_display_price == null
+              ? "—"
+              : `${new Intl.NumberFormat("ru-RU").format(priceSummary.final_display_price)} ₽`}
+          </p>
+        </div>
+        <div className="dedup-card-source">
+          <span>Источник:</span>
+          {sourceName && hasExternalProductUrl ? (
+            <a href={url} target="_blank" rel="noreferrer" onClick={(event) => event.stopPropagation()}>{sourceName}</a>
+          ) : <span className="dedup-card-source__name">{sourceName || "—"}</span>}
+        </div>
       </div>
     </article>
   );

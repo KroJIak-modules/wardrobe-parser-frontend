@@ -612,6 +612,8 @@ function AdminPageContent({ adminMe }: { adminMe: AdminMePayload | null }) {
   const {
     loading: designersLoading,
     saving: designersSaving,
+    resettingDesignerIds,
+    resettingBrandNames,
     rows: designersRows,
     designers: finalDesigners,
     markAllViewedPending: designersMarkAllViewedPending,
@@ -712,6 +714,8 @@ function AdminPageContent({ adminMe }: { adminMe: AdminMePayload | null }) {
     designersTabProps: {
       loading: designersLoading,
       saving: designersSaving,
+      resettingDesignerIds,
+      resettingBrandNames,
       rows: designersRows,
       designers: finalDesigners,
       markAllViewedPending: designersMarkAllViewedPending,

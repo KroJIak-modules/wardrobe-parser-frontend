@@ -1653,6 +1653,9 @@ button.topbar-cta {
   border-radius: 8px;
 }
 
+.product-page-skeleton .variants-grid { margin-top: 10px; }
+.product-page-skeleton .product-skeleton-pricing-example .pricing-example-summary { margin-top: 10px; }
+
 .product-skeleton-pricing-example {
   margin-top: 14px;
 }
@@ -3211,6 +3214,9 @@ button {
   justify-content: flex-start;
   gap: 10px;
 }
+
+.taxonomy-editor-head--bar > .ui-switch { margin: 0; align-self: center; }
+.taxonomy-editor-head--bar > .taxonomy-kind-pill { margin: 0; }
 
 .taxonomy-delete-btn {
   display: inline-flex;
@@ -5547,7 +5553,7 @@ textarea {
   padding: 2px;
   display: inline-flex;
   align-items: center;
-  transition: background 0.15s ease, border-color 0.15s ease;
+  transition: background-color 0.24s ease, border-color 0.24s ease;
 }
 
 .ui-switch:hover input:not(:disabled) + .ui-switch-track {
@@ -5562,7 +5568,7 @@ textarea {
   background: #ffffff;
   box-shadow: 0 1px 2px rgba(0, 0, 0, 0.2);
   transform: translateX(0);
-  transition: transform 0.15s ease;
+  transition: transform 0.24s cubic-bezier(.2,.8,.2,1);
 }
 
 .ui-switch input:checked + .ui-switch-track {
@@ -5592,6 +5598,10 @@ textarea {
 
 .ui-switch input:checked + .ui-switch-track .ui-switch-thumb {
   transform: translateX(18px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ui-switch-track, .ui-switch-thumb { transition: none; }
 }
 
 .ui-switch-text {
@@ -7145,7 +7155,7 @@ button:disabled {
 .admin .tabs > .tab:hover,
 .admin .tabs > .tab:active {
   border-color: #bfc6d4;
-  background: #ffffff;
+  background: #f3f4f6;
   color: #1c1f24;
 }
 
@@ -7173,11 +7183,6 @@ button:disabled {
 .admin .btn-link:hover {
   border-color: #bdbdbd;
   background: #f7f7f7;
-}
-
-.admin .admin-tabs__desktop > .tab:hover:not(:disabled),
-.admin .admin-settings-subtabs > .tab:hover:not(:disabled) {
-  transform: translateY(-1px);
 }
 
 .source-card-delete-products {
@@ -7411,6 +7416,11 @@ button:disabled {
 .designers-tab-create:disabled {
   cursor: not-allowed;
   opacity: 0.55;
+}
+
+.designers-tab-create--hidden {
+  visibility: hidden;
+  pointer-events: none;
 }
 
 .designers-tab-search {

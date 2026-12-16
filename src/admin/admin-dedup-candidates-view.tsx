@@ -171,7 +171,6 @@ export function AdminDedupCandidatesView({
 
   return (
     <>
-      {loadingDedupCandidates && visibleCandidates.length === 0 ? <AdminDedupSkeleton rows={3} /> : null}
       {canEditDedup ? (
         <div className="dedup-legend" aria-label="Описание действий">
           <Info size={18} aria-label="Как работают действия" />
@@ -192,6 +191,7 @@ export function AdminDedupCandidatesView({
         </div>
       ) : null}
       <div className="dedup-list">
+        {loadingDedupCandidates && visibleCandidates.length === 0 ? <AdminDedupSkeleton rows={4} /> : null}
         {visibleCandidates.map((candidate) => {
           const pairBusy = dedupBusyPairKeys.has(`merge:${candidate.left.id},${candidate.right.id}`)
             || dedupBusyPairKeys.has(`reject:${candidate.left.id},${candidate.right.id}`);
@@ -210,6 +210,8 @@ export function AdminDedupCandidatesView({
                   imageUrls={candidate.left.image_urls}
                   imageIds={candidate.left.image_ids}
                   url={candidate.left.url}
+                  sourceName={candidate.left.source_name || null}
+                  categoryName={candidate.left.internal_category_name || null}
                   onOpen={openProductCard}
                   chooseAction={canEditDedup && choosing ? {
                     label: "Оставить левый товар",
@@ -259,6 +261,8 @@ export function AdminDedupCandidatesView({
                   imageUrls={candidate.right.image_urls}
                   imageIds={candidate.right.image_ids}
                   url={candidate.right.url}
+                  sourceName={candidate.right.source_name || null}
+                  categoryName={candidate.right.internal_category_name || null}
                   onOpen={openProductCard}
                   chooseAction={choosing ? {
                     label: "Оставить правый товар",
@@ -276,7 +280,7 @@ export function AdminDedupCandidatesView({
 
               <div className="dedup-reasons">
                 <span className="muted dedup-reasons-label">Совпадение по:</span>
-                {(candidate.reasons.length > 0 ? candidate.reasons : ["auto_match"]).map((reason) => (
+                {(candidate.reasons.filter((reason) => reason !== "shared_tokens").length > 0 ? candidate.reasons.filter((reason) => reason !== "shared_tokens") : ["auto_match"]).map((reason) => (
                   <span key={`${candidate.pair_key}-${reason}`} className="dedup-reason-pill">
                     {formatDedupReason(reason)}
                   </span>
@@ -285,20 +289,8 @@ export function AdminDedupCandidatesView({
             </div>
           );
         })}
-        {loadingDedupCandidates && visibleCandidates.length > 0 ? <AdminDedupSkeleton rows={1} /> : null}
+        {(loadingMoreDedupCandidates || (loadingDedupCandidates && visibleCandidates.length > 0)) ? <AdminDedupSkeleton rows={2} /> : null}
         {!loadingDedupCandidates && dedupCandidatesHasMore ? <div ref={loadMoreRef} style={{ height: 1 }} /> : null}
-        {loadingMoreDedupCandidates ? (
-          <div className="actions">
-            <span className="muted">Загрузка...</span>
-          </div>
-        ) : null}
-        {!loadingDedupCandidates && !loadingMoreDedupCandidates && dedupCandidatesHasMore ? (
-          <div className="actions">
-            <button type="button" onClick={() => void onLoadMore()}>
-              Показать еще
-            </button>
-          </div>
-        ) : null}
         {!loadingDedupCandidates && !loadingMoreDedupCandidates && visibleCandidates.length === 0 ? <EmptyState compact title="Дубликатов пока нет" /> : null}
       </div>
     </>

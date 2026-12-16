@@ -31,45 +31,26 @@ export function AdminSectionSkeleton({ rows = 4 }: { rows?: number }) {
 }
 
 export function AdminTableSkeleton({ rows = 6, cols = 6, portraitThumbs = false }: { rows?: number; cols?: number; portraitThumbs?: boolean }) {
-  const columns = Math.max(1, cols);
-  const thumbColumnWidth = portraitThumbs ? 80 : 72;
   return (
-    <div className={`admin-skeleton-table${portraitThumbs ? " admin-skeleton-table--portrait-thumbs" : ""}`} aria-hidden="true">
-      <div className="admin-skeleton-table-head" style={{ gridTemplateColumns: `${thumbColumnWidth}px repeat(${Math.max(1, columns - 1)}, minmax(90px, 1fr))` }}>
-        <SkeletonBlock className="admin-skeleton-table-head-cell admin-skeleton-table-head-cell--thumb" />
-        {Array.from({ length: Math.max(0, columns - 1) }).map((_, idx) => (
-          <SkeletonBlock key={`admin-table-head-cell-${idx}`} className="admin-skeleton-table-head-cell" />
-        ))}
-      </div>
-      {Array.from({ length: rows }).map((_, ridx) => (
-        <div key={`admin-table-row-${ridx}`} className="admin-skeleton-table-row" style={{ gridTemplateColumns: `${thumbColumnWidth}px repeat(${Math.max(1, columns - 1)}, minmax(90px, 1fr))` }}>
-          <SkeletonBlock className="admin-skeleton-table-thumb" />
-          {Array.from({ length: Math.max(0, columns - 1) }).map((_, cidx) => (
-            <SkeletonBlock
-              key={`admin-table-cell-${ridx}-${cidx}`}
-              className={`admin-skeleton-table-cell ${cidx === 0 ? "admin-skeleton-table-cell--title" : ""}`}
-            />
-          ))}
-        </div>
-      ))}
-    </div>
+    <table className="products-table admin-products-table admin-products-skeleton-table" aria-hidden="true"><thead><tr>{["Фото", "Название", "Сайт", "Кастомные каталоги / фильтры", "Дизайнер / source категория и теги", "Состояние", "Оригинальная цена", "Итоговая цена (RUB)", ...(cols >= 9 ? ["Действия"] : [])].map((heading) => <th key={heading}>{heading}</th>)}</tr></thead>
+      <tbody>{Array.from({ length: rows }, (_, index) => <AdminTableSkeletonRow key={index} cols={cols} portraitThumbs={portraitThumbs} index={index} />)}</tbody>
+    </table>
   );
 }
 
-export function AdminTableSkeletonRow({ cols = 6, portraitThumbs = false }: { cols?: number; portraitThumbs?: boolean }) {
-  const columns = Math.max(1, cols);
+export function AdminTableSkeletonRow({ cols = 8, portraitThumbs = false, index = 0 }: { cols?: number; portraitThumbs?: boolean; index?: number }) {
+  const width = (base: number, step = 13) => `${base + (index % 3) * step}px`;
   return (
     <tr className="admin-skeleton-table-line" aria-hidden="true">
-      <td>
-        <SkeletonBlock className={`admin-skeleton-table-thumb${portraitThumbs ? " admin-skeleton-table-thumb--portrait" : ""}`} />
-      </td>
-      {Array.from({ length: Math.max(0, columns - 1) }).map((_, cidx) => (
-        <td key={`admin-table-line-cell-${cidx}`}>
-          <SkeletonBlock
-            className={`admin-skeleton-table-cell ${cidx === 0 ? "admin-skeleton-table-cell--title" : ""}`}
-          />
-        </td>
-      ))}
+      <td><SkeletonBlock className={`admin-skeleton-table-thumb${portraitThumbs ? " admin-skeleton-table-thumb--portrait" : ""}`} /></td>
+      <td><div className="admin-product-row-skeleton__stack"><SkeletonBlock className="admin-product-row-skeleton__text" style={{ width: width(110, 25) }} />{index % 3 === 1 ? <SkeletonBlock className="admin-product-row-skeleton__text" style={{ width: "90px" }} /> : null}</div></td>
+      <td><div className="products-table-site-links"><SkeletonBlock className="admin-product-row-skeleton__text" style={{ width: width(70, 10) }} /><SkeletonBlock className="admin-product-row-skeleton__text" style={{ width: "72px" }} /></div></td>
+      <td><div className="admin-product-row-skeleton__stack"><SkeletonBlock className="admin-product-row-skeleton__text" style={{ width: width(100, 18) }} />{index % 2 === 0 ? <SkeletonBlock className="admin-product-row-skeleton__text" style={{ width: "82px" }} /> : null}</div></td>
+      <td><div className="admin-product-row-skeleton__stack">{[0, 1, 2].map((i) => <SkeletonBlock key={i} className="admin-product-row-skeleton__text" style={{ width: `${70 + ((index + i) % 3) * 20}px` }} />)}</div></td>
+      <td><div className="status-stack">{[0, 1, 2].map((i) => <SkeletonBlock key={i} className="admin-product-row-skeleton__status" />)}</div></td>
+      <td><SkeletonBlock className="admin-product-row-skeleton__text" style={{ width: width(65, 8) }} /></td>
+      <td><SkeletonBlock className="admin-product-row-skeleton__text" style={{ width: width(75, 8) }} /></td>
+      {cols >= 9 ? <td><div className="products-table-actions"><SkeletonBlock className="admin-product-row-skeleton__action" /><SkeletonBlock className="admin-product-row-skeleton__action" /></div></td> : null}
     </tr>
   );
 }
@@ -100,7 +81,7 @@ export function AdminProductsSkeleton({ children }: { children?: ReactNode }) {
 
 export function ProductPageSkeleton() {
   return (
-    <article className="section product-view" aria-hidden="true">
+    <article className="section product-view product-page-skeleton" aria-hidden="true">
       <div className="product-view-back">
         <SkeletonBlock className="product-skeleton-back" />
       </div>
@@ -172,7 +153,7 @@ export function ProductPageSkeleton() {
 
           <div className="pricing-example-card product-skeleton-pricing-example">
             <SkeletonBlock className="product-skeleton-heading" />
-            <div className="pricing-example-metrics">
+              <div className="pricing-example-summary product-formula-summary">
               <SkeletonBlock className="product-skeleton-pricing-metric" />
               <SkeletonBlock className="product-skeleton-pricing-metric" />
               <SkeletonBlock className="product-skeleton-pricing-metric" />
@@ -203,28 +184,31 @@ export function ProductPageSkeleton() {
   );
 }
 
-export function AdminDedupSkeleton({ rows = 3 }: { rows?: number }) {
+export function AdminDedupSkeleton({ rows = 3, variant = "candidates" }: { rows?: number; variant?: "candidates" | "decisions" }) {
   return (
-    <div className="dedup-list" aria-hidden="true">
+    <div className="dedup-list admin-dedup-skeleton-list" aria-hidden="true">
       {Array.from({ length: rows }).map((_, idx) => (
         <div key={`dedup-skeleton-${idx}`} className="dedup-item admin-dedup-skeleton-item">
           <div className="dedup-grid">
             {Array.from({ length: 2 }).map((__, cidx) => (
-              <div key={`dedup-skeleton-col-${idx}-${cidx}`} className="dedup-col admin-dedup-skeleton-col">
-                <SkeletonBlock className="dedup-card-media" />
-                <SkeletonBlock className="admin-dedup-skeleton-title" />
-                <SkeletonBlock className="admin-dedup-skeleton-line admin-dedup-skeleton-line--short" />
-                <SkeletonBlock className="admin-dedup-skeleton-line" />
-                <SkeletonBlock className="admin-dedup-skeleton-btn" />
-              </div>
+              <article key={`dedup-skeleton-col-${idx}-${cidx}`} className="dedup-col dedup-card admin-dedup-skeleton-col">
+                <div className="dedup-card-image"><SkeletonBlock className="dedup-card-media" /></div>
+                <div className="dedup-card-body">
+                  <SkeletonBlock className="dedup-skeleton-brand" style={{ width: `${42 + ((idx + cidx) % 3) * 12}%` }} />
+                  <SkeletonBlock className="dedup-skeleton-title" style={{ width: `${58 + ((idx * 2 + cidx) % 3) * 13}%` }} />
+                  <div className="dedup-card-prices"><SkeletonBlock className="dedup-skeleton-price" /><SkeletonBlock className="dedup-skeleton-price dedup-skeleton-price--wide" /></div>
+                  <div className="dedup-card-source"><SkeletonBlock className="dedup-skeleton-source-label" /><SkeletonBlock className="dedup-skeleton-source" /></div>
+                </div>
+              </article>
             ))}
+            {variant === "candidates" ? <div className="dedup-pair-actions">{Array.from({ length: 3 }, (_, index) => <SkeletonBlock key={index} className="dedup-skeleton-action" />)}</div> : idx % 3 === 0 ? <div className="dedup-merged-card dedup-decision-skeleton-merged"><div className="dedup-card"><div className="dedup-card-image"><SkeletonBlock className="dedup-card-media" /></div><div className="dedup-card-body"><SkeletonBlock className="dedup-skeleton-brand" style={{ width: "48%" }} /><SkeletonBlock className="dedup-skeleton-title" style={{ width: "75%" }} /><SkeletonBlock className="dedup-skeleton-price" /></div></div></div> : null}
           </div>
-          <SkeletonBlock className="admin-dedup-skeleton-reasons" />
-          <div className="actions">
-            <SkeletonBlock className="admin-dedup-skeleton-btn admin-dedup-skeleton-btn--wide" />
-            <SkeletonBlock className="admin-dedup-skeleton-btn" />
-            <SkeletonBlock className="admin-dedup-skeleton-btn" />
+          <div className="dedup-reasons">
+            <SkeletonBlock className="dedup-skeleton-reason-label" />
+            {Array.from({ length: variant === "decisions" ? 1 : 2 + idx % 2 }, (_, index) => <SkeletonBlock key={index} className="dedup-skeleton-pill" style={{ width: `${75 + ((index + idx) % 3) * 25}px` }} />)}
+            {variant === "decisions" ? <SkeletonBlock className="dedup-skeleton-reason-label" /> : null}
           </div>
+          {variant === "decisions" ? <div className="actions dedup-actions"><SkeletonBlock className="dedup-skeleton-undo" /></div> : null}
         </div>
       ))}
     </div>
@@ -334,39 +318,39 @@ export function AdminTaxonomySkeleton() {
   );
 }
 
-export function AdminDesignersSkeleton({ rows = 3 }: { rows?: number }) {
+export function AdminDesignersSkeleton({ rows = 3, mode = "sources" }: { rows?: number; mode?: "sources" | "designers" }) {
   return (
     <div className="admin-designers-skeleton" aria-hidden="true">
       {Array.from({ length: rows }).map((_, idx) => (
-        <article key={`designers-skeleton-${idx}`} className="designers-item admin-designers-skeleton__card">
+        <article key={`designers-skeleton-${idx}`} className={`designers-item admin-designers-skeleton__card${mode === "sources" ? " admin-designers-skeleton__card--source" : ""}`}>
           <div className="designers-item__header designers-item__header--between">
-            <SkeletonBlock className="admin-designers-skeleton__count" />
+            {mode === "designers" ? <SkeletonBlock className="admin-designers-skeleton__count" /> : <div />}
             <div className="designers-item__actions">
               <SkeletonBlock className="admin-designers-skeleton__toggle" />
-              <SkeletonBlock className="admin-designers-skeleton__delete" />
+              {mode === "designers" ? <SkeletonBlock className="admin-designers-skeleton__delete" /> : null}
             </div>
           </div>
           <div className="designers-item__fields">
             <div className="designers-item__field">
               <SkeletonBlock className="admin-designers-skeleton__label" />
               <div className="designers-item__field-body">
-                <SkeletonBlock className="admin-designers-skeleton__input" />
-                <SkeletonBlock className="admin-designers-skeleton__pill" />
+                {mode === "sources" ? <div className="designers-item__readonly"><SkeletonBlock className="admin-designers-skeleton__value" style={{ width: `${38 + idx % 3 * 15}%` }} /></div> : <SkeletonBlock className="admin-designers-skeleton__input" />}
+                <SkeletonBlock className="admin-designers-skeleton__pill" style={{ width: `${72 + idx % 3 * 12}px` }} />
               </div>
             </div>
-            <div className="designers-item__field designers-item__field--description">
+            {mode === "sources" ? <div className="designers-item__field">
+              <SkeletonBlock className="admin-designers-skeleton__label" />
+              <div className="designers-item__field-body"><div className="admin-designers-skeleton__input-shell"><SkeletonBlock className="admin-designers-skeleton__value" style={{ width: `${45 + idx % 3 * 12}%` }} /></div><SkeletonBlock className="admin-designers-skeleton__pill admin-designers-skeleton__pill--count" /></div>
+            </div> : <div className="designers-item__field designers-item__field--description">
               <SkeletonBlock className="admin-designers-skeleton__label admin-designers-skeleton__label--wide" />
               <SkeletonBlock className="admin-designers-skeleton__textarea" />
-            </div>
-            <div className="designers-item__field designers-item__field--related">
+            </div>}
+            {mode === "designers" || idx % 3 === 1 ? <div className="designers-item__field designers-item__field--related">
               <SkeletonBlock className="admin-designers-skeleton__label admin-designers-skeleton__label--wide" />
               <div className="designers-item__related-list">
-                <SkeletonBlock className="admin-designers-skeleton__chip admin-designers-skeleton__chip--wide" />
-                <SkeletonBlock className="admin-designers-skeleton__chip" />
-                <SkeletonBlock className="admin-designers-skeleton__chip admin-designers-skeleton__chip--short" />
-                <SkeletonBlock className="admin-designers-skeleton__chip" />
+                {Array.from({ length: mode === "sources" ? 2 : 4 }, (_, i) => <SkeletonBlock key={i} className="admin-designers-skeleton__chip" style={{ width: `${88 + ((idx + i) % 3) * 24}px` }} />)}
               </div>
-            </div>
+            </div> : null}
           </div>
         </article>
       ))}

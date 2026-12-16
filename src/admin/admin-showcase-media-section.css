@@ -98,13 +98,15 @@
 
 .showcase-media-editor__remove-btn {
   position: absolute;
-  top: 12px;
-  right: 12px;
+  top: 6px;
+  right: 6px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 34px;
-  height: 34px;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  z-index: 3;
   border: 0;
   border-radius: 999px;
   background: rgba(255, 255, 255, 0.92);
@@ -121,18 +123,18 @@
 
 .showcase-media-editor__media-chip {
   position: absolute;
-  left: 12px;
-  right: 12px;
-  bottom: 12px;
+  left: 6px;
+  right: auto;
+  bottom: 6px;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  padding: 10px 12px;
-  border-radius: 14px;
+  padding: 3px 6px;
+  border-radius: 6px;
   background: rgba(15, 29, 46, 0.72);
   color: #f5f8fc;
-  font-size: 12px;
+  font-size: 10px;
   font-weight: 700;
 }
 
@@ -185,6 +187,13 @@
   max-width: 138px;
   aspect-ratio: 2 / 3;
 }
+
+.showcase-media-editor__carousel-grid--about { grid-template-columns: repeat(auto-fill, minmax(120px, 138px)); width: 100%; }
+.showcase-media-editor__carousel-grid--about .showcase-media-editor__carousel-card,
+.showcase-media-editor__carousel-grid--about .showcase-media-editor__add-card { width: 100%; aspect-ratio: 2 / 3; }
+.showcase-media-editor__carousel-card--about-dragging { opacity: .55; }
+.admin-settings-about-keyboard-reorder { position: absolute; width: 1px; height: 1px; overflow: hidden; }
+.admin-settings-about-keyboard-reorder:focus-within { position: absolute; inset: auto 4px 4px; width: auto; height: auto; display: flex; gap: 4px; z-index: 4; overflow: visible; }
 
 .showcase-media-editor__carousel-card {
   border: 1px solid #dce6f1;
@@ -278,19 +287,19 @@
 
 .showcase-media-editor__card-meta {
   position: absolute;
-  left: 10px;
-  right: 10px;
-  bottom: 10px;
+  left: 6px;
+  right: auto;
+  bottom: 6px;
   z-index: 2;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  padding: 9px 10px;
-  border-radius: 14px;
+  padding: 3px 6px;
+  border-radius: 6px;
   background: rgba(15, 29, 46, 0.72);
   color: #f5f8fc;
-  font-size: 11px;
+  font-size: 10px;
   font-weight: 700;
 }
 

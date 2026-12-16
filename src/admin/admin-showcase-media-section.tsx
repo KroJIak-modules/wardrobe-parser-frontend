@@ -3,6 +3,7 @@ import {
   type KeyboardEvent,
   type MouseEvent,
   type PointerEvent as ReactPointerEvent,
+  type ReactNode,
   type RefObject,
   useEffect,
   useLayoutEffect,
@@ -10,7 +11,8 @@ import {
   useRef,
   useState,
 } from "react";
-import { IconClose, IconPlus } from "../shared/mono-icons";
+import { IconPlus } from "../shared/mono-icons";
+import { X } from "lucide-react";
 import { SHOWCASE_CAROUSEL_LIMIT } from "./admin-showcase-constants";
 import type { ShowcaseMediaAsset, ShowcaseMediaState, ShowcaseViewportKey } from "./admin-showcase-media-types";
 import "./admin-showcase-media-section.css";
@@ -19,7 +21,7 @@ function toShowcaseMediaUrl(assetId: number): string {
   return `/api/v1/showcase/media/${assetId}/file`;
 }
 
-function formatBytes(byteSize: number): string {
+export function formatBytes(byteSize: number): string {
   if (byteSize >= 1024 * 1024) {
     return `${(byteSize / (1024 * 1024)).toFixed(1)} MB`;
   }
@@ -29,7 +31,7 @@ function formatBytes(byteSize: number): string {
   return `${byteSize} B`;
 }
 
-function formatMimeLabel(asset: ShowcaseMediaAsset): string {
+export function formatMimeLabel(asset: Pick<ShowcaseMediaAsset, "mimeType" | "mediaKind">): string {
   const rawMime = String(asset.mimeType || "").trim().toLowerCase();
   if (rawMime === "image/svg+xml") {
     return "SVG";
@@ -152,6 +154,14 @@ function findHoveredAssetId(
   return null;
 }
 
+export function MediaRemoveButton({ label, onClick, disabled }: { label: string; onClick: (event: MouseEvent<HTMLButtonElement>) => void; disabled?: boolean }) {
+  return <button type="button" data-drag-disabled="true" className="showcase-media-editor__remove-btn" onPointerDown={(event) => event.stopPropagation()} onClick={(event) => { event.stopPropagation(); onClick(event); }} disabled={disabled} aria-label={label} title={label}><X size={16} strokeWidth={2.2} /></button>;
+}
+
+export function MediaTileContents({ children, label, onRemove, disabled, metadata }: { children: ReactNode; label: string; onRemove: () => void; disabled?: boolean; metadata?: ReactNode }) {
+  return <>{children}<MediaRemoveButton label={label} onClick={onRemove} disabled={disabled} />{metadata ? <div className="showcase-media-editor__card-meta">{metadata}</div> : null}</>;
+}
+
 function ShowcaseCarouselCard({
   viewportTitle,
   asset,
@@ -178,35 +188,9 @@ function ShowcaseCarouselCard({
       onPointerDown={(event) => onPointerDown(event, asset)}
       aria-disabled={disabled}
     >
-      <div className="showcase-media-editor__drag-handle" aria-hidden="true">
-        <span />
-        <span />
-        <span />
-        <span />
-        <span />
-        <span />
-      </div>
-      <div className="showcase-media-editor__order-badge">{index + 1}</div>
-      {renderMediaPreview(asset, { label: `Карусель ${viewportTitle} #${index + 1}` })}
-      <button
-        type="button"
-        data-drag-disabled="true"
-        className="showcase-media-editor__remove-btn"
-        onPointerDown={(event) => event.stopPropagation()}
-        onMouseDown={(event) => event.stopPropagation()}
-        onTouchStart={(event) => event.stopPropagation()}
-        onClick={(event) => {
-          event.stopPropagation();
-          onRemove();
-        }}
-        aria-label={`Удалить слайд ${index + 1} (${viewportTitle})`}
-      >
-        <IconClose className="icon-svg icon-svg--sm" />
-      </button>
-      <div className="showcase-media-editor__card-meta">
-        <span>{formatMimeLabel(asset)}</span>
-        <span>{formatBytes(asset.byteSize)}</span>
-      </div>
+      <MediaTileContents label={`Удалить слайд ${index + 1} (${viewportTitle})`} disabled={disabled} onRemove={onRemove} metadata={<><span>{formatMimeLabel(asset)}</span><span>{formatBytes(asset.byteSize)}</span></>}>
+        {renderMediaPreview(asset, { label: `Карусель ${viewportTitle} #${index + 1}` })}
+      </MediaTileContents>
     </div>
   );
 }
@@ -230,15 +214,6 @@ function ShowcaseCarouselDragOverlay({
         top: dragState.pointerY - dragState.offsetY,
       }}
     >
-      <div className="showcase-media-editor__drag-handle" aria-hidden="true">
-        <span />
-        <span />
-        <span />
-        <span />
-        <span />
-        <span />
-      </div>
-      <div className="showcase-media-editor__order-badge">{index + 1}</div>
       {renderMediaPreview(asset, { label: `Карусель #${index + 1}` })}
       <div className="showcase-media-editor__card-meta">
         <span>{formatMimeLabel(asset)}</span>
@@ -471,7 +446,6 @@ export function AdminShowcaseMediaSection({
               <div className="showcase-media-editor__slot">
                 <div className="showcase-media-editor__slot-head">
                   <strong>Заставка</strong>
-                  <span>Фото, GIF или видео без звука</span>
                 </div>
                 <div
                   className={`showcase-media-editor__hero-tile ${viewport.heroToneClassName}`}
@@ -496,15 +470,7 @@ export function AdminShowcaseMediaSection({
                   {state.heroAsset ? (
                     <>
                       {renderMediaPreview(state.heroAsset, { label: `Заставка ${viewport.title}` })}
-                      <button
-                        type="button"
-                        className="showcase-media-editor__remove-btn"
-                        onClick={(event) => void onRemoveHeroAsset(viewport.key, event)}
-                        disabled={interactionDisabled}
-                        aria-label={`Удалить заставку ${viewport.title}`}
-                      >
-                        <IconClose className="icon-svg icon-svg--sm" />
-                      </button>
+                      <MediaRemoveButton label={`Удалить заставку ${viewport.title}`} disabled={interactionDisabled} onClick={(event) => void onRemoveHeroAsset(viewport.key, event)} />
                       <div className="showcase-media-editor__media-chip">
                         <span>{formatMimeLabel(state.heroAsset)}</span>
                         <span>{formatBytes(state.heroAsset.byteSize)}</span>

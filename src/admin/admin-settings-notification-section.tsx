@@ -61,7 +61,7 @@ export function AdminSettingsNotificationSection({
   };
 
   return (
-    <div className="admin-settings-pane">
+    <div className="admin-settings-pane admin-settings-split-grid admin-settings-notifications-grid">
       <section className="card admin-settings-panel">
         <div className="admin-settings-panel__head">
           <div>
@@ -121,9 +121,8 @@ export function AdminSettingsNotificationSection({
                     <img src={draft.imagePreviewUrl} alt="" />
                   </div>
                 ) : (
-                  <button type="button" className="admin-settings-photo-add admin-settings-notification-image__add" onClick={() => inputRef.current?.click()} disabled={busy}>
-                    <IconPlus className="icon-svg icon-svg--sm" />
-                    <span>{uploadingImage ? "Загрузка..." : "Добавить фото"}</span>
+                  <button type="button" className="showcase-media-editor__add-card admin-settings-notification-image__add" onClick={() => inputRef.current?.click()} disabled={busy}>
+                    <span className="showcase-media-editor__empty-state"><IconPlus className="icon-svg icon-svg--sm" /><strong>{uploadingImage ? "Загрузка..." : "Добавить фото"}</strong><span>PNG, JPG, WebP, GIF, SVG</span></span>
                   </button>
                 )}
                 {draft.imagePreviewUrl ? (
@@ -133,13 +132,12 @@ export function AdminSettingsNotificationSection({
                 ) : null}
               </div>
             </div>
-
-          <input ref={inputRef} type="file" accept="image/*" className="input-hidden" onChange={onPickFile} />
-          <div className="admin-settings-notification-form__actions">
+            <div className="admin-settings-notification-form__actions">
             <button type="button" onClick={onCreate} disabled={busy || !dirty}>
-              {saving ? "Создание..." : "Создать"}
+              {saving ? "Создание..." : "Создать уведомление"}
             </button>
           </div>
+          <input ref={inputRef} type="file" accept="image/*" className="input-hidden" onChange={onPickFile} />
         </div>
       </section>
 

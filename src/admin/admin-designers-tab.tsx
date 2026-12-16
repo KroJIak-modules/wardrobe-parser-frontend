@@ -32,6 +32,8 @@ type Props = {
   onDeleteDesigner: (designerId: string) => Promise<void>;
   onResetDesignerManualState: (designerId: string) => Promise<void>;
   saving: boolean;
+  resettingDesignerIds: ReadonlySet<string>;
+  resettingBrandNames: ReadonlySet<string>;
 };
 
 function normalizeText(value: string | null | undefined) {
@@ -122,6 +124,8 @@ export function AdminDesignersTab({
   onDeleteDesigner,
   onResetDesignerManualState,
   saving,
+  resettingDesignerIds,
+  resettingBrandNames,
 }: Props) {
   const permissions = useAdminPermissions();
   // Переключение брендов и привязка дизайнеров меняют каталог — только при праве редактирования.
@@ -307,11 +311,13 @@ export function AdminDesignersTab({
         <div className="designers-tab-title-block">
           <div className="designers-tab-title-row">
             <h2>Дизайнеры</h2>
-            {canEditDesigners && viewMode === "designers" ? (
+            {canEditDesigners ? (
               <button
                 type="button"
-                className="designers-tab-create"
+                className={viewMode === "designers" ? "designers-tab-create" : "designers-tab-create designers-tab-create--hidden"}
                 disabled={saving}
+                tabIndex={viewMode === "designers" ? undefined : -1}
+                aria-hidden={viewMode === "designers" ? undefined : true}
                 onClick={() => onCreateDesigner("")}
               >
                 Создать дизайнера
@@ -337,11 +343,7 @@ export function AdminDesignersTab({
             </div>
             <input
               className="input designers-tab-search"
-              placeholder={
-                viewMode === "designers"
-                  ? "Поиск по дизайнеру, описанию или бренду-источнику"
-                  : "Поиск по бренду-источнику или имени дизайнера"
-              }
+              placeholder="Поиск по бренду или имени дизайнера"
               value={search}
               onChange={(event) => setSearch(event.target.value)}
             />
@@ -388,7 +390,7 @@ export function AdminDesignersTab({
       </div>
 
       <div className="designers-list">
-        {loading ? <AdminDesignersSkeleton rows={3} /> : null}
+        {loading ? <AdminDesignersSkeleton rows={3} mode={viewMode} /> : null}
         {!loading && viewMode === "sources" && filteredRows.length === 0 ? <EmptyState compact title="Ничего не найдено" /> : null}
         {!loading && viewMode === "designers" && filteredDesignerItems.length === 0 ? <EmptyState compact title="Ничего не найдено" /> : null}
 
@@ -434,7 +436,7 @@ export function AdminDesignersTab({
                     <ToggleSwitch
                       checked={Boolean(row.include_in_designers)}
                       onChange={(checked) => onToggleIncludeInDesigners(row.source_brand, checked)}
-                      disabled={saving || !canEditDesigners}
+                      disabled={saving || resettingBrandNames.has(row.source_brand) || !canEditDesigners}
                       className="designers-item__toggle"
                       ariaLabel={row.include_in_designers ? "Исключить бренд из дизайнеров" : "Включить бренд в дизайнеры"}
                       title={row.include_in_designers ? "Исключить бренд из дизайнеров" : "Включить бренд в дизайнеры"}
@@ -456,7 +458,7 @@ export function AdminDesignersTab({
                         <input
                           className="input"
                           value={row.designer_name}
-                          disabled={saving || !canEditDesigners}
+                           disabled={saving || resettingBrandNames.has(row.source_brand) || !canEditDesigners}
                           readOnly={!canEditDesigners}
                           onChange={(event) => onChangeDesignerName(row.source_brand, event.target.value)}
                           placeholder="Например, Rick Owens"
@@ -523,9 +525,9 @@ export function AdminDesignersTab({
                         <button
                           type="button"
                           className="designers-item__reset"
-                          title="Сбросить ручное состояние: снова действует правило «есть публичные товары — включён»"
+                          title="Сбросить ручное выключение и вернуть автоматическое управление"
                           onClick={() => void onResetDesignerManualState(item.designer.id)}
-                          disabled={saving}
+                          disabled={resettingDesignerIds.has(item.designer.id)}
                         >
                           Сбросить
                         </button>
@@ -537,7 +539,7 @@ export function AdminDesignersTab({
                             onToggleIncludeInDesigners(row.source_brand, checked);
                           }
                         }}
-                        disabled={saving || !canEditDesigners || item.linkedRows.length === 0}
+                        disabled={saving || resettingDesignerIds.has(item.designer.id) || !canEditDesigners || item.linkedRows.length === 0}
                         className="designers-item__toggle"
                         title={canEditDesigners ? undefined : "Нужно право «Редактирование»"}
                         ariaLabel="Включить дизайнера в витрину"
@@ -566,7 +568,7 @@ export function AdminDesignersTab({
                         <select
                           className="input"
                           value={item.hasValidName || !normalizeText(item.designer.name) ? item.designer.name : ""}
-                          disabled={saving || !canEditDesigners}
+                          disabled={saving || resettingDesignerIds.has(item.designer.id) || !canEditDesigners}
                           onChange={(event) => onChangeFinalDesignerName(item.designer.id, event.target.value)}
                         >
                           <option value="" disabled={item.hasValidName}>

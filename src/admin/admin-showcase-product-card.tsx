@@ -370,16 +370,19 @@ export function AdminShowcaseProductCard({
   );
 }
 
-export function AdminShowcaseProductCardSkeleton() {
+export function AdminShowcaseProductCardSkeleton({ index = 0 }: { index?: number }) {
   return (
     <article className="showcase-product-card showcase-product-card--skeleton" aria-hidden="true">
       <div className="showcase-product-card__media">
         <div className="showcase-product-card__media-fill showcase-product-card__media-fill--skeleton" />
       </div>
       <div className="showcase-product-card__meta">
-        <div className="showcase-product-card__skeleton-line showcase-product-card__skeleton-line--brand" />
-        <div className="showcase-product-card__skeleton-line showcase-product-card__skeleton-line--title" />
-        <div className="showcase-product-card__skeleton-line showcase-product-card__skeleton-line--price" />
+        <div className="showcase-product-card__skeleton-line showcase-product-card__skeleton-line--brand" style={{ width: `${35 + (index % 4) * 9}%` }} />
+        <div className="showcase-product-card__skeleton-line showcase-product-card__skeleton-line--title" style={{ width: `${58 + (index % 3) * 14}%` }} />
+        <div className="showcase-product-card__skeleton-line showcase-product-card__skeleton-line--price" style={{ width: `${40 + (index % 3) * 12}%` }} />
+        <div className="showcase-product-card__quick-actions">
+          {Array.from({ length: 3 }, (_, i) => <div key={i} className="showcase-product-card__skeleton-action showcase-product-card__skeleton-line" />)}
+        </div>
       </div>
     </article>
   );

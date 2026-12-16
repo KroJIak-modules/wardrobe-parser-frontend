@@ -23,6 +23,7 @@ import { AdminRouteScroll } from "./admin-route-scroll";
 import { clearShowcaseCatalogCache } from "./showcase-catalog-cache";
 import { hasAnyAdminPermission } from "../shared/admin-permissions";
 import { tabs } from "./admin-constants";
+import { AdminSkeletonLab } from "./admin-skeleton-lab";
 
 const MANAGEMENT_PATH = "/control";
 const LOGIN_PATH = "/login";
@@ -278,6 +279,11 @@ function AdminRoutes() {
 
   if (authOk && isLoginRoute) {
     return <Navigate to={defaultAdminPath} replace />;
+  }
+
+  // The temporary visual lab needs no live catalog data or background requests.
+  if (location.pathname === "/skeleton-lab") {
+    return <><RouteTitleSync /><AdminErrorBoundary><AdminSkeletonLab /></AdminErrorBoundary></>;
   }
 
   const routes = (

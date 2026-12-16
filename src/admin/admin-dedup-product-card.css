@@ -2,4 +2,3 @@
 .dedup-card-image > div { position: absolute !important; inset: 0; width: 100%; height: 100%; overflow: hidden; }
 .dedup-card-image .dedup-card-media,
 .dedup-card-image .image-loading-placeholder { display: block; width: 100%; height: 100%; object-fit: cover; object-position: center; }
-.dedup-card-image .dedup-source-btn { position: absolute; top: 10px; right: 10px; margin: 0; background: #fff; }

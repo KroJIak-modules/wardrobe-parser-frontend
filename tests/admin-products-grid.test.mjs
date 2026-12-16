@@ -92,6 +92,8 @@ test("NEW takes precedence over AGAIN and unsafe source links are not rendered",
 test("loading, loading-more and empty states are distinct", () => {
   const loading = render({ tableLoading: true, tableProducts: [] });
   assert.equal((loading.match(/aria-label="Загрузка товара"/g) || []).length, 8);
+  assert.equal((loading.match(/admin-products-grid__skeleton-photo/g) || []).length, 8);
+  assert.match(loading, /admin-products-grid__skeleton-status/);
   assert.doesNotMatch(loading, /По текущим фильтрам товаров нет/);
   const more = render({ tableLoadingMore: true });
   assert.equal((more.match(/aria-label="Загрузка товара"/g) || []).length, 4);

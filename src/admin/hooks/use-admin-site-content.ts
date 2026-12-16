@@ -7,14 +7,15 @@ import type {
   SiteApiAdminSiteQuestionsResponse,
 } from "../../site/runtime/site-public-api";
 
-export const ABOUT_TEXT_LIMIT = 760;
-export const ABOUT_PHOTO_LIMIT = 8;
+export const ABOUT_PHOTO_LIMIT = 10;
 
 export type AdminAboutPhotoDraft = {
   id: string;
   assetId: number;
   name: string;
   previewUrl: string;
+  mimeType: string;
+  byteSize: number;
 };
 
 export type AdminAboutDraft = {
@@ -130,6 +131,8 @@ function toAboutDraft(payload: SiteApiAdminSiteAboutResponse): AdminAboutDraft {
       assetId: photo.id,
       name: `Фото ${photo.id}`,
       previewUrl: photo.url,
+      mimeType: photo.mime_type,
+      byteSize: photo.byte_size,
     })),
   };
 }
@@ -170,6 +173,7 @@ async function jsonOrThrow<T>(input: RequestInfo | URL, init?: RequestInit): Pro
 
 export function useAdminSiteContent({ onToast }: { onToast: (message: string, type?: "success" | "error") => void }) {
   const nextQuestionIdRef = useRef(1);
+  const failedQuestionsSignatureRef = useRef<string | null>(null);
   const onToastRef = useRef(onToast);
   const [aboutDraft, setAboutDraft] = useState<AdminAboutDraft>({ text: "", photos: [] });
   const [questionsDraft, setQuestionsDraft] = useState<AdminQuestionDraft[]>([]);
@@ -248,6 +252,8 @@ export function useAdminSiteContent({ onToast }: { onToast: (message: string, ty
             assetId: asset.id,
             name: `Фото ${asset.id}`,
             previewUrl: asset.url,
+            mimeType: asset.mime_type,
+            byteSize: asset.byte_size,
           })),
         ],
       }));
@@ -266,10 +272,10 @@ export function useAdminSiteContent({ onToast }: { onToast: (message: string, ty
     }));
   }, []);
 
-  const moveAboutPhoto = useCallback((photoId: string, direction: -1 | 1) => {
+  const reorderAboutPhotos = useCallback((photoId: string, targetId: string) => {
     setAboutDraft((previous) => {
       const index = previous.photos.findIndex((photo) => photo.id === photoId);
-      const nextIndex = index + direction;
+      const nextIndex = previous.photos.findIndex((photo) => photo.id === targetId);
       if (index < 0 || nextIndex < 0 || nextIndex >= previous.photos.length) {
         return previous;
       }
@@ -455,6 +461,7 @@ export function useAdminSiteContent({ onToast }: { onToast: (message: string, ty
         }),
       });
       const nextQuestions = toQuestionDrafts(payload);
+      failedQuestionsSignatureRef.current = null;
       setInitialQuestionsDraft(nextQuestions);
       setQuestionsDraft((previous) => {
         if (buildQuestionsDraftSignature(previous) !== submittedSignature) {
@@ -466,6 +473,7 @@ export function useAdminSiteContent({ onToast }: { onToast: (message: string, ty
         onToast("Вопросы сохранены");
       }
     } catch (error) {
+      failedQuestionsSignatureRef.current = submittedSignature;
       onToast(error instanceof Error ? error.message : "Не удалось сохранить вопросы", "error");
     } finally {
       setSavingQuestions(false);
@@ -479,6 +487,7 @@ export function useAdminSiteContent({ onToast }: { onToast: (message: string, ty
     if (buildQuestionsDraftSignature(questionsDraft) === buildQuestionsDraftSignature(initialQuestionsDraft)) {
       return;
     }
+    if (buildQuestionsDraftSignature(questionsDraft) === failedQuestionsSignatureRef.current) return;
     const timer = window.setTimeout(() => {
       void saveQuestions(questionsDraft, { silent: true });
     }, 700);
@@ -511,7 +520,7 @@ export function useAdminSiteContent({ onToast }: { onToast: (message: string, ty
     updateAboutText,
     addAboutPhotos,
     removeAboutPhoto,
-    moveAboutPhoto,
+    reorderAboutPhotos,
     saveAbout,
     questionsDraft,
     questionStats,

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState, type MouseEvent } from "react
 import { Link } from "react-router-dom";
 import { ExternalLink, Globe2, Pencil, Trash2 } from "lucide-react";
 import { EmptyState } from "../shared/empty-state";
+import { SkeletonBlock } from "../shared/skeleton";
 import { toExternalHttpUrl } from "../shared/external-links";
 import { ImageWithFallback } from "../shared/image-with-fallback";
 import { buildProductImageSource, productImageWidths } from "../shared/product-image";
@@ -113,6 +114,21 @@ function ProductCard({ product, productsReturnHref, sourceById, onDeleteProduct,
  * своя формула в JavaScript рано или поздно разойдётся с вёрсткой, а
  * фотографии тогда грузятся не того размера и выглядят размыто.
  */
+export function AdminProductsGridSkeletonCard({ index = 0 }: { index?: number }) {
+  return <article className="admin-products-grid__card admin-products-grid__skeleton" aria-label="Загрузка товара">
+    <SkeletonBlock className="admin-products-grid__skeleton-photo" />
+    <div className="admin-products-grid__body">
+      <SkeletonBlock className="admin-products-grid__skeleton-line" style={{ width: `${38 + (index % 3) * 12}%` }} />
+      <SkeletonBlock className="admin-products-grid__skeleton-title" style={{ width: `${62 + (index % 3) * 12}%` }} />
+      <SkeletonBlock className="admin-products-grid__skeleton-line" style={{ width: `${48 + (index % 2) * 18}%` }} />
+      <SkeletonBlock className="admin-products-grid__skeleton-price" />
+      <SkeletonBlock className="admin-products-grid__skeleton-line" style={{ width: "68%" }} />
+      <div className="admin-products-grid__statuses">{[0, 1, 2].map((i) => <SkeletonBlock key={i} className="admin-products-grid__skeleton-status" />)}</div>
+      <div className="admin-products-grid__links"><div className="admin-products-grid__edit-actions">{[0, 1].map((i) => <SkeletonBlock key={i} className="admin-products-grid__skeleton-button" />)}</div><div className="admin-products-grid__source-actions">{[0, 1].map((i) => <SkeletonBlock key={i} className="admin-products-grid__skeleton-button" />)}</div></div>
+    </div>
+  </article>;
+}
+
 function measureGrid(grid: HTMLElement): { columns: number; columnWidth: number } {
   const tracks = getComputedStyle(grid)
     .gridTemplateColumns
@@ -165,7 +181,7 @@ export function AdminProductsGrid({ tableLoading, tableProducts, productsReturnH
     <div className="admin-products-grid-wrap">
       <div ref={gridRef} className="admin-products-grid">
         {!tableLoading && tableProducts.map((product) => <ProductCard key={product.id} product={product} productsReturnHref={productsReturnHref} sourceById={sourceById} deleting={deletingProductId === product.id} updatingStatus={false} canEdit={canEdit} onDeleteProduct={onDeleteProduct} onUpdateProductStatus={onUpdateProductStatus} onMarkProductViewed={onMarkProductViewed} onMarkProductAgainViewed={onMarkProductAgainViewed} onRememberState={rememberState} columnWidth={columnWidth} />)}
-        {(tableLoading || tableLoadingMore) && Array.from({ length: gridColumns * (tableLoading ? 2 : 1) }, (_, index) => <div key={`loading-${index}`} className="admin-products-grid__skeleton" aria-label="Загрузка товара" />)}
+        {(tableLoading || tableLoadingMore) && Array.from({ length: gridColumns * (tableLoading ? 2 : 1) }, (_, index) => <AdminProductsGridSkeletonCard key={`loading-${index}`} index={index} />)}
       </div>
       {!tableLoading && tableProducts.length === 0 ? <EmptyState compact title="По текущим фильтрам товаров нет" /> : null}
       <div ref={productsSentinelRef} className="products-sentinel" />

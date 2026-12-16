@@ -90,7 +90,7 @@
 
 .payments-table {
   width: 100%;
-  min-width: 860px;
+  min-width: 1120px;
   border-collapse: separate;
   border-spacing: 0;
   color: var(--payments-ink);
@@ -126,6 +126,10 @@
 .payments-table__lifetime { white-space: nowrap; font-weight: 700; }
 .payments-table__lifetime { color: #667085; font-variant-numeric: tabular-nums; }
 .payments-table__state { height: 216px; color: var(--payments-muted); text-align: center !important; }
+.payments-skeleton-row { height: 60px; overflow-anchor: none; }
+.payments-skeleton-text { height: 14px; max-width: 100%; border-radius: 5px; }
+.payments-skeleton-pill { height: 26px; width: 90px; border-radius: 999px; }
+.payments-skeleton-button { height: 34px; width: 130px; border-radius: 8px; }
 
 .payments-link {
   max-width: 260px;

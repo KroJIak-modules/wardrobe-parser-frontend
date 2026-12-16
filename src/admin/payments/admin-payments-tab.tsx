@@ -7,6 +7,11 @@ import { createPayment, getPaymentReadiness, listPayments, refreshPayment, type 
 import { formatPaymentLinkLifetime, getPaymentLinkRemainingSeconds } from "./payment-lifetime";
 import { getPaymentStatusLabel } from "./payment-status";
 import "./payments.css";
+import { SkeletonBlock } from "../../shared/skeleton";
+
+export function PaymentTableSkeletonRows({ rows = 5 }: { rows?: number }) {
+  return <>{Array.from({ length: rows }, (_, index) => <tr key={index} aria-hidden="true" className="payments-skeleton-row">{Array.from({ length: 8 }, (_, column) => <td key={column}><SkeletonBlock className={column === 5 ? "payments-skeleton-pill" : column === 7 ? "payments-skeleton-button" : "payments-skeleton-text"} style={column < 5 ? { width: `${65 + ((index + column) % 4) * 24}px` } : undefined} /></td>)}</tr>)}</>;
+}
 
 const rubFormatter = new Intl.NumberFormat("ru-RU", { style: "currency", currency: "RUB" });
 
@@ -153,8 +158,7 @@ export function AdminPaymentsTab({ pushToast }: { pushToast: (message: string) =
     <section className="card payments">
       <div className="payments-heading">
         <div className="payments-heading__title">
-          <h2>Платежи</h2>
-          {total > 0 ? <span className="payments-heading__count">{total}</span> : null}
+          <h2>{`Платежи (${total})`}</h2>
         </div>
       </div>
       {canEdit ? (
@@ -179,7 +183,7 @@ export function AdminPaymentsTab({ pushToast }: { pushToast: (message: string) =
       >
         <table className="payments-table">
           <thead>
-            <tr><th>Номер</th><th>Название</th><th>Сумма</th><th>Статус</th><th>Ссылка активна</th><th>Действия</th></tr>
+            <tr><th>Номер</th><th>Название</th><th>Имя клиента</th><th>E-mail / телефон</th><th>Сумма</th><th>Статус</th><th>Ссылка активна</th><th>Действия</th></tr>
           </thead>
           <tbody>
             {items.map((payment) => (
@@ -197,6 +201,8 @@ export function AdminPaymentsTab({ pushToast }: { pushToast: (message: string) =
               >
                 <td><span className="payments-link payments-link--order">{payment.order_number}</span></td>
                 <td><span className="payments-link">{payment.title}</span></td>
+                <td>{payment.customer_name?.trim() || "—"}</td>
+                <td>{[payment.email?.trim(), payment.phone?.trim()].filter(Boolean).join(" / ") || "—"}</td>
                 <td className="payments-table__amount">{rubFormatter.format(Number(payment.amount))}</td>
                 <td><span className={`payment-status payment-status--${payment.status.toLowerCase()}`}>{getPaymentStatusLabel(payment.status)}</span></td>
                 <td className="payments-table__lifetime">{formatPaymentLinkLifetime(getPaymentLinkRemainingSeconds(payment, now))}</td>
@@ -207,9 +213,8 @@ export function AdminPaymentsTab({ pushToast }: { pushToast: (message: string) =
                 </td>
               </tr>
             ))}
-            {loading && items.length === 0 ? <tr><td colSpan={6} className="payments-table__state">Загрузка платежей…</td></tr> : null}
-            {!loading && !listError && items.length === 0 ? <tr><td colSpan={6} className="payments-table__state">Платежей пока нет</td></tr> : null}
-            {loading && items.length > 0 ? <tr><td colSpan={6} className="payments-table__state">Загрузка ещё…</td></tr> : null}
+            {loading ? <PaymentTableSkeletonRows rows={items.length ? 2 : 5} /> : null}
+            {!loading && !listError && items.length === 0 ? <tr><td colSpan={8} className="payments-table__state">Платежей пока нет</td></tr> : null}
           </tbody>
         </table>
       </div>

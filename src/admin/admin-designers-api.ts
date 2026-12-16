@@ -103,12 +103,12 @@ export async function deleteAdminDesigner(designerId: string): Promise<AdminDesi
  * После сброса снова действует автоматическое правило: бренд с
  * публичными товарами включён, бренд без товаров выключен.
  */
-export async function resetAdminDesignerManualState(designerId: string): Promise<AdminDesignerMappingsPayload> {
-  const saved = await apiJson<AdminDesignerMappingsPayload>(
+export async function resetAdminDesignerManualState(designerId: string): Promise<Pick<AdminDesignerMappingsPayload, "rows" | "designers">> {
+  const saved = await apiJson<Pick<AdminDesignerMappingsPayload, "rows" | "designers">>(
     `${API_BASE}/admin/designers/editor/designers/${encodeURIComponent(designerId)}/reset`,
     { method: "POST" },
   );
-  return writeStore(saved);
+  return { ...saved, rows: saved.rows.map((row) => ({ ...row, is_new: false, is_again: false })) };
 }
 
 export async function setAdminDesignerSourceEnabled(sourceBrand: string, includeInDesigners: boolean): Promise<boolean> {

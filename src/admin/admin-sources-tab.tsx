@@ -125,6 +125,13 @@ function getSourceModeLabel(mode: "auto" | "manual" | "personal"): string {
   return "Авто";
 }
 
+function formatSourceSyncDate(value?: string | null): string {
+  if (!value) return "Не синхронизирован";
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return value;
+  return date.toLocaleString("ru-RU", { day: "2-digit", month: "2-digit", year: "2-digit", hour: "2-digit", minute: "2-digit" });
+}
+
 function getSourcePriorityValue(source: SourceItem): number {
   const value = Number(source.sort_priority || 0);
   return Number.isFinite(value) && value > 0 ? value : Number.MAX_SAFE_INTEGER;
@@ -1076,6 +1083,7 @@ export function AdminSourcesTab({
                 <div className="sources-order-table__cell sources-order-table__cell--source" role="columnheader">Источник</div>
                 <div className="sources-order-table__cell sources-order-table__cell--count" role="columnheader">Товаров</div>
                 <div className="sources-order-table__cell sources-order-table__cell--mode" role="columnheader">Режим</div>
+                <div className="sources-order-table__cell sources-order-table__cell--sync" role="columnheader">Синхронизация</div>
               </div>
             </div>
             <div className="sources-order-table__body" role="rowgroup">
@@ -1159,6 +1167,9 @@ export function AdminSourcesTab({
                       <span className={`source-badge ${sourceMode === "auto" ? "source-badge--ready" : sourceMode === "manual" ? "source-badge--manual" : "source-badge--personal"}`}>
                         {getSourceModeLabel(sourceMode)}
                       </span>
+                    </div>
+                    <div className="sources-order-table__cell sources-order-table__cell--sync" role="cell">
+                      {formatSourceSyncDate(source.last_sync_at)}
                     </div>
                   </div>
                 );

@@ -111,3 +111,13 @@
   outline: none;
   transform: none;
 }
+.admin-designers-skeleton__card { min-height: 0; }
+.admin-designers-skeleton__toggle { width: 40px; height: 22px; }
+.admin-designers-skeleton__delete { width: 36px; height: 36px; }
+.admin-designers-skeleton__input { min-width: 0; }
+.admin-designers-skeleton__card--source .designers-item__readonly { height: 40px; }
+.admin-designers-skeleton__input-shell { display: flex; align-items: center; flex: 1 1 auto; min-width: 0; height: 40px; padding: 0 14px; border: 1px solid #dbe2eb; border-radius: 12px; background: #fff; }
+.admin-designers-skeleton__value { height: 14px; border-radius: 5px; }
+.admin-designers-skeleton__pill--count { width: 142px; height: 24px; }
+.admin-designers-skeleton__card--source .admin-designers-skeleton__pill { height: 24px; }
+.admin-designers-skeleton__card--source .admin-designers-skeleton__chip { height: 28px; }

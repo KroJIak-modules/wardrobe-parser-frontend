@@ -136,6 +136,10 @@ function prettyHostLabel(rawUrl: string): string {
   }
 }
 
+export function ProductLookupSkeleton() {
+  return <div className="product-create__lookup-skeleton"><SkeletonBlock className="product-create__lookup-skeleton-thumb" /><div className="product-create__lookup-skeleton-body"><SkeletonBlock className="product-create__lookup-skeleton-line" /><SkeletonBlock className="product-create__lookup-skeleton-line product-create__lookup-skeleton-line--short" /></div></div>;
+}
+
 export function AdminProductCreateModal({
   open,
   draft,
@@ -307,13 +311,7 @@ export function AdminProductCreateModal({
               {!sourceDomainError && draft.sourceUrl.trim() ? (
                 <div className="product-create__lookup">
                   {lookup.state === "loading" ? (
-                    <div className="product-create__lookup-skeleton">
-                      <SkeletonBlock className="product-create__lookup-skeleton-thumb" />
-                      <div className="product-create__lookup-skeleton-body">
-                        <SkeletonBlock className="product-create__lookup-skeleton-line" />
-                        <SkeletonBlock className="product-create__lookup-skeleton-line product-create__lookup-skeleton-line--short" />
-                      </div>
-                    </div>
+                    <ProductLookupSkeleton />
                   ) : null}
 
                   {lookup.state === "not_found" ? (

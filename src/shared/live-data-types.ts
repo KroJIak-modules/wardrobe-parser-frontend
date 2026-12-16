@@ -3,7 +3,7 @@ export type SourceMode = "auto" | "manual" | "personal";
 
 /** Фильтр и сортировка списка решений по дедубликации. */
 export type DedupDecisionsQuery = {
-  /** Решение: пусто — все решения, иначе combine/keep_left/keep_right/reject. */
+  /** Решение: пусто — все, иначе combine/keep/reject. */
   action: string;
   /** Сортировка: new — сначала новые, old — сначала старые, action — по типу решения. */
   sort: string;
@@ -153,6 +153,7 @@ export type ServiceProduct = {
   source_category_name: string | null;
   url: string;
   price_summary?: ProductPriceSummary | null;
+  site_sort_price_rub?: number | null;
   pricing_manual_required?: boolean;
   pricing_reason?: string | null;
   pricing_components?: Record<string, unknown>;
@@ -424,8 +425,9 @@ export type WeightMissingProduct = {
   id: number;
   title: string;
   url: string;
-  source_id: number;
-  source_name: string;
+  source_id: number | null;
+  source_name: string | null;
+  image_url?: string | null;
 };
 
 export type WeightRecalcStatus = {

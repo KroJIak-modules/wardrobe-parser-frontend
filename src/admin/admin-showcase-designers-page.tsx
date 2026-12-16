@@ -65,6 +65,15 @@ const DESIGNERS_SKELETON_COLUMNS: ReadonlyArray<{ letter: string; widths: readon
   { letter: "H", widths: [48, 72, 90, 58, 66, 80, 44] },
 ];
 
+export function ShowcaseDesignersDirectorySkeleton() {
+  return <div className="designers-page__grid designers-page__grid--skeleton" aria-busy="true" aria-label="Загрузка дизайнеров">
+    {DESIGNERS_SKELETON_COLUMNS.map((column) => <section key={column.letter} className="designers-page__section designers-page__section--skeleton">
+      <div className="designers-page__section-head"><span className="designers-page__letter-skeleton" aria-hidden="true">{column.letter}</span></div>
+      <ul className="designers-page__list">{column.widths.map((width, rowIndex) => <li key={`${column.letter}-${rowIndex}`}><div className="designers-page__designer designers-page__designer--skeleton" style={{ ["--designer-skeleton-width" as string]: `${width}%` }} aria-hidden="true"><span className="designers-page__designer-skeleton-bar" /></div></li>)}</ul>
+    </section>)}
+  </div>;
+}
+
 export function AdminShowcaseDesignersPage() {
   const location = useLocation();
   const navigate = useNavigate();
@@ -193,30 +202,7 @@ export function AdminShowcaseDesignersPage() {
 
       <div className="designers-page__directory-card">
         {isDirectoryLoading ? (
-          <div className="designers-page__grid designers-page__grid--skeleton" aria-busy="true" aria-label="Загрузка дизайнеров">
-            {DESIGNERS_SKELETON_COLUMNS.map((column) => (
-              <section key={column.letter} className="designers-page__section designers-page__section--skeleton">
-                <div className="designers-page__section-head">
-                  <span className="designers-page__letter-skeleton" aria-hidden="true">
-                    {column.letter}
-                  </span>
-                </div>
-                <ul className="designers-page__list">
-                  {column.widths.map((width, rowIndex) => (
-                    <li key={`${column.letter}-row-${rowIndex}`}>
-                      <div
-                        className="designers-page__designer designers-page__designer--skeleton"
-                        style={{ ["--designer-skeleton-width" as string]: `${width}%` }}
-                        aria-hidden="true"
-                      >
-                        <span className="designers-page__designer-skeleton-bar" />
-                      </div>
-                    </li>
-                  ))}
-                </ul>
-              </section>
-            ))}
-          </div>
+          <ShowcaseDesignersDirectorySkeleton />
         ) : (
           <div className="designers-page__grid" aria-live="polite">
             {groupedEntries.map((group) => (

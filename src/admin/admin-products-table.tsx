@@ -8,7 +8,7 @@ import { ImageWithFallback } from "../shared/image-with-fallback";
 import { buildProductImageSource, productImageWidths } from "../shared/product-image";
 import { getProductPriceSummary } from "../shared/product-pricing";
 import { getProductSourceLabel } from "../shared/product-source-label";
-import { AdminTableSkeleton, AdminTableSkeletonRow } from "../shared/skeleton";
+import { AdminTableSkeletonRow } from "../shared/skeleton";
 import { EmptyState } from "../shared/empty-state";
 import {
   canSwitchAvailabilityToInStock,
@@ -228,10 +228,10 @@ const AdminProductsTableRow = memo(function AdminProductsTableRow({
           ? assignedCatalogsAndFilters.join(", ")
           : ((product.internal_category_name || "").trim() || "—")}
       </td>
-      <td>
+      <td className="products-table-designer-cell">
         <div>{(product.display_designer_name || product.designer_name || product.source_designer_name || "").trim() || "—"}</div>
-        <div className="muted">{(product.source_category_name || "").trim() || "—"}</div>
-        <div className="muted">{sourceTags.length > 0 ? sourceTags.join(", ") : "—"}</div>
+        <div className="muted products-table-designer-cell__truncated" title={(product.source_category_name || "").trim() || "—"}>{(product.source_category_name || "").trim() || "—"}</div>
+        <div className="muted products-table-designer-cell__truncated" title={sourceTags.length > 0 ? sourceTags.join(", ") : "—"}>{sourceTags.length > 0 ? sourceTags.join(", ") : "—"}</div>
       </td>
       <td>
         <div className="status-stack">
@@ -375,11 +375,7 @@ export function AdminProductsTable({
         </thead>
         <tbody>
           {tableLoading ? (
-            <tr>
-              <td colSpan={columnCount}>
-                <AdminTableSkeleton rows={8} cols={columnCount} portraitThumbs />
-              </td>
-            </tr>
+            Array.from({ length: 8 }, (_, index) => <AdminTableSkeletonRow key={index} cols={columnCount} portraitThumbs index={index} />)
           ) : (
             <>
               {tableProducts.map((product) => (
@@ -402,7 +398,7 @@ export function AdminProductsTable({
                   та же высота, поэтому список не прыгает. */}
               {tableLoadingMore
                 ? Array.from({ length: 2 }).map((_, index) => (
-                    <AdminTableSkeletonRow key={`products-loading-more-${index}`} cols={columnCount} portraitThumbs />
+                    <AdminTableSkeletonRow key={`products-loading-more-${index}`} cols={columnCount} portraitThumbs index={index} />
                   ))
                 : null}
             </>

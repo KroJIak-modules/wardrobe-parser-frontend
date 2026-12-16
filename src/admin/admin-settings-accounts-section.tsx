@@ -664,9 +664,9 @@ export function AdminSettingsAccountsSection({ pushToast }: Props) {
             <thead>
               <tr>
                 <th>Логин</th>
+                <th>Пароль</th>
                 <th>Роль</th>
                 <th>Активен</th>
-                <th>Смена пароля</th>
                 <th>Действия</th>
               </tr>
             </thead>
@@ -685,6 +685,39 @@ export function AdminSettingsAccountsSection({ pushToast }: Props) {
                         }));
                       }}
                     />
+                  </td>
+                  <td>
+                    <form
+                      className="admin-accounts-password-row"
+                      onSubmit={(event: FormEvent<HTMLFormElement>) => {
+                        event.preventDefault();
+                        void onResetUserPassword(user.id);
+                      }}
+                    >
+                      <input
+                        type="text"
+                        value={user.login}
+                        readOnly
+                        autoComplete="username"
+                        tabIndex={-1}
+                        aria-hidden="true"
+                        style={{ position: "absolute", opacity: 0, pointerEvents: "none", width: 0, height: 0 }}
+                      />
+                      <input
+                        type="password"
+                        value={passwordDraftByUserId[user.id] || ""}
+                        onChange={(event) => setPasswordDraftByUserId((prev) => ({ ...prev, [user.id]: event.target.value }))}
+                        disabled={busy || user.is_superuser}
+                        placeholder="Новый пароль"
+                        autoComplete="new-password"
+                      />
+                      <button
+                        type="submit"
+                        disabled={busy || user.is_superuser || !(passwordDraftByUserId[user.id] || "").trim()}
+                      >
+                        Сменить
+                      </button>
+                    </form>
                   </td>
                   <td>
                     <select
@@ -734,39 +767,6 @@ export function AdminSettingsAccountsSection({ pushToast }: Props) {
                             : "Пользователь отключён"
                       }
                     />
-                  </td>
-                  <td>
-                    <form
-                      className="admin-accounts-password-row"
-                      onSubmit={(event: FormEvent<HTMLFormElement>) => {
-                        event.preventDefault();
-                        void onResetUserPassword(user.id);
-                      }}
-                    >
-                      <input
-                        type="text"
-                        value={user.login}
-                        readOnly
-                        autoComplete="username"
-                        tabIndex={-1}
-                        aria-hidden="true"
-                        style={{ position: "absolute", opacity: 0, pointerEvents: "none", width: 0, height: 0 }}
-                      />
-                      <input
-                        type="password"
-                        value={passwordDraftByUserId[user.id] || ""}
-                        onChange={(event) => setPasswordDraftByUserId((prev) => ({ ...prev, [user.id]: event.target.value }))}
-                        disabled={busy || user.is_superuser}
-                        placeholder="Новый пароль"
-                        autoComplete="new-password"
-                      />
-                      <button
-                        type="submit"
-                        disabled={busy || user.is_superuser || !(passwordDraftByUserId[user.id] || "").trim()}
-                      >
-                        Сменить
-                      </button>
-                    </form>
                   </td>
                   <td>
                     <div className="admin-accounts-row-actions">

@@ -71,7 +71,7 @@ export function AdminSettingsTab({
     updateAboutText,
     addAboutPhotos,
     removeAboutPhoto,
-    moveAboutPhoto,
+    reorderAboutPhotos,
     addQuestion,
     updateQuestion,
     moveQuestion,
@@ -118,7 +118,6 @@ export function AdminSettingsTab({
             <div className="admin-settings-panel__head">
               <div>
                 <h2>Медиа витрины</h2>
-                <p className="muted">Отдельно собирай набор для компьютерной и мобильной версии. Один блок отвечает за заставку, второй за порядок медиа в карусели.</p>
               </div>
             </div>
             <AdminShowcaseMediaSection
@@ -146,7 +145,7 @@ export function AdminSettingsTab({
           onChangeText={updateAboutText}
           onAddPhotos={addAboutPhotos}
           onRemovePhoto={removeAboutPhoto}
-          onMovePhoto={moveAboutPhoto}
+          onReorderPhotos={reorderAboutPhotos}
         />
       ) : null}
 

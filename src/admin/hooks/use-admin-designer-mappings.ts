@@ -31,6 +31,10 @@ function normalizeRow(row: AdminDesignerSourceRow): AdminDesignerSourceRow {
   };
 }
 
+function normalizeText(value: string | null | undefined): string {
+  return String(value || "").trim().replace(/\s+/g, " ");
+}
+
 function createSignature(rows: readonly AdminDesignerSourceRow[]) {
   return rows
     .map((row) => {
@@ -71,6 +75,8 @@ function createDesignerId() {
 export function useAdminDesignerMappings(tab: string, pushToast: (message: string) => void) {
   const [loading, setLoading] = useState<boolean>(false);
   const [saving, setSaving] = useState<boolean>(false);
+  const [resettingDesignerIds, setResettingDesignerIds] = useState<ReadonlySet<string>>(() => new Set());
+  const [resettingBrandNames, setResettingBrandNames] = useState<ReadonlySet<string>>(() => new Set());
   const [markAllViewedPending, setMarkAllViewedPending] = useState<DesignerViewKind | null>(null);
   const [rows, setRows] = useState<AdminDesignerSourceRow[]>(() => readAdminDesignerMappingsState().rows);
   const [designers, setDesigners] = useState<AdminFinalDesigner[]>(() => readAdminDesignerMappingsState().designers);
@@ -127,29 +133,38 @@ export function useAdminDesignerMappings(tab: string, pushToast: (message: strin
   }, []);
 
   const onToggleIncludeInDesigners = useCallback((sourceBrand: string, includeInDesigners: boolean) => {
-    const previousValue = rows.find((row) => row.source_brand === sourceBrand)?.include_in_designers ?? !includeInDesigners;
+    const previousRow = rows.find((row) => row.source_brand === sourceBrand);
+    const previousValue = previousRow?.include_in_designers ?? !includeInDesigners;
     const requestRevision = (sourceToggleRevisionRef.current.get(sourceBrand) ?? 0) + 1;
     sourceToggleRevisionRef.current.set(sourceBrand, requestRevision);
     draftRevisionRef.current += 1;
-    // Переключение вручную: с этого момента бренд не трогает автоматическое
-    // правило «0 товаров — выключить», поэтому помечаем состояние сразу.
-    setRows((prev) =>
-      prev.map((row) => (row.source_brand === sourceBrand ? { ...row, include_in_designers: includeInDesigners, is_admin_touched: true } : row))
-    );
-    setBaselineRows((prev) =>
-      prev.map((row) => (row.source_brand === sourceBrand ? { ...row, include_in_designers: includeInDesigners, is_admin_touched: true } : row))
-    );
+    const nextEnabled = includeInDesigners && (rows.find((row) => row.source_brand === sourceBrand)?.source_public_product_count ?? 0) > 0;
+    setRows((prev) => prev.map((row) => row.source_brand === sourceBrand
+      ? { ...row, include_in_designers: nextEnabled, is_admin_touched: !includeInDesigners }
+      : row));
+    setBaselineRows((prev) => prev.map((row) => row.source_brand === sourceBrand
+      ? { ...row, include_in_designers: nextEnabled, is_admin_touched: !includeInDesigners }
+      : row));
 
-    void setAdminDesignerSourceEnabled(sourceBrand, includeInDesigners).catch((error) => {
+    void setAdminDesignerSourceEnabled(sourceBrand, includeInDesigners).then((actualEnabled) => {
+      if (sourceToggleRevisionRef.current.get(sourceBrand) !== requestRevision) return;
+      const update = (row: AdminDesignerSourceRow) => row.source_brand === sourceBrand
+        ? { ...row, include_in_designers: actualEnabled, is_admin_touched: !includeInDesigners }
+        : row;
+      setRows((prev) => prev.map(update));
+      setBaselineRows((prev) => prev.map(update));
+    }).catch((error) => {
       if (sourceToggleRevisionRef.current.get(sourceBrand) !== requestRevision) {
         return;
       }
       draftRevisionRef.current += 1;
       setRows((prev) =>
-        prev.map((row) => (row.source_brand === sourceBrand ? { ...row, include_in_designers: previousValue } : row))
+        prev.map((row) => (row.source_brand === sourceBrand ? { ...row, include_in_designers: previousValue, is_admin_touched: Boolean(previousRow?.is_admin_touched) } : row))
       );
       setBaselineRows((prev) =>
-        prev.map((row) => (row.source_brand === sourceBrand ? { ...row, include_in_designers: previousValue } : row))
+        prev.map((row) => row.source_brand === sourceBrand
+          ? { ...row, include_in_designers: previousValue, is_admin_touched: Boolean(previousRow?.is_admin_touched) }
+          : row)
       );
       pushToast(error instanceof Error ? error.message : "Не удалось изменить видимость дизайнера");
     });
@@ -210,21 +225,42 @@ export function useAdminDesignerMappings(tab: string, pushToast: (message: strin
       saveTimeoutRef.current = null;
     }
     await persistInFlightRef.current;
-    setSaving(true);
+    setResettingDesignerIds((current) => new Set(current).add(designerId));
     try {
+      const designerName = normalizeText(designers.find((item) => item.id === designerId)?.name);
+      const linkedSourceNames = new Set(rows.filter((row) => normalizeText(row.designer_name) === designerName).map((row) => row.source_brand));
+      setResettingBrandNames((current) => new Set([...current, ...linkedSourceNames]));
       const nextPayload = await resetAdminDesignerManualState(designerId);
-      const nextRows = nextPayload.rows.map(normalizeRow);
+      const nextRowsByBrand = new Map(nextPayload.rows.map((row) => [row.source_brand, normalizeRow(row)]));
       const nextDesigners = nextPayload.designers.map(normalizeDesigner);
-      setRows(nextRows);
-      setDesigners(nextDesigners);
-      setBaselineRows(nextRows);
-      setBaselineDesigners(nextDesigners);
+      for (const row of nextPayload.rows) {
+        const next = normalizeRow(row);
+        setRows((current) => current.map((item) => item.source_brand === next.source_brand ? { ...item, ...next } : item));
+      }
+      setBaselineRows((current) => current.map((row) => linkedSourceNames.has(row.source_brand) && nextRowsByBrand.has(row.source_brand)
+        ? { ...row, ...nextRowsByBrand.get(row.source_brand)! }
+        : row));
+      setDesigners((current) => current.map((item) => (
+        item.id === designerId ? (nextDesigners.find((next) => next.id === designerId) || item) : item
+      )));
+      setBaselineDesigners((current) => current.map((item) => (
+        item.id === designerId ? (nextDesigners.find((next) => next.id === designerId) || item) : item
+      )));
     } catch (error) {
       pushToast(error instanceof Error ? error.message : "Не удалось сбросить состояние дизайнера");
     } finally {
-      setSaving(false);
+      setResettingDesignerIds((current) => {
+        const next = new Set(current);
+        next.delete(designerId);
+        return next;
+      });
+      setResettingBrandNames((current) => {
+        const next = new Set(current);
+        for (const sourceBrand of rows.filter((row) => normalizeText(row.designer_name) === normalizeText(designers.find((item) => item.id === designerId)?.name)).map((row) => row.source_brand)) next.delete(sourceBrand);
+        return next;
+      });
     }
-  }, [pushToast]);
+  }, [designers, pushToast, rows]);
 
   const onMarkAllViewed = useCallback(async (kind: DesignerViewKind) => {    if (markAllViewedPending) {
       return;
@@ -340,7 +376,7 @@ export function useAdminDesignerMappings(tab: string, pushToast: (message: strin
   );
 
   useEffect(() => {
-    if (tab !== "designers" || loading || saving || !hasUnsavedChanges || hasInvalidRows || hasInvalidDesigners) {
+    if (tab !== "designers" || loading || saving || resettingDesignerIds.size > 0 || !hasUnsavedChanges || hasInvalidRows || hasInvalidDesigners) {
       return;
     }
 
@@ -365,7 +401,7 @@ export function useAdminDesignerMappings(tab: string, pushToast: (message: strin
         saveTimeoutRef.current = null;
       }
     };
-  }, [designers, hasInvalidDesigners, hasInvalidRows, hasUnsavedChanges, loading, persistState, rows, saving, tab]);
+  }, [designers, hasInvalidDesigners, hasInvalidRows, hasUnsavedChanges, loading, persistState, resettingDesignerIds, rows, saving, tab]);
 
   useEffect(() => {
     return () => {
@@ -378,6 +414,8 @@ export function useAdminDesignerMappings(tab: string, pushToast: (message: strin
   return {
     loading,
     saving,
+    resettingDesignerIds,
+    resettingBrandNames,
     rows,
     designers,
     markAllViewedPending,

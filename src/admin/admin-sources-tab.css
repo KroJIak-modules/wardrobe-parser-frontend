@@ -23,6 +23,7 @@
 .sources-order-table {
   display: flex;
   flex-direction: column;
+  overflow-x: auto;
 }
 
 .sources-order-table__head {
@@ -38,7 +39,8 @@
 
 .sources-order-table__row {
   display: grid;
-  grid-template-columns: 46px 52px 64px minmax(260px, 1.6fr) 120px 118px;
+  grid-template-columns: 46px 52px 64px minmax(260px, 1.6fr) 110px 110px 180px;
+  min-width: 900px;
   gap: 0;
   align-items: center;
   min-height: 72px;
@@ -57,7 +59,7 @@
 
 /* Без права на редактирование колонок перетаскивания и сдвига нет. */
 .sources-order-table__row--compact {
-  grid-template-columns: 64px minmax(260px, 1.6fr) 120px 118px;
+  grid-template-columns: 64px minmax(260px, 1.6fr) 110px 110px 180px;
 }
 
 .sources-order-table__row:not(.sources-order-table__row--head) {
@@ -103,6 +105,12 @@
 .sources-order-table__cell--count,
 .sources-order-table__cell--mode {
   justify-self: center;
+}
+
+.sources-order-table__cell--sync {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .sources-order-handle {

@@ -956,7 +956,7 @@ function ManualProductList({
   );
 }
 
-function ManualProductListSkeleton({ rows = 2 }: { rows?: number }) {
+export function ManualProductListSkeleton({ rows = 2 }: { rows?: number }) {
   return (
     <div className="manual-product-list-skeleton" aria-hidden="true">
       {Array.from({ length: rows }).map((_, index) => (

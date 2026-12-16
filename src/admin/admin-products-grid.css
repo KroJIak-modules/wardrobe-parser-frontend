@@ -30,7 +30,11 @@
 .admin .admin-products-grid__statuses > .status-pill { box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center; flex: 1 1 0; width: auto; min-width: 0; min-height: 24px; padding: 2px 1px; font-size: clamp(8px, 0.8vw, 11px); line-height: 1; text-align: center; white-space: nowrap; }
 .admin-products-grid__statuses > span.status-pill { user-select: none; }
 .admin-products-grid__skeleton { position: relative; overflow: hidden; border: 1px solid #e7ebf0; border-radius: 8px; background: #fff; }
-.admin-products-grid__skeleton::before { content: ""; display: block; aspect-ratio: 3 / 4; background: linear-gradient(100deg, #eef1f4 25%, #f8f9fa 38%, #eef1f4 55%); background-size: 220% 100%; animation: admin-products-grid-skeleton 1.15s ease-in-out infinite; }
-.admin-products-grid__skeleton::after { content: ""; position: absolute; left: 10px; right: 10px; top: calc(75% + 22px); height: 54px; border-radius: 5px; background: linear-gradient(#eef1f4 0 9px, transparent 9px 16px, #eef1f4 16px 29px, transparent 29px 36px, #eef1f4 36px 46px, transparent 46px); }
+.admin-products-grid__skeleton-photo { width: 100%; aspect-ratio: 3 / 4; }
+.admin-products-grid__skeleton-line { height: 14px; }
+.admin-products-grid__skeleton-title { height: 20px; }
+.admin-products-grid__skeleton-price { width: 45%; height: 17px; }
+.admin-products-grid__skeleton-status { flex: 1; height: 24px; border-radius: 999px; }
+.admin-products-grid__skeleton-button { width: 32px; height: 32px; border-radius: 8px; }
 @keyframes admin-products-grid-skeleton { from { background-position: 100% 0; } to { background-position: -20% 0; } }
 @media (max-width: 600px) { .admin-products-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 4px; } .admin-products-grid__body { padding: 8px 6px; } .admin .admin-products-grid__statuses > .status-pill { font-size: 8px; } /* Между кнопками плашке не поместиться: на мобильном она уходит в левый верхний угол карточки, внутри её границ. */ .admin-products-grid__card { position: relative; } .admin-products-grid__badges { position: absolute; top: 8px; left: 8px; z-index: 2; } .admin-products-grid .products-table-icon-btn { width: 30px; min-width: 30px; height: 30px; min-height: 30px; } }

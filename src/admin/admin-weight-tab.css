@@ -1,0 +1,7 @@
+.admin .weight-rule-create-row { grid-template-columns: minmax(110px, 180px) auto auto; align-items: end; justify-content: start; }
+.weight-rule-create-field { display: grid; gap: 6px; min-width: 0; color: #667085; font-size: 13px; }
+.weight-rule-create-field input { width: 100%; }
+.admin .admin-weight-tab .weight-rule-create-row > * { width: auto; min-width: 0; }
+.admin .admin-weight-tab .weight-rule-create-row > label { width: 100%; }
+.weight-rule-right .tag--with-action { padding-right: 3px; }
+@media (max-width: 760px) { .admin .weight-rule-create-row { grid-template-columns: 1fr; } }

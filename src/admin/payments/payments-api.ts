@@ -11,12 +11,16 @@ export type PaymentDraft = {
   address: string;
 };
 
-export type Payment = PaymentDraft & {
+export type Payment = Omit<PaymentDraft, "email" | "phone" | "customer_name" | "address"> & {
   id: number | string;
   order_number: string;
   status: string;
   payment_url: string | null;
   created_at: string;
+  email: string | null;
+  phone: string | null;
+  customer_name: string | null;
+  address: string | null;
 };
 
 export type PaymentList = { items: Payment[]; total: number };

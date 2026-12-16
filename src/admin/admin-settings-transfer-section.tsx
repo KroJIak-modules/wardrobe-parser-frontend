@@ -1,6 +1,5 @@
 import type { ChangeEvent, RefObject } from "react";
 import { AdminModal } from "../shared/admin-modal";
-import { AdminSectionSkeleton } from "../shared/skeleton";
 
 type Props = {
   settingsExportInProgress: boolean;
@@ -44,7 +43,6 @@ export function AdminSettingsTransferSection({
   }
   return (
     <>
-      {settingsExportInProgress || settingsImportInProgress || settingsResetInProgress ? <AdminSectionSkeleton rows={2} /> : null}
       <p className="muted">
         Экспортируются переносимые настройки: роли и права, ценообразование вместе с тарифами поставщиков и правилами SVC,
         источники и их конфигурация, правила веса, структура каталога (фильтры, категории витрины, кастомные каталоги),
