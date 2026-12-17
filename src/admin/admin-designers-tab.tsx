@@ -211,7 +211,6 @@ export function AdminDesignersTab({
       );
       const enabledSourceCount = linkedRows.filter((row) => row.include_in_designers).length;
       const allIncluded = linkedRows.length > 0 && enabledSourceCount === linkedRows.length;
-      const partiallyIncluded = enabledSourceCount > 0 && enabledSourceCount < linkedRows.length;
       // Ручное состояние брендов: автоматическое правило их больше не трогает.
       const hasManualState = linkedRows.some((row) => row.is_admin_touched);
 
@@ -229,7 +228,6 @@ export function AdminDesignersTab({
         ),
         enabledSourceCount,
         allIncluded,
-        partiallyIncluded,
         hasManualState,
       };
     });
@@ -543,8 +541,6 @@ export function AdminDesignersTab({
                         className="designers-item__toggle"
                         title={canEditDesigners ? undefined : "Нужно право «Редактирование»"}
                         ariaLabel="Включить дизайнера в витрину"
-                        status={item.partiallyIncluded ? "Частично включено" : undefined}
-                        statusTone="warn"
                       />
                       {canEditDesigners ? (
                         <button

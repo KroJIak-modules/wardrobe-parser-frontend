@@ -1,7 +1,5 @@
 import type { ReactNode } from "react";
 
-export type ToggleSwitchStatusTone = "ok" | "warn" | "muted" | "info";
-
 export type ToggleSwitchProps = {
   /** Текущее состояние: переключатель сам показывает «включено/выключено». */
   checked: boolean;
@@ -11,12 +9,6 @@ export type ToggleSwitchProps = {
    * Текст «Включен/Выключен» здесь не нужен — состояние читается с переключателя.
    */
   label?: ReactNode;
-  /**
-   * Статус рядом с переключателем. Нужен только там, где состояние нельзя
-   * прочитать с самого переключателя (например, «Частично включено»).
-   */
-  status?: ReactNode;
-  statusTone?: ToggleSwitchStatusTone;
   disabled?: boolean;
   title?: string;
   /** Подпись для скринридера, если нет видимой подписи. */
@@ -31,15 +23,12 @@ export type ToggleSwitchProps = {
  *
  * Единый компонент вместо повторяющейся разметки `.ui-switch`: состояние
  * читается визуально (зелёный трек — включено, серый — выключено), поэтому
- * рядом с ним нет текста «Включен/Выключен». Подпись называет объект, а
- * `status` используется для неоднозначных состояний.
+ * рядом с ним нет текста «Включен/Выключен». Подпись называет объект.
  */
 export function ToggleSwitch({
   checked,
   onChange,
   label,
-  status,
-  statusTone = "muted",
   disabled,
   title,
   ariaLabel,
@@ -61,7 +50,6 @@ export function ToggleSwitch({
         <span className="ui-switch-thumb" />
       </span>
       {label ? <span className="ui-switch-text">{label}</span> : null}
-      {status ? <span className={`ui-switch-status ui-switch-status--${statusTone}`}>{status}</span> : null}
     </label>
   );
 }
