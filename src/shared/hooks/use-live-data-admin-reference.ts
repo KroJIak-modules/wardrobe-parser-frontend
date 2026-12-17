@@ -119,6 +119,7 @@ export function useLiveDataAdminReference(onError: (message: string) => void) {
   const dedupCandidatesLoadPromiseRef = useRef<Promise<void> | null>(null);
   const dedupDecisionsLoadPromiseRef = useRef<Promise<void> | null>(null);
   const dedupDecisionCountLoadPromiseRef = useRef<Promise<void> | null>(null);
+  const dedupDecisionsRequestRef = useRef<number>(0);
 
   const fetchDedupCandidates = useCallback(async () => {
     setLoadingDedupCandidates(true);
@@ -159,11 +160,15 @@ export function useLiveDataAdminReference(onError: (message: string) => void) {
   }, [onError]);
 
   const fetchDedupDecisions = useCallback(async () => {
+    const requestId = dedupDecisionsRequestRef.current + 1;
+    dedupDecisionsRequestRef.current = requestId;
     setLoadingDedupDecisions(true);
     try {
       const payload = await apiJson<{ items: DedupDecision[]; has_more?: boolean; total?: number; limit?: number; offset?: number }>(
         `${API_BASE}/dedup/decisions?limit=${DEDUP_PAGE_SIZE}&offset=0&${buildDedupDecisionsQuery(dedupDecisionsQuery)}`
       );
+      // Ответ по устаревшим фильтрам не должен подменять текущий список.
+      if (requestId !== dedupDecisionsRequestRef.current) return;
       const items = (payload.items || []).map((item) => ({
         ...item,
         members: Array.isArray(item.members) ? item.members.map((member) => normalizeServiceProduct(member as never)) : [],
@@ -174,9 +179,13 @@ export function useLiveDataAdminReference(onError: (message: string) => void) {
       setDedupDecisionsOffset(items.length);
       setDedupDecisionsHasMore(Boolean(payload.has_more));
     } catch (e) {
-      onError(e instanceof Error ? e.message : "Unknown error");
+      if (requestId === dedupDecisionsRequestRef.current) {
+        onError(e instanceof Error ? e.message : "Unknown error");
+      }
     } finally {
-      setLoadingDedupDecisions(false);
+      if (requestId === dedupDecisionsRequestRef.current) {
+        setLoadingDedupDecisions(false);
+      }
     }
   }, [dedupDecisionsQuery, onError]);
 
@@ -184,7 +193,9 @@ export function useLiveDataAdminReference(onError: (message: string) => void) {
     if (dedupDecisionCountLoadPromiseRef.current) return dedupDecisionCountLoadPromiseRef.current;
     const request = (async () => {
       try {
-        const payload = await apiJson<{ total?: number }>(`${API_BASE}/dedup/decisions/count`);
+        const action = String(dedupDecisionsQuery.action || "").trim();
+        const countQuery = action ? `?action=${encodeURIComponent(action)}` : "";
+        const payload = await apiJson<{ total?: number }>(`${API_BASE}/dedup/decisions/count${countQuery}`);
         setDedupDecisionsTotal(Number(payload?.total || 0));
       } catch (e) {
         onError(e instanceof Error ? e.message : "Unknown error");
@@ -194,7 +205,7 @@ export function useLiveDataAdminReference(onError: (message: string) => void) {
     });
     dedupDecisionCountLoadPromiseRef.current = request;
     return request;
-  }, [onError]);
+  }, [dedupDecisionsQuery, onError]);
 
   const loadMoreDedupCandidates = useCallback(async () => {
     if (loadingMoreDedupCandidates || !dedupCandidatesHasMore) return;
@@ -238,7 +249,6 @@ export function useLiveDataAdminReference(onError: (message: string) => void) {
         const toAdd = nextItems.filter((item) => !known.has(item.pair_key));
         return [...prev, ...toAdd];
       });
-      setDedupDecisionsTotal(Number(payload.total || 0));
       setDedupDecisionsOffset((prev) => prev + nextItems.length);
       setDedupDecisionsHasMore(Boolean(payload.has_more));
     } finally {
@@ -270,7 +280,9 @@ export function useLiveDataAdminReference(onError: (message: string) => void) {
     return request;
   }, [fetchDedupDecisions]);
 
-  // Смена фильтра или сортировки перечитывает список решений с нуля.
+  // Смена фильтра или сортировки всегда перечитывает список решений с нуля.
+  // Запрос не дедуплицируется: иначе смена фильтра во время загрузки
+  // осталась бы без ответа и список показывал бы чужие решения.
   const dedupDecisionsQueryRef = useRef(dedupDecisionsQuery);
   useEffect(() => {
     const previous = dedupDecisionsQueryRef.current;
@@ -278,8 +290,13 @@ export function useLiveDataAdminReference(onError: (message: string) => void) {
       return;
     }
     dedupDecisionsQueryRef.current = dedupDecisionsQuery;
-    void refreshDedupDecisionsOnly();
-  }, [dedupDecisionsQuery, refreshDedupDecisionsOnly]);
+    // Старые строки относятся к прошлому фильтру: убираем их, чтобы
+    // во время загрузки был виден скелетон, а не чужие решения.
+    setDedupDecisions([]);
+    setDedupDecisionsOffset(0);
+    setDedupDecisionsHasMore(true);
+    void fetchDedupDecisions();
+  }, [dedupDecisionsQuery, fetchDedupDecisions]);
 
   const refreshPricingOnly = useCallback(async () => {
     const payload = await apiJson<PricingSettings>(`${API_BASE}/settings/pricing`);

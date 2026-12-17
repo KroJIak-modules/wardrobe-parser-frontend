@@ -127,6 +127,7 @@ return (
             className="dedup-filter-select"
             value={dedupDecisionsQuery.action}
             disabled={dedupDecisionsQuery.sort === "action"}
+            title={dedupDecisionsQuery.sort === "action" ? "Сортировка по типу решения отключает фильтр по решению" : undefined}
             onChange={(event) => setDedupDecisionsQuery({ ...dedupDecisionsQuery, action: event.target.value })}
           >
             {DECISION_FILTERS.map((option) => (
@@ -146,6 +147,9 @@ return (
             ))}
           </select>
         </label>
+        {dedupDecisionsQuery.sort === "action" ? (
+          <span className="dedup-filters__hint">Сортировка по типу решения отключает фильтр по решению</span>
+        ) : null}
       </div>
       <div className="dedup-list">
         {loadingDedupDecisions && dedupDecisions.length === 0 ? <AdminDedupSkeleton rows={4} variant="decisions" /> : null}
