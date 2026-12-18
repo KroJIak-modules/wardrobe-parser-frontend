@@ -1,12 +1,22 @@
 import { useRef, type ChangeEvent } from "react";
 import { RotateCcw, Trash2 } from "lucide-react";
 import { IconPlus } from "../shared/mono-icons";
+import { AdminImageWithSkeleton } from "./admin-content-image";
+import { MediaAddCardSkeleton } from "./admin-showcase-media-section";
+import {
+  AdminSettingsInputFieldSkeleton,
+  AdminSettingsLabelSkeleton,
+  AdminSettingsLineSkeleton,
+  AdminSettingsPanelTitleSkeleton,
+  AdminSettingsTextareaFieldSkeleton,
+  SkeletonBlock,
+} from "../shared/skeleton";
 import type { AdminNotificationDraft, AdminNotificationItem } from "./hooks/use-admin-site-content";
 
 type Props = {
   draft: AdminNotificationDraft;
   items: AdminNotificationItem[];
-  loading?: boolean;
+  readOnly?: boolean;
   dirty?: boolean;
   saving?: boolean;
   uploadingImage?: boolean;
@@ -35,10 +45,76 @@ function formatNotificationDate(value: string): string {
   });
 }
 
+export function AdminSettingsNotificationSkeleton() {
+  return (
+    <div className="admin-settings-pane admin-settings-split-grid admin-settings-notifications-grid" aria-hidden="true">
+      <section className="card admin-settings-panel">
+        <div className="admin-settings-panel__head">
+          <div>
+            <AdminSettingsPanelTitleSkeleton />
+          </div>
+        </div>
+        <div className="admin-settings-notification-form">
+          <div className="admin-settings-form-grid">
+            <AdminSettingsInputFieldSkeleton />
+            <AdminSettingsTextareaFieldSkeleton />
+            <div className="admin-settings-form-grid admin-settings-form-grid--two">
+              <AdminSettingsInputFieldSkeleton />
+              <AdminSettingsInputFieldSkeleton />
+            </div>
+          </div>
+          <div className="admin-settings-field admin-settings-notification-photo">
+            <AdminSettingsLabelSkeleton />
+            <div className="admin-settings-notification-image">
+              <div className="showcase-media-editor__add-card admin-settings-notification-image__add">
+                <MediaAddCardSkeleton />
+              </div>
+            </div>
+          </div>
+          <div className="admin-settings-notification-form__actions">
+            <SkeletonBlock className="admin-settings-skeleton-btn" />
+          </div>
+        </div>
+      </section>
+
+      <section className="card admin-settings-panel">
+        <div className="admin-settings-panel__head">
+          <div>
+            <AdminSettingsPanelTitleSkeleton variant="medium" />
+          </div>
+        </div>
+        <div className="admin-settings-notification-list">
+          {Array.from({ length: 3 }).map((_, index) => (
+            <article key={`notification-skeleton-${index}`} className="admin-settings-notification-card">
+              <div className="admin-settings-notification-card__media">
+                <SkeletonBlock className="admin-settings-skeleton-fill" />
+              </div>
+              <div className="admin-settings-notification-card__content">
+                <div>
+                  <AdminSettingsLineSkeleton width={`${42 + index * 11}%`} height={15} radius={6} />
+                  <AdminSettingsLineSkeleton width={54} height={11} />
+                </div>
+                <AdminSettingsLineSkeleton width="94%" height={11} />
+                <AdminSettingsLineSkeleton width="68%" height={11} />
+                <AdminSettingsLineSkeleton width={`${58 + index * 12}px`} height={11} />
+              </div>
+              <div className="admin-settings-notification-card__actions">
+                {[0, 1].map((buttonIndex) => (
+                  <SkeletonBlock key={buttonIndex} style={{ width: 34, height: 34, borderRadius: "50%" }} />
+                ))}
+              </div>
+            </article>
+          ))}
+        </div>
+      </section>
+    </div>
+  );
+}
+
 export function AdminSettingsNotificationSection({
   draft,
   items,
-  loading = false,
+  readOnly = false,
   dirty = false,
   saving = false,
   uploadingImage = false,
@@ -50,7 +126,7 @@ export function AdminSettingsNotificationSection({
   onDelete,
 }: Props) {
   const inputRef = useRef<HTMLInputElement | null>(null);
-  const busy = loading || saving || uploadingImage || actionId !== null;
+  const busy = readOnly || saving || uploadingImage || actionId !== null;
 
   const onPickFile = (event: ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0] ?? null;
@@ -77,7 +153,7 @@ export function AdminSettingsNotificationSection({
                 className="input"
                 value={draft.title}
                 onChange={(event) => onChange({ title: event.target.value })}
-                disabled={loading}
+                disabled={readOnly}
               />
             </label>
 
@@ -86,7 +162,7 @@ export function AdminSettingsNotificationSection({
               <textarea
                 value={draft.description}
                 onChange={(event) => onChange({ description: event.target.value })}
-                disabled={loading}
+                disabled={readOnly}
               />
             </label>
 
@@ -97,7 +173,7 @@ export function AdminSettingsNotificationSection({
                   className="input"
                   value={draft.buttonText}
                   onChange={(event) => onChange({ buttonText: event.target.value })}
-                  disabled={loading}
+                  disabled={readOnly}
                 />
               </label>
 
@@ -107,7 +183,7 @@ export function AdminSettingsNotificationSection({
                   className="input"
                   value={draft.buttonUrl}
                   onChange={(event) => onChange({ buttonUrl: event.target.value })}
-                  disabled={loading}
+                  disabled={readOnly}
                 />
               </label>
             </div>
@@ -118,7 +194,7 @@ export function AdminSettingsNotificationSection({
               <div className="admin-settings-notification-image">
                 {draft.imagePreviewUrl ? (
                   <div className="admin-settings-notification-image__preview">
-                    <img src={draft.imagePreviewUrl} alt="" />
+                    <AdminImageWithSkeleton src={draft.imagePreviewUrl} alt="" />
                   </div>
                 ) : (
                   <button type="button" className="showcase-media-editor__add-card admin-settings-notification-image__add" onClick={() => inputRef.current?.click()} disabled={busy}>
@@ -153,7 +229,7 @@ export function AdminSettingsNotificationSection({
             items.map((item) => (
               <article key={item.id} className="admin-settings-notification-card">
                 <div className="admin-settings-notification-card__media">
-                  {item.imagePreviewUrl ? <img src={item.imagePreviewUrl} alt="" /> : null}
+                  {item.imagePreviewUrl ? <AdminImageWithSkeleton src={item.imagePreviewUrl} alt="" /> : null}
                 </div>
                 <div className="admin-settings-notification-card__content">
                   <div>

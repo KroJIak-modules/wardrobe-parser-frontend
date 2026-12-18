@@ -74,7 +74,6 @@ type Props = {
   updateSourceDisplaySettings: (key: string, payload: { description_mode?: "hidden" | "text"; show_images?: boolean; clean_public_titles?: boolean }) => Promise<{ ok: boolean; message: string }>;
   autoSyncPeriodMinutes: number;
   autoSyncNextRunAt: string | null;
-  autoSyncLastError: string | null;
   updateAdminUiSettings: (payload: { auto_sync_period_minutes?: number }) => Promise<{ ok: boolean; message: string }>;
   canEditSync: boolean;
   canReadSync: boolean;
@@ -293,7 +292,6 @@ export function AdminSourcesTab({
   updateSourceDisplaySettings,
   autoSyncPeriodMinutes,
   autoSyncNextRunAt,
-  autoSyncLastError,
   updateAdminUiSettings,
   canEditSync,
   canReadSync,
@@ -824,12 +822,6 @@ export function AdminSourcesTab({
             <span className="muted">Следующая синхронизация через</span>
             <strong>{formatCountdown(secondsToNextRun)}</strong>
           </div>
-          {autoSyncLastError ? (
-            <div className="admin-sync-next-run__item admin-sync-next-run__item--error">
-              <span className="muted">Последняя ошибка</span>
-              <strong>{autoSyncLastError}</strong>
-            </div>
-          ) : null}
         </div>
       </div>
       ) : null}

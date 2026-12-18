@@ -558,6 +558,7 @@
 }
 
 .admin-settings-notification-card__media {
+  position: relative;
   aspect-ratio: 510 / 350;
   overflow: hidden;
   border-radius: 10px;

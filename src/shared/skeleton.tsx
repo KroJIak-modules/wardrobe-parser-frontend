@@ -13,6 +13,98 @@ export function SkeletonBlock({
   return <div className={cls} aria-hidden="true" style={style}>{children}</div>;
 }
 
+export function AdminSettingsPanelTitleSkeleton({ variant = "default" }: { variant?: "default" | "medium" | "short" }) {
+  const modifier = variant === "medium"
+    ? " admin-settings-skeleton-title--medium"
+    : variant === "short"
+      ? " admin-settings-skeleton-title--short"
+      : "";
+  return <SkeletonBlock className={`admin-settings-skeleton-title${modifier}`} />;
+}
+
+export function AdminSettingsLineSkeleton({
+  width,
+  height,
+  radius,
+}: {
+  width?: number | string;
+  height?: number;
+  radius?: number;
+}) {
+  const style: CSSProperties = {};
+  if (width !== undefined) style.width = width;
+  if (height !== undefined) style.height = height;
+  if (radius !== undefined) style.borderRadius = radius;
+  return <SkeletonBlock className="admin-settings-skeleton-line" style={Object.keys(style).length ? style : undefined} />;
+}
+
+export function AdminSettingsLabelSkeleton({
+  small = false,
+  width,
+}: {
+  small?: boolean;
+  width?: number | string;
+}) {
+  return (
+    <SkeletonBlock
+      className={small
+        ? "admin-settings-skeleton-label admin-settings-skeleton-label--small"
+        : "admin-settings-skeleton-label"}
+      style={width === undefined ? undefined : { width }}
+    />
+  );
+}
+
+export function AdminSettingsInputFieldSkeleton({
+  small = false,
+  width,
+  className = "admin-settings-field",
+}: {
+  small?: boolean;
+  width?: number | string;
+  className?: string;
+}) {
+  return (
+    <div className={className}>
+      <AdminSettingsLabelSkeleton small={small} width={width} />
+      <SkeletonBlock className="admin-settings-skeleton-input" />
+    </div>
+  );
+}
+
+function AdminSettingsTextareaSkeleton({
+  lines = ["94%", "88%", "72%"],
+}: {
+  lines?: Array<string | null>;
+}) {
+  return (
+    <div className="admin-settings-skeleton-textarea">
+      {lines.map((width, index) => (
+        width === null ? (
+          <div key={`skeleton-gap-${index}`} className="admin-settings-skeleton-gap" />
+        ) : (
+          <AdminSettingsLineSkeleton key={`skeleton-line-${index}`} width={width} height={12} />
+        )
+      ))}
+    </div>
+  );
+}
+
+export function AdminSettingsTextareaFieldSkeleton({
+  lines,
+  className = "admin-settings-field",
+}: {
+  lines?: Array<string | null>;
+  className?: string;
+}) {
+  return (
+    <div className={className}>
+      <AdminSettingsLabelSkeleton />
+      <AdminSettingsTextareaSkeleton lines={lines} />
+    </div>
+  );
+}
+
 export function AdminSectionSkeleton({ rows = 4 }: { rows?: number }) {
   return (
     <div className="admin-skeleton-stack" aria-hidden="true">
@@ -466,40 +558,6 @@ export function AdminWeightSkeleton() {
           </table>
         </div>
       </section>
-    </div>
-  );
-}
-
-export function AdminSettingsSkeleton() {
-  return (
-    <div className="admin-settings-skeleton" aria-hidden="true">
-      <div className="pricing-settings-grid" style={{ marginBottom: "1rem" }}>
-        {Array.from({ length: 2 }).map((_, idx) => (
-          <div key={`settings-field-skeleton-${idx}`} className="pricing-settings-field">
-            <SkeletonBlock className="admin-settings-skeleton-line admin-settings-skeleton-line--label" />
-            <SkeletonBlock className="admin-settings-skeleton-input" />
-          </div>
-        ))}
-      </div>
-      <SkeletonBlock className="admin-settings-skeleton-line" />
-      <div className="admin-settings-split-grid">
-        {Array.from({ length: 2 }).map((_, viewportIdx) => (
-          <div key={`settings-showcase-viewport-skeleton-${viewportIdx}`} className="pricing-settings-field">
-            <SkeletonBlock className="admin-settings-skeleton-line admin-settings-skeleton-line--label" />
-            <SkeletonBlock className="admin-settings-skeleton-input" />
-            <div className="pricing-settings-grid">
-              {Array.from({ length: 3 }).map((__, itemIdx) => (
-                <SkeletonBlock key={`settings-showcase-skeleton-${viewportIdx}-${itemIdx}`} className="admin-settings-skeleton-input" />
-              ))}
-            </div>
-          </div>
-        ))}
-      </div>
-      <div className="settings-transfer-actions">
-        <SkeletonBlock className="admin-settings-skeleton-btn" />
-        <SkeletonBlock className="admin-settings-skeleton-btn" />
-      </div>
-      <SkeletonBlock className="admin-settings-skeleton-line admin-settings-skeleton-line--short" />
     </div>
   );
 }

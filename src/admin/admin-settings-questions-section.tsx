@@ -2,19 +2,61 @@ import { useState } from "react";
 import { ChevronDown, ChevronUp } from "lucide-react";
 import type { AdminQuestionDraft } from "./hooks/use-admin-site-content";
 import { ToggleSwitch } from "../shared/toggle-switch";
+import {
+  AdminSettingsLineSkeleton,
+  AdminSettingsPanelTitleSkeleton,
+  SkeletonBlock,
+} from "../shared/skeleton";
 
 type Props = {
   questions: AdminQuestionDraft[];
-  loading?: boolean;
+  readOnly?: boolean;
   onAddQuestion: () => string;
   onUpdateQuestion: (questionId: string, patch: Partial<AdminQuestionDraft>) => void;
   onMoveQuestion: (questionId: string, direction: -1 | 1) => void;
   onDeleteQuestion: (questionId: string) => void;
 };
 
+export function AdminSettingsQuestionsSkeleton() {
+  return (
+    <div className="admin-settings-pane" aria-hidden="true">
+      <section className="card admin-settings-panel">
+        <div className="admin-settings-panel__head">
+          <div>
+            <AdminSettingsPanelTitleSkeleton />
+          </div>
+          <div className="admin-settings-panel__actions">
+            <SkeletonBlock className="admin-settings-skeleton-btn" />
+          </div>
+        </div>
+        <div className="admin-settings-question-list">
+          {Array.from({ length: 5 }).map((_, index) => (
+            <div key={`question-skeleton-${index}`} className="admin-settings-question">
+              <div className="admin-settings-question__header">
+                <div className="admin-settings-question__move">
+                  {[0, 1].map((buttonIndex) => (
+                    <SkeletonBlock key={buttonIndex} style={{ width: 32, height: 22, borderRadius: 4 }} />
+                  ))}
+                </div>
+                <div className="admin-settings-question__head">
+                  <div className="admin-settings-question__title-wrap" style={{ flex: 1, minWidth: 0 }}>
+                    <AdminSettingsLineSkeleton width={`${38 + ((index * 17) % 32)}%`} height={16} radius={6} />
+                    <AdminSettingsLineSkeleton width={`${24 + ((index * 11) % 18)}%`} height={12} />
+                  </div>
+                  <SkeletonBlock style={{ width: 20, height: 20, borderRadius: 6, flex: "none" }} />
+                </div>
+              </div>
+            </div>
+          ))}
+        </div>
+      </section>
+    </div>
+  );
+}
+
 export function AdminSettingsQuestionsSection({
   questions,
-  loading = false,
+  readOnly = false,
   onAddQuestion,
   onUpdateQuestion,
   onMoveQuestion,
@@ -36,7 +78,7 @@ export function AdminSettingsQuestionsSection({
           <div className="admin-settings-panel__actions">
             <button
               type="button"
-              disabled={loading}
+              disabled={readOnly}
               onClick={() => {
                 const nextId = onAddQuestion();
                 setOpenQuestionId(nextId);
@@ -54,8 +96,8 @@ export function AdminSettingsQuestionsSection({
               <article key={item.id} className={isOpen ? "admin-settings-question admin-settings-question--open" : "admin-settings-question"}>
                 <div className="admin-settings-question__header">
                   <div className="admin-settings-question__move">
-                    <button type="button" aria-label="Переместить вопрос выше" title="Переместить выше" onClick={() => onMoveQuestion(item.id, -1)} disabled={loading || index === 0}><ChevronUp size={20} /></button>
-                    <button type="button" aria-label="Переместить вопрос ниже" title="Переместить ниже" onClick={() => onMoveQuestion(item.id, 1)} disabled={loading || index === questions.length - 1}><ChevronDown size={20} /></button>
+                    <button type="button" aria-label="Переместить вопрос выше" title="Переместить выше" onClick={() => onMoveQuestion(item.id, -1)} disabled={readOnly || index === 0}><ChevronUp size={20} /></button>
+                    <button type="button" aria-label="Переместить вопрос ниже" title="Переместить ниже" onClick={() => onMoveQuestion(item.id, 1)} disabled={readOnly || index === questions.length - 1}><ChevronDown size={20} /></button>
                   </div>
                 <button
                   type="button"
@@ -77,20 +119,20 @@ export function AdminSettingsQuestionsSection({
                       <ToggleSwitch
                         checked={item.isEnabled}
                         onChange={(checked) => onUpdateQuestion(item.id, { isEnabled: checked })}
-                        disabled={loading}
+                        disabled={readOnly}
                         label="Показывать вопрос"
                       />
 
                       <ToggleSwitch
                         checked={item.isExpandedByDefault}
                         onChange={(checked) => onUpdateQuestion(item.id, { isExpandedByDefault: checked })}
-                        disabled={loading}
+                        disabled={readOnly}
                         label="Развернуть по умолчанию"
                       />
                     </div>
 
                     <div className="admin-settings-question__actions">
-                      <button type="button" className="topbar-cta--danger" onClick={() => onDeleteQuestion(item.id)} disabled={loading}>
+                      <button type="button" className="topbar-cta--danger" onClick={() => onDeleteQuestion(item.id)} disabled={readOnly}>
                         Удалить
                       </button>
                     </div>
@@ -101,7 +143,7 @@ export function AdminSettingsQuestionsSection({
                         className="input"
                         value={item.question}
                         onChange={(event) => onUpdateQuestion(item.id, { question: event.target.value })}
-                        disabled={loading}
+                        disabled={readOnly}
                       />
                     </label>
 
@@ -112,7 +154,7 @@ export function AdminSettingsQuestionsSection({
                       <textarea
                         value={item.answer}
                         onChange={(event) => onUpdateQuestion(item.id, { answer: event.target.value })}
-                        disabled={loading}
+                        disabled={readOnly}
                       />
                     </label>
                   </div>

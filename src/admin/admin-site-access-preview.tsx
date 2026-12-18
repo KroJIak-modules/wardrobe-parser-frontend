@@ -3,6 +3,7 @@ import { SitePasswordCard } from "@site/pages/password/site-password-card";
 import { buildSiteImageProbeUrl } from "@site/features/image/site-image-source";
 import { useSiteImageTone } from "@site/runtime/use-site-image-tone";
 import { API_BASE, authFetch } from "../shared/admin-auth";
+import { AdminImageWithSkeleton } from "./admin-content-image";
 import "@site/pages/password/site-password-page.css";
 import "./admin-site-access-preview.css";
 
@@ -28,7 +29,7 @@ const VIEWPORTS: Record<PreviewVariant, { width: number; height: number }> = {
 };
 
 /** Размер рамки превью: на компьютере — окно, на телефоне — сам телефон. */
-const FRAMES: Record<PreviewVariant, { width: number; height: number }> = {
+export const SITE_ACCESS_PREVIEW_FRAMES: Record<PreviewVariant, { width: number; height: number }> = {
   desktop: { width: 420, height: 300 },
   mobile: { width: 186, height: 400 },
 };
@@ -51,7 +52,7 @@ function PreviewScreen({
 }) {
   const cardRef = useRef<HTMLFormElement | null>(null);
   const viewport = VIEWPORTS[variant];
-  const frame = FRAMES[variant];
+  const frame = SITE_ACCESS_PREVIEW_FRAMES[variant];
 
   // Фон-картинка: маленькая копия, чтобы превью не тянуло оригинал.
   const heroImageUrl = useMemo(() => {
@@ -100,7 +101,13 @@ function PreviewScreen({
       >
         {heroImageUrl ? (
           <div className="site-password__hero">
-            <img className="site-password__hero-media" src={heroImageUrl} alt="" />
+            <AdminImageWithSkeleton
+              className="site-password__hero-media"
+              src={heroImageUrl}
+              alt=""
+              loading="eager"
+              skeletonClassName="admin-settings-skeleton-media admin-settings-skeleton-media--dark"
+            />
           </div>
         ) : null}
         <div className="site-password__scrim" />

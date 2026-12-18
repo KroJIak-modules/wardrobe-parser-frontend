@@ -93,6 +93,7 @@ export function useAdminShowcase(params: UseAdminShowcaseParams) {
   const { enabled, pushToast } = params;
 
   const [showcaseState, setShowcaseState] = useState<ShowcaseMediaState>(EMPTY_SHOWCASE_STATE);
+  const [showcaseLoading, setShowcaseLoading] = useState<boolean>(true);
   const [showcaseSaving, setShowcaseSaving] = useState<boolean>(false);
 
   const desktopHeroInputRef = useRef<HTMLInputElement | null>(null);
@@ -111,18 +112,27 @@ export function useAdminShowcase(params: UseAdminShowcaseParams) {
 
   useEffect(() => {
     if (!enabled) {
+      setShowcaseLoading(true);
       return;
     }
+    let active = true;
     const load = async () => {
+      setShowcaseLoading(true);
       try {
         const response = await authFetch(`${API_BASE}/showcase/state`);
         if (!response.ok) {
           throw new Error(await readErrorMessage(response, `Не удалось загрузить медиа витрины (${response.status})`));
         }
         const payload = await response.json() as ShowcaseStatePayload;
-        setShowcaseState(normalizeState(payload));
+        if (active) {
+          setShowcaseState(normalizeState(payload));
+        }
       } catch (error) {
         pushToast(error instanceof Error ? error.message : "Не удалось загрузить медиа витрины");
+      } finally {
+        if (active) {
+          setShowcaseLoading(false);
+        }
       }
     };
     void load();
@@ -131,6 +141,7 @@ export function useAdminShowcase(params: UseAdminShowcaseParams) {
     };
     window.addEventListener("admin:settings-transfer-applied", handleRefresh);
     return () => {
+      active = false;
       window.removeEventListener("admin:settings-transfer-applied", handleRefresh);
     };
   }, [enabled, pushToast]);
@@ -303,6 +314,7 @@ export function useAdminShowcase(params: UseAdminShowcaseParams) {
 
   return {
     showcaseState,
+    showcaseLoading,
     showcaseSaving,
     heroInputRefs,
     carouselInputRefs,

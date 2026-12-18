@@ -5,7 +5,14 @@ import { hasAnyAdminPermission } from "../shared/admin-permissions";
 import { canEditAdminScope, canReadAdminScope } from "../shared/admin-permission-scopes";
 import { IconEye, IconEyeOff } from "../shared/mono-icons";
 import { ToggleSwitch } from "../shared/toggle-switch";
-import { AdminSiteAccessPreview } from "./admin-site-access-preview";
+import { AdminSiteAccessPreview, SITE_ACCESS_PREVIEW_FRAMES } from "./admin-site-access-preview";
+import {
+  AdminSettingsInputFieldSkeleton,
+  AdminSettingsLabelSkeleton,
+  AdminSettingsPanelTitleSkeleton,
+  AdminSettingsTextareaFieldSkeleton,
+  SkeletonBlock,
+} from "../shared/skeleton";
 
 type SiteAccessSettings = {
   enabled: boolean;
@@ -54,6 +61,65 @@ async function readJsonOrError<T>(response: Response): Promise<T> {
     throw new Error(detail);
   }
   return (await response.json()) as T;
+}
+
+export function AdminSiteAccessSkeleton() {
+  return (
+    <section className="card admin-settings-panel admin-site-access" aria-hidden="true">
+      <div className="admin-settings-panel__head admin-site-access__head">
+        <div className="admin-site-access__title">
+          <AdminSettingsPanelTitleSkeleton />
+          <div className="admin-site-access__status">
+            <SkeletonBlock style={{ width: 74, height: 26, borderRadius: 999 }} />
+            <SkeletonBlock style={{ width: 46, height: 26, borderRadius: 999 }} />
+          </div>
+        </div>
+      </div>
+      <div className="admin-site-access__body">
+        <div className="admin-site-access__fields">
+          <AdminSettingsInputFieldSkeleton className="admin-settings-field admin-site-access__field--short" />
+          <AdminSettingsTextareaFieldSkeleton className="admin-settings-field" />
+          <div className="admin-settings-field">
+            <AdminSettingsLabelSkeleton />
+            <SkeletonBlock className="admin-settings-skeleton-input" style={{ maxWidth: 320 }} />
+          </div>
+        </div>
+        <div className="admin-site-access__preview-column">
+          <div className="admin-site-access__preview">
+            <AdminSettingsLabelSkeleton />
+            <div className="admin-site-access__preview-frames">
+              {(Object.keys(SITE_ACCESS_PREVIEW_FRAMES) as Array<keyof typeof SITE_ACCESS_PREVIEW_FRAMES>).map((variant) => {
+                const frame = SITE_ACCESS_PREVIEW_FRAMES[variant];
+                return (
+                  <div
+                    key={`site-access-skeleton-${variant}`}
+                    className="admin-site-access__preview-frame"
+                    data-variant={variant}
+                    style={{ width: frame.width, height: frame.height }}
+                  >
+                    <SkeletonBlock className="admin-settings-skeleton-fill" />
+                    <SkeletonBlock
+                      style={{
+                        position: "absolute",
+                        left: "50%",
+                        top: "50%",
+                        transform: "translate(-50%, -50%)",
+                        width: variant === "desktop" ? 300 : 140,
+                        height: variant === "desktop" ? 112 : 160,
+                        borderRadius: 12,
+                        background: "#dfe5ee",
+                        opacity: 0.92,
+                      }}
+                    />
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  );
 }
 
 export function AdminSiteAccessSection({ pushToast }: Props) {
@@ -209,10 +275,13 @@ export function AdminSiteAccessSection({ pushToast }: Props) {
   }, [canEdit, pushToast]);
 
   if (permissionsLoading) {
-    return <section className="card admin-settings-panel"><p className="muted">Проверка прав доступа...</p></section>;
+    return <AdminSiteAccessSkeleton />;
   }
   if (!canRead) {
     return null;
+  }
+  if (loading) {
+    return <AdminSiteAccessSkeleton />;
   }
 
   // При выключенной защите настройки доступны только для просмотра.

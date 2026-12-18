@@ -182,7 +182,7 @@ export function AdminWeightTab({
                     <tr>
                       <th>Фото</th>
                       <th>Название</th>
-                      <th>Источник</th>
+                      <th className="weight-missing-source-cell">Источник</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -196,7 +196,7 @@ export function AdminWeightTab({
                               {item.title}
                             </Link>
                           </td>
-                          <td>
+                          <td className="weight-missing-source-cell">
                             {sourceHref ? (
                               <a className="btn-link" href={sourceHref} target="_blank" rel="noreferrer">
                                 {item.source_name || "Источник"}

@@ -4,6 +4,11 @@ import { API_BASE, authFetch, getAdminMeCached } from "../shared/admin-auth";
 import { ADMIN_PERMISSION_SCOPES } from "../shared/admin-permission-scopes";
 import { ToggleSwitch } from "../shared/toggle-switch";
 import { AdminModal } from "../shared/admin-modal";
+import {
+  AdminSettingsInputFieldSkeleton,
+  AdminSettingsLineSkeleton,
+  SkeletonBlock,
+} from "../shared/skeleton";
 
 type ScopeItem = {
   key: string;
@@ -78,10 +83,106 @@ async function readJsonOrError<T>(response: Response): Promise<T> {
   return (await response.json()) as T;
 }
 
+export function AdminSecurityAccountsSkeleton() {
+  return (
+    <div className="admin-accounts-layout" aria-hidden="true">
+      <section className="admin-accounts-block">
+        <div className="admin-accounts-block__head">
+          <AdminSettingsLineSkeleton width={64} height={18} radius={6} />
+          <SkeletonBlock className="admin-settings-skeleton-btn" style={{ width: 120, height: 32, borderRadius: 8 }} />
+        </div>
+        <div className="admin-accounts-list">
+          {Array.from({ length: 4 }).map((_, index) => (
+            <div key={`accounts-skeleton-role-${index}`} className="admin-accounts-role">
+              <div className="admin-accounts-role__select">
+                <AdminSettingsLineSkeleton width={`${38 + ((index * 13) % 26)}%`} height={14} radius={6} />
+                <AdminSettingsLineSkeleton width={46} height={11} />
+              </div>
+              <SkeletonBlock style={{ width: 28, height: 28, borderRadius: 8, flex: "none" }} />
+            </div>
+          ))}
+        </div>
+        <div className="admin-accounts-form-grid">
+          <AdminSettingsInputFieldSkeleton small width={58} />
+        </div>
+        <div className="admin-accounts-permissions-grid">
+          {Array.from({ length: 4 }).map((_, index) => (
+            <div key={`accounts-skeleton-scope-${index}`} className="admin-accounts-scope">
+              <AdminSettingsLineSkeleton width={`${48 + ((index * 9) % 28)}%`} height={12} />
+              <div className="admin-accounts-scope__actions">
+                {[0, 1].map((rowIndex) => (
+                  <SkeletonBlock key={rowIndex} style={{ width: "100%", height: 28, borderRadius: 10 }} />
+                ))}
+              </div>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      <section className="admin-accounts-block">
+        <div className="admin-accounts-block__head">
+          <AdminSettingsLineSkeleton width={118} height={18} radius={6} />
+        </div>
+        <div className="admin-accounts-user-create-form">
+          <div className="admin-accounts-form-grid admin-accounts-form-grid--users">
+            {Array.from({ length: 3 }).map((_, index) => (
+              <AdminSettingsInputFieldSkeleton key={`accounts-skeleton-user-field-${index}`} small width={58} />
+            ))}
+            <SkeletonBlock
+              className="admin-settings-skeleton-btn"
+              style={{ width: 170, height: 36, borderRadius: 8, alignSelf: "end" }}
+            />
+          </div>
+        </div>
+        <div className="admin-accounts-users-table-wrap">
+          <table className="products-table admin-accounts-users-table">
+            <thead>
+              <tr>
+                <th>Логин</th>
+                <th>Пароль</th>
+                <th>Роль</th>
+                <th>Активен</th>
+                <th>Действия</th>
+              </tr>
+            </thead>
+            <tbody>
+              {Array.from({ length: 3 }).map((_, index) => (
+                <tr key={`accounts-skeleton-user-row-${index}`}>
+                  <td><SkeletonBlock className="admin-settings-skeleton-input" style={{ minWidth: 120 }} /></td>
+                  <td>
+                    <div className="admin-accounts-password-row">
+                      <SkeletonBlock className="admin-settings-skeleton-input" style={{ minWidth: 120 }} />
+                      <SkeletonBlock className="admin-settings-skeleton-btn" style={{ width: 72, height: 36, borderRadius: 8 }} />
+                    </div>
+                  </td>
+                  <td><SkeletonBlock className="admin-settings-skeleton-input" style={{ minWidth: 120 }} /></td>
+                  <td><SkeletonBlock style={{ width: 46, height: 26, borderRadius: 999 }} /></td>
+                  <td>
+                    <div className="admin-accounts-row-actions">
+                      {[0, 1].map((buttonIndex) => (
+                        <SkeletonBlock
+                          key={buttonIndex}
+                          className="admin-settings-skeleton-btn"
+                          style={{ width: 72, height: 36, borderRadius: 8 }}
+                        />
+                      ))}
+                    </div>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+  );
+}
+
 export function AdminSettingsAccountsSection({ pushToast }: Props) {
   const [me, setMe] = useState<MePayload | null>(null);
   const [loadingMe, setLoadingMe] = useState<boolean>(true);
   const [bootstrap, setBootstrap] = useState<BootstrapPayload>(EMPTY_BOOTSTRAP);
+  const [loadingBootstrap, setLoadingBootstrap] = useState<boolean>(true);
   const [selectedRoleId, setSelectedRoleId] = useState<number | null>(null);
 
   const [editRoleName, setEditRoleName] = useState<string>("");
@@ -129,6 +230,8 @@ export function AdminSettingsAccountsSection({ pushToast }: Props) {
     } catch (error) {
       const message = error instanceof Error ? error.message : "Не удалось загрузить аккаунты";
       pushToast(message, "error");
+    } finally {
+      setLoadingBootstrap(false);
     }
   }, [pushToast]);
 
@@ -448,10 +551,13 @@ export function AdminSettingsAccountsSection({ pushToast }: Props) {
   );
 
   if (loadingMe) {
-    return <p className="muted">Проверка прав суперадмина...</p>;
+    return <AdminSecurityAccountsSkeleton />;
   }
   if (!me?.is_superuser) {
     return <p className="muted">Управление ролями и пользователями доступно только суперадмину.</p>;
+  }
+  if (loadingBootstrap) {
+    return <AdminSecurityAccountsSkeleton />;
   }
 
   return (

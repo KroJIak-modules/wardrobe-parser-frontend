@@ -1890,23 +1890,35 @@ button.topbar-cta {
   width: min(360px, 92%);
 }
 
-.admin-settings-skeleton {
-  display: grid;
-  gap: 10px;
+.admin-settings-skeleton-title {
+  width: 156px;
+  height: 22px;
+  border-radius: 8px;
+}
+
+.admin-settings-skeleton-title--medium {
+  width: 210px;
+}
+
+.admin-settings-skeleton-title--short {
+  width: 126px;
+}
+
+.admin-settings-skeleton-label {
+  width: 96px;
+  height: 14px;
+  border-radius: 6px;
+}
+
+.admin-settings-skeleton-label--small {
+  width: 58px;
+  height: 11px;
 }
 
 .admin-settings-skeleton-line {
-  width: min(560px, 96%);
+  width: 100%;
   height: 14px;
   border-radius: 999px;
-}
-
-.admin-settings-skeleton-line--label {
-  width: min(260px, 78%);
-}
-
-.admin-settings-skeleton-line--short {
-  width: min(420px, 80%);
 }
 
 .admin-settings-skeleton-input {
@@ -1915,10 +1927,49 @@ button.topbar-cta {
   border-radius: 8px;
 }
 
+.admin-settings-skeleton-textarea {
+  display: grid;
+  align-content: start;
+  gap: 10px;
+  width: 100%;
+  min-height: 128px;
+  padding: 13px 15px;
+  border: 1px solid #d8dfeb;
+  border-radius: 14px;
+  background: #ffffff;
+  box-sizing: border-box;
+}
+
+.admin-settings-skeleton-gap {
+  height: 2px;
+}
+
 .admin-settings-skeleton-btn {
-  width: 120px;
-  height: 32px;
-  border-radius: 8px;
+  width: 154px;
+  height: 36px;
+  border-radius: 10px;
+}
+
+.admin-settings-skeleton-fill {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+}
+
+.admin-settings-skeleton-media {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+  z-index: 1;
+}
+
+.admin-settings-skeleton-media--dark {
+  background: linear-gradient(90deg, #1c1f25 0%, #2d323b 45%, #1c1f25 100%);
+  background-size: 240% 100%;
 }
 
 .admin-designers-skeleton {
@@ -5086,11 +5137,6 @@ textarea {
   display: flex;
   flex-direction: column;
   gap: 4px;
-}
-
-.admin-sync-next-run__item--error {
-  border-color: #f1c0c0;
-  background: #fff5f5;
 }
 
 .source-card-switches {

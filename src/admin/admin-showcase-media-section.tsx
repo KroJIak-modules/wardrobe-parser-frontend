@@ -13,6 +13,12 @@ import {
 } from "react";
 import { IconPlus } from "../shared/mono-icons";
 import { X } from "lucide-react";
+import { AdminImageWithSkeleton } from "./admin-content-image";
+import {
+  AdminSettingsLineSkeleton,
+  AdminSettingsPanelTitleSkeleton,
+  SkeletonBlock,
+} from "../shared/skeleton";
 import { SHOWCASE_CAROUSEL_LIMIT } from "./admin-showcase-constants";
 import type { ShowcaseMediaAsset, ShowcaseMediaState, ShowcaseViewportKey } from "./admin-showcase-media-types";
 import "./admin-showcase-media-section.css";
@@ -48,28 +54,50 @@ export function formatMimeLabel(asset: Pick<ShowcaseMediaAsset, "mimeType" | "me
   return asset.mediaKind === "video" ? "VIDEO" : "IMAGE";
 }
 
-function renderMediaPreview(asset: ShowcaseMediaAsset, { label }: { label: string }) {
-  if (asset.mediaKind === "video") {
-    return (
+function ShowcaseVideoPreview({ src, label }: { src: string; label: string }) {
+  const videoRef = useRef<HTMLVideoElement | null>(null);
+  const [loaded, setLoaded] = useState(false);
+
+  useLayoutEffect(() => {
+    setLoaded(false);
+    const video = videoRef.current;
+    if (video && video.readyState >= 2) {
+      setLoaded(true);
+    }
+  }, [src]);
+
+  return (
+    <>
+      {!loaded ? <div className="skeleton admin-settings-skeleton-media" aria-hidden="true" /> : null}
       <video
+        ref={videoRef}
+        key={src}
         className="showcase-media-editor__preview-media"
-        src={toShowcaseMediaUrl(asset.id)}
+        src={src}
         aria-label={label}
         muted
         playsInline
         loop
         autoPlay
         preload="metadata"
+        style={loaded ? undefined : { position: "absolute", inset: 0, width: "100%", height: "100%", opacity: 0, pointerEvents: "none" }}
+        onLoadedData={() => setLoaded(true)}
+        onError={() => setLoaded(true)}
       />
-    );
+    </>
+  );
+}
+
+function renderMediaPreview(asset: ShowcaseMediaAsset, { label }: { label: string }) {
+  if (asset.mediaKind === "video") {
+    return <ShowcaseVideoPreview src={toShowcaseMediaUrl(asset.id)} label={label} />;
   }
   return (
-    <img
+    <AdminImageWithSkeleton
       className="showcase-media-editor__preview-media"
       src={toShowcaseMediaUrl(asset.id)}
       alt={label}
       loading="lazy"
-      decoding="async"
     />
   );
 }
@@ -118,6 +146,73 @@ const VIEWPORTS: Array<{
     carouselClassName: "showcase-media-editor__carousel-grid--mobile",
   },
 ];
+
+export function MediaAddCardSkeleton() {
+  return (
+    <div className="showcase-media-editor__empty-state">
+      <SkeletonBlock style={{ width: 28, height: 28, borderRadius: "50%" }} />
+      <AdminSettingsLineSkeleton width={112} height={12} />
+      <AdminSettingsLineSkeleton width={76} height={10} />
+    </div>
+  );
+}
+
+export function AdminShowcaseMediaSkeleton() {
+  return (
+    <div className="admin-settings-pane" aria-hidden="true">
+      <section className="card admin-settings-panel admin-settings-panel--home">
+        <div className="admin-settings-panel__head">
+          <div>
+            <AdminSettingsPanelTitleSkeleton />
+          </div>
+        </div>
+        <div className="showcase-media-editor">
+          {VIEWPORTS.map((viewport) => {
+            const cardWidth = viewport.key === "desktop" ? 176 : 138;
+            return (
+              <section key={`home-skeleton-${viewport.key}`} className="showcase-media-editor__viewport">
+                <header className="showcase-media-editor__viewport-head">
+                  <div>
+                    <AdminSettingsLineSkeleton width={188} height={18} radius={7} />
+                  </div>
+                </header>
+                <div className="showcase-media-editor__viewport-grid">
+                  <div className="showcase-media-editor__slot">
+                    <div className="showcase-media-editor__slot-head">
+                      <AdminSettingsLineSkeleton width={78} height={12} />
+                    </div>
+                    <div className={`showcase-media-editor__hero-tile ${viewport.heroToneClassName}`}>
+                      <SkeletonBlock className="admin-settings-skeleton-fill" />
+                    </div>
+                  </div>
+                  <div className="showcase-media-editor__slot">
+                    <div className="showcase-media-editor__slot-head">
+                      <AdminSettingsLineSkeleton width={118} height={12} />
+                    </div>
+                    <div className={`showcase-media-editor__carousel-grid ${viewport.carouselClassName}`}>
+                      {Array.from({ length: 3 }).map((_, index) => (
+                        <div
+                          key={`home-skeleton-card-${viewport.key}-${index}`}
+                          className="showcase-media-editor__carousel-card"
+                          style={{ width: cardWidth }}
+                        >
+                          <SkeletonBlock className="admin-settings-skeleton-fill" />
+                        </div>
+                      ))}
+                      <div className="showcase-media-editor__add-card" style={{ width: cardWidth }}>
+                        <MediaAddCardSkeleton />
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </section>
+            );
+          })}
+        </div>
+      </section>
+    </div>
+  );
+}
 
 function reorderAssets(assets: ShowcaseMediaAsset[], activeId: number, overId: number): ShowcaseMediaAsset[] {
   if (activeId === overId) {

@@ -1,9 +1,9 @@
 import type { ChangeEvent, MouseEvent, RefObject } from "react";
 import { useEffect, useState } from "react";
-import { AdminSettingsAboutSection } from "./admin-settings-about-section";
-import { AdminSettingsNotificationSection } from "./admin-settings-notification-section";
-import { AdminSettingsQuestionsSection } from "./admin-settings-questions-section";
-import { AdminShowcaseMediaSection } from "./admin-showcase-media-section";
+import { AdminSettingsAboutSection, AdminSettingsAboutSkeleton } from "./admin-settings-about-section";
+import { AdminSettingsNotificationSection, AdminSettingsNotificationSkeleton } from "./admin-settings-notification-section";
+import { AdminSettingsQuestionsSection, AdminSettingsQuestionsSkeleton } from "./admin-settings-questions-section";
+import { AdminShowcaseMediaSection, AdminShowcaseMediaSkeleton } from "./admin-showcase-media-section";
 import type { ShowcaseMediaState, ShowcaseViewportKey } from "./admin-showcase-media-types";
 import { useAdminSiteContent } from "./hooks/use-admin-site-content";
 import "./admin-settings-tab.css";
@@ -12,6 +12,7 @@ type SettingsSubtab = "home" | "about" | "questions" | "notifications";
 
 type Props = {
   showcaseState: ShowcaseMediaState;
+  showcaseLoading: boolean;
   showcaseSaving: boolean;
   heroInputRefs: Record<ShowcaseViewportKey, RefObject<HTMLInputElement | null>>;
   carouselInputRefs: Record<ShowcaseViewportKey, RefObject<HTMLInputElement | null>>;
@@ -36,6 +37,7 @@ const SUBTAB_LABELS: Record<SettingsSubtab, string> = {
 
 export function AdminSettingsTab({
   showcaseState,
+  showcaseLoading,
   showcaseSaving,
   heroInputRefs,
   carouselInputRefs,
@@ -113,68 +115,84 @@ export function AdminSettingsTab({
       </section>
 
       {activeSubtab === "home" ? (
-        <div className="admin-settings-pane">
-          <section className="card admin-settings-panel admin-settings-panel--home">
-            <div className="admin-settings-panel__head">
-              <div>
-                <h2>Медиа витрины</h2>
+        showcaseLoading ? (
+          <AdminShowcaseMediaSkeleton />
+        ) : (
+          <div className="admin-settings-pane">
+            <section className="card admin-settings-panel admin-settings-panel--home">
+              <div className="admin-settings-panel__head">
+                <div>
+                  <h2>Медиа витрины</h2>
+                </div>
               </div>
-            </div>
-            <AdminShowcaseMediaSection
-              showcaseState={showcaseState}
-              showcaseSaving={showcaseSaving}
-              canEdit={canEditContent}
-              heroInputRefs={heroInputRefs}
-              carouselInputRefs={carouselInputRefs}
-              onRemoveHeroAsset={onRemoveHeroAsset}
-              onPickHeroAsset={onPickHeroAsset}
-              onCommitCarouselOrder={onCommitCarouselOrder}
-              onRemoveCarouselAsset={onRemoveCarouselAsset}
-              onPickCarouselAssets={onPickCarouselAssets}
-            />
-          </section>
-        </div>
+              <AdminShowcaseMediaSection
+                showcaseState={showcaseState}
+                showcaseSaving={showcaseSaving}
+                canEdit={canEditContent}
+                heroInputRefs={heroInputRefs}
+                carouselInputRefs={carouselInputRefs}
+                onRemoveHeroAsset={onRemoveHeroAsset}
+                onPickHeroAsset={onPickHeroAsset}
+                onCommitCarouselOrder={onCommitCarouselOrder}
+                onRemoveCarouselAsset={onRemoveCarouselAsset}
+                onPickCarouselAssets={onPickCarouselAssets}
+              />
+            </section>
+          </div>
+        )
       ) : null}
 
       {activeSubtab === "about" ? (
-        <AdminSettingsAboutSection
-          draft={aboutDraft}
-          loading={loading || !canEditContent}
-          saving={savingAbout}
-          uploadingPhoto={uploadingPhoto}
-          onChangeText={updateAboutText}
-          onAddPhotos={addAboutPhotos}
-          onRemovePhoto={removeAboutPhoto}
-          onReorderPhotos={reorderAboutPhotos}
-        />
+        loading ? (
+          <AdminSettingsAboutSkeleton />
+        ) : (
+          <AdminSettingsAboutSection
+            draft={aboutDraft}
+            readOnly={!canEditContent}
+            saving={savingAbout}
+            uploadingPhoto={uploadingPhoto}
+            onChangeText={updateAboutText}
+            onAddPhotos={addAboutPhotos}
+            onRemovePhoto={removeAboutPhoto}
+            onReorderPhotos={reorderAboutPhotos}
+          />
+        )
       ) : null}
 
       {activeSubtab === "questions" ? (
-        <AdminSettingsQuestionsSection
-          questions={questionsDraft}
-          loading={loading || !canEditContent}
-          onAddQuestion={addQuestion}
-          onUpdateQuestion={updateQuestion}
-          onMoveQuestion={moveQuestion}
-          onDeleteQuestion={deleteQuestion}
-        />
+        loading ? (
+          <AdminSettingsQuestionsSkeleton />
+        ) : (
+          <AdminSettingsQuestionsSection
+            questions={questionsDraft}
+            readOnly={!canEditContent}
+            onAddQuestion={addQuestion}
+            onUpdateQuestion={updateQuestion}
+            onMoveQuestion={moveQuestion}
+            onDeleteQuestion={deleteQuestion}
+          />
+        )
       ) : null}
 
       {activeSubtab === "notifications" ? (
-        <AdminSettingsNotificationSection
-          draft={notificationDraft}
-          items={notificationItems}
-          loading={loading || !canEditContent}
-          dirty={notificationDirty}
-          saving={savingNotification}
-          uploadingImage={uploadingNotificationImage}
-          actionId={notificationActionId}
-          onChange={updateNotification}
-          onUploadImage={uploadNotificationImage}
-          onCreate={saveNotification}
-          onResetSeenState={resetNotificationSeenState}
-          onDelete={deleteNotification}
-        />
+        loading ? (
+          <AdminSettingsNotificationSkeleton />
+        ) : (
+          <AdminSettingsNotificationSection
+            draft={notificationDraft}
+            items={notificationItems}
+            readOnly={!canEditContent}
+            dirty={notificationDirty}
+            saving={savingNotification}
+            uploadingImage={uploadingNotificationImage}
+            actionId={notificationActionId}
+            onChange={updateNotification}
+            onUploadImage={uploadNotificationImage}
+            onCreate={saveNotification}
+            onResetSeenState={resetNotificationSeenState}
+            onDelete={deleteNotification}
+          />
+        )
       ) : null}
     </div>
   );
