@@ -53,6 +53,8 @@ function normalizePayload(payload: AdminDesignerMappingsPayload): AdminDesignerM
       id: normalizeText(designer.id),
       name: normalizeText(designer.name),
       description: String(designer.description || "").trim(),
+      is_enabled: designer.is_enabled !== false,
+      is_admin_touched: Boolean(designer.is_admin_touched),
       is_new: Boolean(designer.is_new),
       is_again: Boolean(designer.is_again),
     })),
@@ -109,6 +111,33 @@ export async function resetAdminDesignerManualState(designerId: string): Promise
     { method: "POST" },
   );
   return { ...saved, rows: saved.rows.map((row) => ({ ...row, is_new: false, is_again: false })) };
+}
+
+export async function setAdminDesignerVisible(
+  designerId: string,
+  isVisible: boolean,
+): Promise<AdminDesignerMappingsPayload> {
+  const saved = await apiJson<AdminDesignerMappingsPayload>(
+    `${API_BASE}/admin/designers/editor/designers/${encodeURIComponent(designerId)}/visible`,
+    {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ is_visible: isVisible }),
+    },
+  );
+  return writeStore(saved);
+}
+
+export async function resetAdminDesignerSource(sourceBrand: string): Promise<AdminDesignerMappingsPayload> {
+  const saved = await apiJson<AdminDesignerMappingsPayload>(
+    `${API_BASE}/admin/designers/editor/sources/reset`,
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ source_brand: sourceBrand }),
+    },
+  );
+  return writeStore(saved);
 }
 
 export async function setAdminDesignerSourceEnabled(sourceBrand: string, includeInDesigners: boolean): Promise<boolean> {

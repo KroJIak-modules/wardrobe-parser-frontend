@@ -9,8 +9,10 @@ import {
   markAllAdminDesignerViewsViewed,
   readAdminDesignerMappingsState,
   resetAdminDesignerManualState,
+  resetAdminDesignerSource,
   saveAdminDesignerMappings,
   setAdminDesignerSourceEnabled,
+  setAdminDesignerVisible,
   type DesignerViewKind,
 } from "../admin-designers-api";
 import type { AdminFinalDesigner, AdminDesignerSourceRow } from "../admin-types";
@@ -51,7 +53,9 @@ function createDesignersSignature(designers: readonly AdminFinalDesigner[]) {
       const id = String(designer.id || "").trim();
       const name = String(designer.name || "").trim();
       const description = String(designer.description || "").trim();
-      return `${id}|${name}|${description}`;
+      const enabled = designer.is_enabled !== false;
+      const touched = Boolean(designer.is_admin_touched);
+      return `${id}|${name}|${description}|${enabled}|${touched}`;
     })
     .sort()
     .join("||");
@@ -62,9 +66,32 @@ function normalizeDesigner(designer: AdminFinalDesigner): AdminFinalDesigner {
     id: String(designer.id || "").trim(),
     name: String(designer.name || "").trim(),
     description: String(designer.description || "").trim(),
+    is_enabled: designer.is_enabled !== false,
+    is_admin_touched: Boolean(designer.is_admin_touched),
     is_new: Boolean(designer.is_new),
     is_again: Boolean(designer.is_again),
   };
+}
+
+function mergeServerRows(
+  localRows: readonly AdminDesignerSourceRow[],
+  serverRows: readonly AdminDesignerSourceRow[],
+): AdminDesignerSourceRow[] {
+  const serverByBrand = new Map(serverRows.map((row) => [row.source_brand, normalizeRow(row)]));
+  return localRows.map((row) => {
+    const server = serverByBrand.get(row.source_brand);
+    if (!server) {
+      return row;
+    }
+    return {
+      ...row,
+      source_product_count: server.source_product_count,
+      source_non_public_product_count: server.source_non_public_product_count,
+      source_public_product_count: server.source_public_product_count,
+      include_in_designers: server.include_in_designers,
+      is_admin_touched: server.is_admin_touched,
+    };
+  });
 }
 
 
@@ -77,6 +104,7 @@ export function useAdminDesignerMappings(tab: string, pushToast: (message: strin
   const [saving, setSaving] = useState<boolean>(false);
   const [resettingDesignerIds, setResettingDesignerIds] = useState<ReadonlySet<string>>(() => new Set());
   const [resettingBrandNames, setResettingBrandNames] = useState<ReadonlySet<string>>(() => new Set());
+  const [togglingDesignerIds, setTogglingDesignerIds] = useState<ReadonlySet<string>>(() => new Set());
   const [markAllViewedPending, setMarkAllViewedPending] = useState<DesignerViewKind | null>(null);
   const [rows, setRows] = useState<AdminDesignerSourceRow[]>(() => readAdminDesignerMappingsState().rows);
   const [designers, setDesigners] = useState<AdminFinalDesigner[]>(() => readAdminDesignerMappingsState().designers);
@@ -153,6 +181,11 @@ export function useAdminDesignerMappings(tab: string, pushToast: (message: strin
         : row;
       setRows((prev) => prev.map(update));
       setBaselineRows((prev) => prev.map(update));
+      if (includeInDesigners) {
+        pushToast(actualEnabled ? "Бренд включён" : "У бренда нет публичных товаров");
+      } else {
+        pushToast("Бренд выключен");
+      }
     }).catch((error) => {
       if (sourceToggleRevisionRef.current.get(sourceBrand) !== requestRevision) {
         return;
@@ -166,7 +199,7 @@ export function useAdminDesignerMappings(tab: string, pushToast: (message: strin
           ? { ...row, include_in_designers: previousValue, is_admin_touched: Boolean(previousRow?.is_admin_touched) }
           : row)
       );
-      pushToast(error instanceof Error ? error.message : "Не удалось изменить видимость дизайнера");
+      pushToast(error instanceof Error ? error.message : "Не удалось изменить видимость бренда");
     });
   }, [pushToast, rows]);
 
@@ -192,6 +225,8 @@ export function useAdminDesignerMappings(tab: string, pushToast: (message: strin
         id: createDesignerId(),
         name: normalizedDesignerName,
         description: "",
+        is_enabled: true,
+        is_admin_touched: false,
       },
       ...prev,
     ]);
@@ -211,6 +246,7 @@ export function useAdminDesignerMappings(tab: string, pushToast: (message: strin
       setDesigners(nextPayload.designers);
       setBaselineRows(nextPayload.rows);
       setBaselineDesigners(nextPayload.designers);
+      pushToast("Дизайнер удалён");
     } catch (error) {
       pushToast(error instanceof Error ? error.message : "Не удалось удалить дизайнера");
     } finally {
@@ -246,6 +282,7 @@ export function useAdminDesignerMappings(tab: string, pushToast: (message: strin
       setBaselineDesigners((current) => current.map((item) => (
         item.id === designerId ? (nextDesigners.find((next) => next.id === designerId) || item) : item
       )));
+      pushToast("Состояние брендов дизайнера сброшено");
     } catch (error) {
       pushToast(error instanceof Error ? error.message : "Не удалось сбросить состояние дизайнера");
     } finally {
@@ -261,6 +298,76 @@ export function useAdminDesignerMappings(tab: string, pushToast: (message: strin
       });
     }
   }, [designers, pushToast, rows]);
+
+  const onToggleDesignerVisible = useCallback((designerId: string, visible: boolean) => {
+    const previousDesigner = designers.find((designer) => designer.id === designerId);
+    draftRevisionRef.current += 1;
+    setTogglingDesignerIds((current) => new Set(current).add(designerId));
+    const optimistic = (designer: AdminFinalDesigner) => designer.id === designerId
+      ? { ...designer, is_enabled: visible, is_admin_touched: true }
+      : designer;
+    setDesigners((prev) => prev.map(optimistic));
+    setBaselineDesigners((prev) => prev.map(optimistic));
+
+    void setAdminDesignerVisible(designerId, visible).then((payload) => {
+      const serverDesigner = payload.designers.find((designer) => designer.id === designerId);
+      if (serverDesigner) {
+        const normalized = normalizeDesigner(serverDesigner);
+        const applyServer = (designer: AdminFinalDesigner) => designer.id === designerId
+          ? { ...designer, is_enabled: normalized.is_enabled, is_admin_touched: normalized.is_admin_touched }
+          : designer;
+        setDesigners((prev) => prev.map(applyServer));
+        setBaselineDesigners((prev) => prev.map(applyServer));
+      }
+      setRows((prev) => mergeServerRows(prev, payload.rows));
+      setBaselineRows((prev) => mergeServerRows(prev, payload.rows));
+      pushToast(visible ? "Дизайнер показан на сайте" : "Дизайнер скрыт с сайта");
+    }).catch((error) => {
+      draftRevisionRef.current += 1;
+      if (previousDesigner) {
+        const rollback = (designer: AdminFinalDesigner) => designer.id === designerId
+          ? {
+              ...designer,
+              is_enabled: previousDesigner.is_enabled !== false,
+              is_admin_touched: Boolean(previousDesigner.is_admin_touched),
+            }
+          : designer;
+        setDesigners((prev) => prev.map(rollback));
+        setBaselineDesigners((prev) => prev.map(rollback));
+      }
+      pushToast(error instanceof Error ? error.message : "Не удалось изменить видимость дизайнера");
+    }).finally(() => {
+      setTogglingDesignerIds((current) => {
+        const next = new Set(current);
+        next.delete(designerId);
+        return next;
+      });
+    });
+  }, [designers, pushToast]);
+
+  const onResetBrandManualState = useCallback(async (sourceBrand: string) => {
+    draftRevisionRef.current += 1;
+    if (saveTimeoutRef.current !== null) {
+      window.clearTimeout(saveTimeoutRef.current);
+      saveTimeoutRef.current = null;
+    }
+    await persistInFlightRef.current;
+    setResettingBrandNames((current) => new Set(current).add(sourceBrand));
+    try {
+      const payload = await resetAdminDesignerSource(sourceBrand);
+      setRows((prev) => mergeServerRows(prev, payload.rows));
+      setBaselineRows((prev) => mergeServerRows(prev, payload.rows));
+      pushToast("Бренд сброшен");
+    } catch (error) {
+      pushToast(error instanceof Error ? error.message : "Не удалось сбросить бренд");
+    } finally {
+      setResettingBrandNames((current) => {
+        const next = new Set(current);
+        next.delete(sourceBrand);
+        return next;
+      });
+    }
+  }, [pushToast]);
 
   const onMarkAllViewed = useCallback(async (kind: DesignerViewKind) => {    if (markAllViewedPending) {
       return;
@@ -416,6 +523,7 @@ export function useAdminDesignerMappings(tab: string, pushToast: (message: strin
     saving,
     resettingDesignerIds,
     resettingBrandNames,
+    togglingDesignerIds,
     rows,
     designers,
     markAllViewedPending,
@@ -431,5 +539,7 @@ export function useAdminDesignerMappings(tab: string, pushToast: (message: strin
     onCreateDesigner,
     onDeleteDesigner,
     onResetDesignerManualState,
+    onToggleDesignerVisible,
+    onResetBrandManualState,
   };
 }

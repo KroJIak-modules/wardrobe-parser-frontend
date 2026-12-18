@@ -141,6 +141,10 @@ export type AdminFinalDesigner = {
   id: string;
   name: string;
   description: string;
+  /** Видимость дизайнера на сайте: тумблер дизайнера, не брендов. */
+  is_enabled?: boolean;
+  /** Администратор менял состояние дизайнера вручную. */
+  is_admin_touched?: boolean;
   is_new?: boolean;
   is_again?: boolean;
 };

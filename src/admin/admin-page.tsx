@@ -614,6 +614,7 @@ function AdminPageContent({ adminMe }: { adminMe: AdminMePayload | null }) {
     saving: designersSaving,
     resettingDesignerIds,
     resettingBrandNames,
+    togglingDesignerIds,
     rows: designersRows,
     designers: finalDesigners,
     markAllViewedPending: designersMarkAllViewedPending,
@@ -629,6 +630,8 @@ function AdminPageContent({ adminMe }: { adminMe: AdminMePayload | null }) {
     onCreateDesigner,
     onDeleteDesigner,
     onResetDesignerManualState: onResetDesignerManualStateHook,
+    onToggleDesignerVisible,
+    onResetBrandManualState,
   } = useAdminDesignerMappings(tab, pushToast);
   const tabContentProps = useAdminTabContentProps({
     tab,
@@ -716,6 +719,7 @@ function AdminPageContent({ adminMe }: { adminMe: AdminMePayload | null }) {
       saving: designersSaving,
       resettingDesignerIds,
       resettingBrandNames,
+      togglingDesignerIds,
       rows: designersRows,
       designers: finalDesigners,
       markAllViewedPending: designersMarkAllViewedPending,
@@ -731,6 +735,8 @@ function AdminPageContent({ adminMe }: { adminMe: AdminMePayload | null }) {
       onCreateDesigner,
       onDeleteDesigner,
       onResetDesignerManualState: onResetDesignerManualStateHook,
+      onToggleDesignerVisible,
+      onResetBrandManualState,
     },
     sourcesTabProps: {
       sources,

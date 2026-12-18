@@ -31,9 +31,12 @@ type Props = {
   onCreateDesigner: (designerName: string) => void;
   onDeleteDesigner: (designerId: string) => Promise<void>;
   onResetDesignerManualState: (designerId: string) => Promise<void>;
+  onToggleDesignerVisible: (designerId: string, visible: boolean) => void;
+  onResetBrandManualState: (sourceBrand: string) => Promise<void>;
   saving: boolean;
   resettingDesignerIds: ReadonlySet<string>;
   resettingBrandNames: ReadonlySet<string>;
+  togglingDesignerIds: ReadonlySet<string>;
 };
 
 function normalizeText(value: string | null | undefined) {
@@ -60,6 +63,17 @@ function formatProductCount(count: number) {
   return `${count} ${getProductCountLabel(count)}`;
 }
 
+function relatedBrandPillClassName(row: AdminDesignerSourceRow) {
+  if (row.include_in_designers) {
+    return "designers-item__related-pill";
+  }
+  // Ручной запрет и автоправило выглядят по-разному: пунктирная рамка
+  // означает, что бренд выключил админ, сплошная — что нет публичных товаров.
+  return row.is_admin_touched
+    ? "designers-item__related-pill designers-item__related-pill--muted designers-item__related-pill--manual-off"
+    : "designers-item__related-pill designers-item__related-pill--muted designers-item__related-pill--auto-off";
+}
+
 function RelatedBrandsField({
   designerId,
   rows,
@@ -84,7 +98,7 @@ function RelatedBrandsField({
           visibleRows.map((row) => (
             <span
               key={`${designerId}-${row.source_brand}`}
-              className={row.include_in_designers ? "designers-item__related-pill" : "designers-item__related-pill designers-item__related-pill--muted"}
+              className={relatedBrandPillClassName(row)}
             >
               {`${row.source_brand} · ${formatProductCount(row.source_product_count)}`}
             </span>
@@ -123,9 +137,12 @@ export function AdminDesignersTab({
   onCreateDesigner,
   onDeleteDesigner,
   onResetDesignerManualState,
+  onToggleDesignerVisible,
+  onResetBrandManualState,
   saving,
   resettingDesignerIds,
   resettingBrandNames,
+  togglingDesignerIds,
 }: Props) {
   const permissions = useAdminPermissions();
   // Переключение брендов и привязка дизайнеров меняют каталог — только при праве редактирования.
@@ -431,14 +448,27 @@ export function AdminDesignersTab({
                         </button>
                       ) : null}
                     </div>
-                    <ToggleSwitch
-                      checked={Boolean(row.include_in_designers)}
-                      onChange={(checked) => onToggleIncludeInDesigners(row.source_brand, checked)}
-                      disabled={saving || resettingBrandNames.has(row.source_brand) || !canEditDesigners}
-                      className="designers-item__toggle"
-                      ariaLabel={row.include_in_designers ? "Исключить бренд из дизайнеров" : "Включить бренд в дизайнеры"}
-                      title={row.include_in_designers ? "Исключить бренд из дизайнеров" : "Включить бренд в дизайнеры"}
-                    />
+                    <div className="designers-item__actions">
+                      {canEditDesigners && row.is_admin_touched ? (
+                        <button
+                          type="button"
+                          className="designers-item__reset"
+                          title="Сбросить ручной запрет и вернуть автоматическое управление"
+                          onClick={() => void onResetBrandManualState(row.source_brand)}
+                          disabled={saving || resettingBrandNames.has(row.source_brand)}
+                        >
+                          Сбросить
+                        </button>
+                      ) : null}
+                      <ToggleSwitch
+                        checked={Boolean(row.include_in_designers)}
+                        onChange={(checked) => onToggleIncludeInDesigners(row.source_brand, checked)}
+                        disabled={saving || resettingBrandNames.has(row.source_brand) || !canEditDesigners}
+                        className="designers-item__toggle"
+                        ariaLabel={row.include_in_designers ? "Исключить бренд из дизайнеров" : "Включить бренд в дизайнеры"}
+                        title={row.include_in_designers ? "Исключить бренд из дизайнеров" : "Включить бренд в дизайнеры"}
+                      />
+                    </div>
                   </div>
 
                   <div className="designers-item__fields">
@@ -490,7 +520,7 @@ export function AdminDesignersTab({
               return (
                 <article
                   key={item.designer.id}
-                  className={item.allIncluded ? "designers-item designers-item--enabled" : "designers-item designers-item--catalog"}
+                  className={item.designer.is_enabled !== false ? "designers-item designers-item--enabled" : "designers-item designers-item--catalog"}
                 >
                   <div className="designers-item__header designers-item__header--between">
                     <div className="designers-item__actions">
@@ -531,16 +561,23 @@ export function AdminDesignersTab({
                         </button>
                       ) : null}
                       <ToggleSwitch
-                        checked={item.allIncluded}
-                        onChange={(checked) => {
-                          for (const row of item.linkedRows) {
-                            onToggleIncludeInDesigners(row.source_brand, checked);
-                          }
-                        }}
-                        disabled={saving || resettingDesignerIds.has(item.designer.id) || !canEditDesigners || item.linkedRows.length === 0}
+                        checked={item.designer.is_enabled !== false}
+                        onChange={(checked) => onToggleDesignerVisible(item.designer.id, checked)}
+                        disabled={
+                          saving
+                          || resettingDesignerIds.has(item.designer.id)
+                          || togglingDesignerIds.has(item.designer.id)
+                          || !canEditDesigners
+                        }
                         className="designers-item__toggle"
-                        title={canEditDesigners ? undefined : "Нужно право «Редактирование»"}
-                        ariaLabel="Включить дизайнера в витрину"
+                        title={
+                          !canEditDesigners
+                            ? "Нужно право «Редактирование»"
+                            : item.designer.is_enabled !== false
+                              ? "Скрыть дизайнера на сайте"
+                              : "Показать дизайнера на сайте"
+                        }
+                        ariaLabel={item.designer.is_enabled !== false ? "Скрыть дизайнера на сайте" : "Показать дизайнера на сайте"}
                       />
                       {canEditDesigners ? (
                         <button

@@ -3,6 +3,7 @@ import {
   fetchAdminFilterAssignmentRebuildStatus,
   fetchAdminFiltersCategoriesState,
   requestAdminFilterAssignmentRebuild,
+  revealAdminProductVisibility,
   saveAdminFiltersCategoriesState,
   searchAdminFiltersCategoriesProductLibrary,
 } from "../admin-filters-categories-api";
@@ -406,7 +407,7 @@ function mergeProductLookup(previous: Record<number, AdminRuleManualProduct>, it
 function applyVisibility(items: AdminRuleManualProduct[], hiddenProductIds: Set<number>): AdminRuleManualProduct[] {
   return items.map((item) => {
     // Ручное скрытие живёт отдельным флагом, а скрытие брендом или
-    // источником — другое дело: такой товар из этого списка показать нельзя.
+    // источником — другое дело: у такого товара свой visibility_status.
     const isManuallyHidden = hiddenProductIds.has(item.product_id);
     const hiddenByBrandOrSource = item.visibility_status === "hidden" && item.is_manually_hidden !== true;
     return {
@@ -838,12 +839,65 @@ export function useAdminFiltersCategories(onToast?: (message: string) => void) {
     );
   };
 
-  const toggleManualProductHidden = (productId: number, isManuallyHidden?: boolean | null) => {
-    // Переключаем ручное скрытие: товар, скрытый брендом или источником,
-    // показывается только после включения бренда, поэтому его кнопка
-    // заблокирована.
+  const updateLocalProductVisibility = (
+    productId: number,
+    patch: Pick<AdminRuleManualProduct, "is_manually_hidden" | "visibility_status">,
+  ) => {
+    setProductLookup((prev) => {
+      const item = prev[productId];
+      if (!item) {
+        return prev;
+      }
+      return {
+        ...prev,
+        [productId]: { ...item, ...patch },
+      };
+    });
+    setManualSearchResults((prev) => prev.map((item) => (
+      item.product_id === productId ? { ...item, ...patch } : item
+    )));
+    setCatalogSearchResults((prev) => prev.map((item) => (
+      item.product_id === productId ? { ...item, ...patch } : item
+    )));
+    setFilters((prev) =>
+      updateManualProductInFilters(prev, productId, (item) => ({
+        ...item,
+        ...patch,
+      }))
+    );
+    setCustomCatalogs((prev) => prev.map((catalog) => ({
+      ...catalog,
+      manual_products: catalog.manual_products.map((item) => (
+        item.product_id === productId ? { ...item, ...patch } : item
+      )),
+    })));
+  };
+
+  const toggleManualProductHidden = (
+    productId: number,
+    isManuallyHidden?: boolean | null,
+    visibilityStatus?: "visible" | "hidden" | null,
+  ) => {
+    if (visibilityStatus === "hidden" && !isManuallyHidden) {
+      // Товар скрыт брендом или дизайнером: личное раскрытие включает
+      // группу обратно, а остальные её товары остаются скрытыми.
+      void revealAdminProductVisibility(productId).then((payload) => {
+        const nextVisibility = String(payload.visibility_status || "").trim().toLowerCase() === "visible"
+          ? "visible"
+          : "hidden";
+        updateLocalProductVisibility(productId, {
+          is_manually_hidden: Boolean(payload.is_manually_hidden),
+          visibility_status: nextVisibility,
+        });
+        onToast?.(nextVisibility === "visible" ? "Товар открыт" : "Товар скрыт правилами источника");
+      }).catch((error: unknown) => {
+        onToast?.(error instanceof Error ? error.message : "Не удалось открыть товар");
+      });
+      return;
+    }
     const currentlyHidden = Boolean(isManuallyHidden);
     const nextVisibility = currentlyHidden ? "visible" : "hidden";
+    const nextManual = !currentlyHidden;
     setHiddenProductIds((prev) => {
       const next = new Set(prev);
       if (nextVisibility === "hidden") {
@@ -853,37 +907,10 @@ export function useAdminFiltersCategories(onToast?: (message: string) => void) {
       }
       return Array.from(next.values()).sort((left, right) => left - right);
     });
-    setProductLookup((prev) => {
-      const item = prev[productId];
-      if (!item) {
-        return prev;
-      }
-      return {
-        ...prev,
-        [productId]: { ...item, is_manually_hidden: !currentlyHidden, visibility_status: nextVisibility },
-      };
+    updateLocalProductVisibility(productId, {
+      is_manually_hidden: nextManual,
+      visibility_status: nextVisibility,
     });
-    setManualSearchResults((prev) => prev.map((item) => (
-      item.product_id === productId ? { ...item, is_manually_hidden: !currentlyHidden, visibility_status: nextVisibility } : item
-    )));
-    setCatalogSearchResults((prev) => prev.map((item) => (
-      item.product_id === productId ? { ...item, is_manually_hidden: !currentlyHidden, visibility_status: nextVisibility } : item
-    )));
-    setFilters((prev) =>
-      updateManualProductInFilters(prev, productId, (item) => ({
-        ...item,
-        is_manually_hidden: !currentlyHidden,
-        visibility_status: nextVisibility,
-      }))
-    );
-    setCustomCatalogs((prev) => prev.map((catalog) => ({
-      ...catalog,
-      manual_products: catalog.manual_products.map((item) => (
-        item.product_id === productId
-          ? { ...item, is_manually_hidden: !currentlyHidden, visibility_status: nextVisibility }
-          : item
-      )),
-    })));
   };
 
   const updateFilterLabel = (value: string) => {

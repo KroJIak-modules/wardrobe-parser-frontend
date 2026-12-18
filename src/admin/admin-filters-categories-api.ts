@@ -25,6 +25,18 @@ export async function searchAdminFiltersCategoriesProductLibrary(query: string, 
   return payload.items;
 }
 
+export async function revealAdminProductVisibility(productId: number): Promise<{
+  id?: number;
+  visibility_status?: string;
+  is_manually_hidden?: boolean;
+}> {
+  return apiJson(`${API_BASE}/products/${productId}`, {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ visibility_status: "visible" }),
+  });
+}
+
 export async function fetchAdminFilterAssignmentRebuildStatus(): Promise<AdminFilterAssignmentRebuildStatus> {
   return apiJson<AdminFilterAssignmentRebuildStatus>(`${API_BASE}/admin/taxonomy/editor/filter-assignment-rebuild`);
 }
