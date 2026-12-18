@@ -7,6 +7,13 @@ import {
   saveAdminFiltersCategoriesState,
   searchAdminFiltersCategoriesProductLibrary,
 } from "../admin-filters-categories-api";
+import {
+  buildTaxonomyEditorSaveSignature,
+  normalizeHiddenProductIds,
+  normalizeShowcaseCategories,
+  remapCustomCatalogIdByPosition,
+  remapFilterIdByTreePosition,
+} from "../admin-filters-categories-state";
 import type {
   AdminCategoryAttachment,
   AdminCategoryTreeNode,
@@ -22,10 +29,6 @@ type RuleKeywordScope = "local_category_keywords" | "title_keywords";
 
 const DEFAULT_FILTER_LABEL = "Новый фильтр";
 const DEFAULT_CUSTOM_CATALOG_LABEL = "Новый кастомный каталог";
-const SHOWCASE_CATEGORY_ORDER = ["new", "designers", "men", "women", "sale"] as const;
-const SHOWCASE_CATEGORY_ORDER_INDEX = new Map<string, number>(
-  SHOWCASE_CATEGORY_ORDER.map((slug, index) => [slug, index]),
-);
 const DEFAULT_FILTER_ASSIGNMENT_REBUILD_STATUS: AdminFilterAssignmentRebuildStatus = {
   state: "idle",
   target_revision: 0,
@@ -38,32 +41,6 @@ const DEFAULT_FILTER_ASSIGNMENT_REBUILD_STATUS: AdminFilterAssignmentRebuildStat
   rebuild_completed_at: null,
   last_error: null,
 };
-
-function isCategoryAttachmentAllowed(category: AdminCategoryTreeNode, attachment: AdminCategoryAttachment): boolean {
-  if (category.behavior === "new") {
-    return attachment.kind === "custom_catalog";
-  }
-  if (category.behavior === "gender") {
-    return attachment.kind === "filter";
-  }
-  return false;
-}
-
-function normalizeShowcaseCategories(categories: AdminCategoryTreeNode[]): AdminCategoryTreeNode[] {
-  return categories
-    .map((category) => ({
-      ...category,
-      attachments: category.attachments.filter((attachment) => isCategoryAttachmentAllowed(category, attachment)),
-    }))
-    .sort((left, right) => {
-      const leftIndex = SHOWCASE_CATEGORY_ORDER_INDEX.get(left.slug) ?? Number.MAX_SAFE_INTEGER;
-      const rightIndex = SHOWCASE_CATEGORY_ORDER_INDEX.get(right.slug) ?? Number.MAX_SAFE_INTEGER;
-      if (leftIndex !== rightIndex) {
-        return leftIndex - rightIndex;
-      }
-      return left.label.localeCompare(right.label, "ru", { sensitivity: "base" });
-    });
-}
 
 function findFilterById(nodes: AdminFilterTreeNode[], id: number | null): AdminFilterTreeNode | null {
   if (id === null) {
@@ -494,6 +471,13 @@ export function useAdminFiltersCategories(onToast?: (message: string) => void) {
   const hasHydratedRef = useRef(false);
   const lastSavedSignatureRef = useRef<string>("");
   const lastSaveErrorMessageRef = useRef<string>("");
+  const latestSaveInputRef = useRef<{
+    input: Pick<AdminFiltersCategoriesPayload, "filters" | "categories" | "custom_catalogs" | "hidden_product_ids">;
+    signature: string;
+  } | null>(null);
+  const saveInFlightRef = useRef(false);
+  const saveQueuedRef = useRef(false);
+  const performSaveRef = useRef<() => Promise<void>>(async () => {});
   const deferredManualSearchInput = useDeferredValue(manualSearchInput);
   const deferredCatalogSearchInput = useDeferredValue(catalogSearchInput);
   const hiddenProductIdSet = useMemo(() => new Set(hiddenProductIds), [hiddenProductIds]);
@@ -507,19 +491,17 @@ export function useAdminFiltersCategories(onToast?: (message: string) => void) {
         if (!active) {
           return;
         }
-        const nextFilters = Array.isArray(payload.filters) ? payload.filters : [];
+        const nextFilters = normalizeMobileMenuPairs(Array.isArray(payload.filters) ? payload.filters : []);
         const nextCategories = normalizeShowcaseCategories(Array.isArray(payload.categories) ? payload.categories : []);
         const nextCustomCatalogs = Array.isArray(payload.custom_catalogs) ? payload.custom_catalogs : [];
         const nextDesignerDirectory = Array.isArray(payload.designer_directory) ? payload.designer_directory : [];
         const nextFilterAssignmentRebuildStatus = normalizeFilterAssignmentRebuildStatus(payload.filter_assignment_rebuild);
-        setFilters(normalizeMobileMenuPairs(nextFilters));
+        const nextHiddenProductIds = normalizeHiddenProductIds(payload.hidden_product_ids);
+        setFilters(nextFilters);
         setCategories(nextCategories);
         setCustomCatalogs(nextCustomCatalogs);
         setDesignerDirectory(nextDesignerDirectory);
         setFilterAssignmentRebuildStatus(nextFilterAssignmentRebuildStatus);
-        const nextHiddenProductIds = Array.isArray(payload.hidden_product_ids)
-          ? Array.from(new Set(payload.hidden_product_ids.map((item) => Number(item)).filter((item) => Number.isFinite(item) && item > 0))).sort((left, right) => left - right)
-          : [];
         setHiddenProductIds(nextHiddenProductIds);
         setProductLookup(
           mergeProductLookup(
@@ -530,8 +512,8 @@ export function useAdminFiltersCategories(onToast?: (message: string) => void) {
             ],
           )
         );
-        lastSavedSignatureRef.current = JSON.stringify({
-          filters: normalizeMobileMenuPairs(nextFilters),
+        lastSavedSignatureRef.current = buildTaxonomyEditorSaveSignature({
+          filters: nextFilters,
           categories: nextCategories,
           custom_catalogs: nextCustomCatalogs,
           hidden_product_ids: nextHiddenProductIds,
@@ -558,52 +540,98 @@ export function useAdminFiltersCategories(onToast?: (message: string) => void) {
     };
   }, []);
 
+  const performSave = async () => {
+    if (saveInFlightRef.current) {
+      saveQueuedRef.current = true;
+      return;
+    }
+    const current = latestSaveInputRef.current;
+    if (!current || current.signature === lastSavedSignatureRef.current) {
+      return;
+    }
+    saveInFlightRef.current = true;
+    try {
+      const payload = await saveAdminFiltersCategoriesState(current.input);
+      lastSaveErrorMessageRef.current = "";
+      const serverFilters = normalizeMobileMenuPairs(Array.isArray(payload.filters) ? payload.filters : []);
+      const serverCategories = normalizeShowcaseCategories(Array.isArray(payload.categories) ? payload.categories : []);
+      const serverCatalogs = Array.isArray(payload.custom_catalogs) ? payload.custom_catalogs : [];
+      const serverHiddenProductIds = normalizeHiddenProductIds(payload.hidden_product_ids);
+      const serverSignature = buildTaxonomyEditorSaveSignature({
+        filters: serverFilters,
+        categories: serverCategories,
+        custom_catalogs: serverCatalogs,
+        hidden_product_ids: serverHiddenProductIds,
+      });
+      const latestSignature = latestSaveInputRef.current?.signature ?? current.signature;
+      setFilterAssignmentRebuildStatus(normalizeFilterAssignmentRebuildStatus(payload.filter_assignment_rebuild));
+      if (latestSignature === current.signature) {
+        // Локальных правок во время запроса не было: принимаем ответ сервера
+        // целиком, чтобы получить актуальные id, slug, счётчики и назначения.
+        lastSavedSignatureRef.current = serverSignature;
+        setFilters(serverFilters);
+        setCategories(serverCategories);
+        setCustomCatalogs(serverCatalogs);
+        setHiddenProductIds(serverHiddenProductIds);
+        if (Array.isArray(payload.designer_directory)) {
+          setDesignerDirectory(payload.designer_directory);
+        }
+        setSelectedFilterId((prev) => remapFilterIdByTreePosition(current.input.filters, serverFilters, prev));
+        setSelectedCustomCatalogId((prev) => remapCustomCatalogIdByPosition(current.input.custom_catalogs, serverCatalogs, prev));
+        setProductLookup((prev) => mergeProductLookup(prev, [
+          ...serverFilters.flatMap((node) => flattenFilters([node]).flatMap((item) => item.rules.manual_products)),
+          ...serverCatalogs.flatMap((catalog) => catalog.manual_products),
+        ]));
+      } else {
+        lastSavedSignatureRef.current = current.signature;
+        if (latestSignature !== current.signature) {
+          saveQueuedRef.current = true;
+        }
+      }
+    } catch (error: unknown) {
+      console.error("Failed to save showcase taxonomy editor state", error);
+      const message = error instanceof Error && error.message.trim()
+        ? error.message
+        : "Не удалось сохранить изменения структуры витрины";
+      if (message !== lastSaveErrorMessageRef.current) {
+        lastSaveErrorMessageRef.current = message;
+        onToast?.(message);
+      }
+    } finally {
+      saveInFlightRef.current = false;
+      if (saveQueuedRef.current) {
+        saveQueuedRef.current = false;
+        if (latestSaveInputRef.current && latestSaveInputRef.current.signature !== lastSavedSignatureRef.current) {
+          void performSaveRef.current();
+        }
+      }
+    }
+  };
+  performSaveRef.current = performSave;
+
   useEffect(() => {
     if (loading || !hasHydratedRef.current) {
       return;
     }
     const normalizedCategories = normalizeShowcaseCategories(categories);
-    const signature = JSON.stringify({
+    const saveInput = {
       filters,
       categories: normalizedCategories,
       custom_catalogs: customCatalogs,
       hidden_product_ids: [...hiddenProductIds].sort((left, right) => left - right),
-    });
+    };
+    const signature = buildTaxonomyEditorSaveSignature(saveInput);
+    latestSaveInputRef.current = { input: saveInput, signature };
     if (signature === lastSavedSignatureRef.current) {
       return;
     }
 
     const timer = window.setTimeout(() => {
-      void saveAdminFiltersCategoriesState({
-        filters,
-        categories: normalizedCategories,
-        custom_catalogs: customCatalogs,
-        hidden_product_ids: [...hiddenProductIds].sort((left, right) => left - right),
-      })
-        .then((payload) => {
-          lastSaveErrorMessageRef.current = "";
-          setFilterAssignmentRebuildStatus(normalizeFilterAssignmentRebuildStatus(payload.filter_assignment_rebuild));
-          lastSavedSignatureRef.current = JSON.stringify({
-            filters: payload.filters,
-            categories: normalizeShowcaseCategories(payload.categories),
-            custom_catalogs: payload.custom_catalogs,
-            hidden_product_ids: Array.isArray(payload.hidden_product_ids) ? [...payload.hidden_product_ids].sort((left, right) => left - right) : [],
-          });
-        })
-        .catch((error: unknown) => {
-          console.error("Failed to save showcase taxonomy editor state", error);
-          const message = error instanceof Error && error.message.trim()
-            ? error.message
-            : "Не удалось сохранить изменения структуры витрины";
-          if (message !== lastSaveErrorMessageRef.current) {
-            lastSaveErrorMessageRef.current = message;
-            onToast?.(message);
-          }
-        });
+      void performSaveRef.current();
     }, 700);
 
     return () => window.clearTimeout(timer);
-  }, [categories, customCatalogs, filters, hiddenProductIds, loading, onToast]);
+  }, [categories, customCatalogs, filters, hiddenProductIds, loading]);
 
   useEffect(() => {
     if (loading) {
