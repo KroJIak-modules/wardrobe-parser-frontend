@@ -183,8 +183,6 @@ export function useAdminDesignerMappings(tab: string, pushToast: (message: strin
       setBaselineRows((prev) => prev.map(update));
       if (includeInDesigners) {
         pushToast(actualEnabled ? "Бренд включён" : "У бренда нет публичных товаров");
-      } else {
-        pushToast("Бренд выключен");
       }
     }).catch((error) => {
       if (sourceToggleRevisionRef.current.get(sourceBrand) !== requestRevision) {
@@ -282,7 +280,6 @@ export function useAdminDesignerMappings(tab: string, pushToast: (message: strin
       setBaselineDesigners((current) => current.map((item) => (
         item.id === designerId ? (nextDesigners.find((next) => next.id === designerId) || item) : item
       )));
-      pushToast("Состояние брендов дизайнера сброшено");
     } catch (error) {
       pushToast(error instanceof Error ? error.message : "Не удалось сбросить состояние дизайнера");
     } finally {
@@ -321,7 +318,9 @@ export function useAdminDesignerMappings(tab: string, pushToast: (message: strin
       }
       setRows((prev) => mergeServerRows(prev, payload.rows));
       setBaselineRows((prev) => mergeServerRows(prev, payload.rows));
-      pushToast(visible ? "Дизайнер показан на сайте" : "Дизайнер скрыт с сайта");
+      if (visible) {
+        pushToast("Дизайнер показан на сайте");
+      }
     }).catch((error) => {
       draftRevisionRef.current += 1;
       if (previousDesigner) {
@@ -357,7 +356,6 @@ export function useAdminDesignerMappings(tab: string, pushToast: (message: strin
       const payload = await resetAdminDesignerSource(sourceBrand);
       setRows((prev) => mergeServerRows(prev, payload.rows));
       setBaselineRows((prev) => mergeServerRows(prev, payload.rows));
-      pushToast("Бренд сброшен");
     } catch (error) {
       pushToast(error instanceof Error ? error.message : "Не удалось сбросить бренд");
     } finally {
