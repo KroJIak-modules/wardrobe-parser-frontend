@@ -11,6 +11,8 @@ export type ToggleSwitchProps = {
   label?: ReactNode;
   disabled?: boolean;
   title?: string;
+  /** Мгновенная подсказка при наведении; если не задана, используется title. */
+  tooltip?: string;
   /** Подпись для скринридера, если нет видимой подписи. */
   ariaLabel?: string;
   id?: string;
@@ -31,13 +33,14 @@ export function ToggleSwitch({
   label,
   disabled,
   title,
+  tooltip,
   ariaLabel,
   id,
   className,
 }: ToggleSwitchProps) {
   const rootClassName = ["ui-switch", "ui-switch--compact", className].filter(Boolean).join(" ");
   return (
-    <label className={rootClassName} title={title}>
+    <label className={rootClassName} data-tooltip={tooltip ?? title}>
       <input
         type="checkbox"
         id={id}

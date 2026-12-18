@@ -1,7 +1,7 @@
 import { useAdminPermissions } from "../shared/use-admin-permissions";
 import { ToggleSwitch } from "../shared/toggle-switch";
 import { useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
-import { Trash2 } from "lucide-react";
+import { PackageX, Trash2, X } from "lucide-react";
 import type { AdminFinalDesigner, AdminDesignerSourceRow } from "./admin-types";
 import type { DesignerViewKind } from "./admin-designers-api";
 import { EmptyState } from "../shared/empty-state";
@@ -71,12 +71,22 @@ function relatedBrandPillClassName(row: AdminDesignerSourceRow) {
   if (isBrandIncluded(row)) {
     return "designers-item__related-pill";
   }
-  // Ручной запрет и автоправило выглядят по-разному: знак «×» означает,
-  // что бренд выключил админ, без знака — что нет публичных товаров или
-  // бренд выключен вместе с дизайнером.
   return row.is_admin_touched
     ? "designers-item__related-pill designers-item__related-pill--muted designers-item__related-pill--manual-off"
     : "designers-item__related-pill designers-item__related-pill--muted designers-item__related-pill--auto-off";
+}
+
+function relatedBrandTooltip(row: AdminDesignerSourceRow) {
+  if (isBrandIncluded(row)) {
+    return undefined;
+  }
+  if (row.is_admin_touched) {
+    return "Бренд выключен вручную";
+  }
+  if (row.is_disabled_by_designer) {
+    return "Бренд выключен вместе с дизайнером";
+  }
+  return "Бренд выключен автоматически: нет публичных товаров";
 }
 
 function RelatedBrandsField({
@@ -100,14 +110,29 @@ function RelatedBrandsField({
       <span className="designers-item__label">Связанные бренды</span>
       <div className="designers-item__related-list">
         {rows.length > 0 ? (
-          visibleRows.map((row) => (
-            <span
-              key={`${designerId}-${row.source_brand}`}
-              className={relatedBrandPillClassName(row)}
-            >
-              {`${row.source_brand} · ${formatProductCount(row.source_product_count)}`}
-            </span>
-          ))
+          visibleRows.map((row) => {
+            const included = isBrandIncluded(row);
+            const manualOff = !included && Boolean(row.is_admin_touched);
+            return (
+              <span
+                key={`${designerId}-${row.source_brand}`}
+                className={relatedBrandPillClassName(row)}
+                data-tooltip={relatedBrandTooltip(row)}
+              >
+                {!included ? (
+                  <span
+                    className={`designers-item__related-pill-icon ${manualOff ? "designers-item__related-pill-icon--manual" : "designers-item__related-pill-icon--auto"}`}
+                    aria-hidden="true"
+                  >
+                    {manualOff
+                      ? <X strokeWidth={2.6} />
+                      : <PackageX strokeWidth={2.2} />}
+                  </span>
+                ) : null}
+                {`${row.source_brand} · ${formatProductCount(row.source_product_count)}`}
+              </span>
+            );
+          })
         ) : (
           <span className="designers-item__related-pill designers-item__related-pill--muted">Нет связанных брендов</span>
         )}
@@ -390,7 +415,7 @@ export function AdminDesignersTab({
                 type="button"
                 onClick={() => onMarkAllViewed(viewMode === "sources" ? "brands" : "designers")}
                 disabled={saving || markAllViewedPending !== null}
-                title={
+                data-tooltip={
                   viewMode === "sources"
                     ? "Пометить все бренды-источники как просмотренные"
                     : "Пометить всех дизайнеров каталога как просмотренные"
@@ -422,6 +447,15 @@ export function AdminDesignersTab({
 
               const brandIncluded = isBrandIncluded(row);
               const disabledByDesigner = Boolean(row.is_disabled_by_designer);
+              const brandToggleTooltip = disabledByDesigner
+                ? "Бренд выключен вместе с дизайнером"
+                : !canEditDesigners
+                  ? "Нужно право «Редактирование»"
+                  : brandIncluded
+                    ? "Исключить бренд из дизайнеров"
+                    : row.is_admin_touched
+                      ? "Бренд выключен вручную — включите, чтобы вернуть"
+                      : "Бренд выключен автоматически: нет публичных товаров";
 
               return (
                 <article
@@ -435,7 +469,7 @@ export function AdminDesignersTab({
                           type="button"
                           className="designers-new-badge"
                           onClick={() => onMarkBrandViewed(row.source_brand)}
-                          title="Отметить бренд просмотренным"
+                          data-tooltip="Отметить бренд просмотренным"
                         >
                           NEW
                         </button>
@@ -445,7 +479,7 @@ export function AdminDesignersTab({
                           type="button"
                           className="designers-again-badge"
                           onClick={() => onMarkBrandAgainViewed(row.source_brand)}
-                          title="Бренд снова появился в источниках"
+                          data-tooltip="Бренд снова появился в источниках"
                         >
                           AGAIN
                         </button>
@@ -456,7 +490,7 @@ export function AdminDesignersTab({
                         <button
                           type="button"
                           className="designers-item__reset"
-                          title="Сбросить ручной запрет и вернуть автоматическое управление"
+                          data-tooltip="Сбросить ручной запрет и вернуть автоматическое управление"
                           onClick={() => void onResetBrandManualState(row.source_brand)}
                           disabled={saving || resettingBrandNames.has(row.source_brand)}
                         >
@@ -475,13 +509,7 @@ export function AdminDesignersTab({
                               ? "Исключить бренд из дизайнеров"
                               : "Включить бренд в дизайнеры"
                         }
-                        title={
-                          disabledByDesigner
-                            ? "Бренд выключен вместе с дизайнером"
-                            : brandIncluded
-                              ? "Исключить бренд из дизайнеров"
-                              : "Включить бренд в дизайнеры"
-                        }
+                        tooltip={brandToggleTooltip}
                       />
                     </div>
                   </div>
@@ -544,7 +572,7 @@ export function AdminDesignersTab({
                           type="button"
                           className="designers-new-badge"
                           onClick={() => onMarkDesignerViewed(item.designer.id)}
-                          title="Отметить дизайнера просмотренным"
+                          data-tooltip="Отметить дизайнера просмотренным"
                         >
                           NEW
                         </button>
@@ -554,7 +582,7 @@ export function AdminDesignersTab({
                           type="button"
                           className="designers-again-badge"
                           onClick={() => onMarkDesignerAgainViewed(item.designer.id)}
-                          title="У дизайнера снова появились товары"
+                          data-tooltip="У дизайнера снова появились товары"
                         >
                           AGAIN
                         </button>
@@ -568,7 +596,7 @@ export function AdminDesignersTab({
                         <button
                           type="button"
                           className="designers-item__reset"
-                          title="Сбросить выключение дизайнера"
+                          data-tooltip="Сбросить выключение дизайнера"
                           onClick={() => void onResetDesignerManualState(item.designer.id)}
                           disabled={resettingDesignerIds.has(item.designer.id)}
                         >
@@ -585,12 +613,12 @@ export function AdminDesignersTab({
                           || !canEditDesigners
                         }
                         className="designers-item__toggle"
-                        title={
+                        tooltip={
                           !canEditDesigners
                             ? "Нужно право «Редактирование»"
                             : item.designer.is_enabled !== false
                               ? "Скрыть дизайнера на сайте"
-                              : "Показать дизайнера на сайте"
+                              : "Дизайнер выключен вручную — включите, чтобы вернуть на сайт"
                         }
                         ariaLabel={item.designer.is_enabled !== false ? "Скрыть дизайнера на сайте" : "Показать дизайнера на сайте"}
                       />
@@ -598,7 +626,7 @@ export function AdminDesignersTab({
                         <button
                           type="button"
                           className="designers-item__delete designers-item__delete--icon"
-                          title="Удалить дизайнера"
+                          data-tooltip="Удалить дизайнера"
                           aria-label={`Удалить дизайнера ${normalizeText(item.designer.name) || "без имени"}`}
                           onClick={() => void onDeleteDesigner(item.designer.id)}
                           disabled={saving}

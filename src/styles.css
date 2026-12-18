@@ -7628,28 +7628,74 @@ button:disabled {
   padding-left: 7px;
 }
 
-.designers-item__related-pill--manual-off::before {
-  content: "×";
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 14px;
-  height: 14px;
-  margin-right: 5px;
-  border-radius: 50%;
-  background: #5b6778;
-  color: #ffffff;
-  font-size: 11px;
-  font-weight: 800;
-  line-height: 1;
-  flex: 0 0 auto;
-}
-
-/* Автоправило выключило бренд из-за отсутствия публичных товаров. */
 .designers-item__related-pill--auto-off {
   border-color: #cfd6e0;
   background: #eceff4;
   color: #6f7b8b;
+  padding-left: 7px;
+}
+
+.designers-item__related-pill-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  margin-right: 6px;
+  border-radius: 50%;
+  flex: 0 0 18px;
+  line-height: 0;
+}
+
+.designers-item__related-pill-icon svg {
+  display: block;
+  width: 12px;
+  height: 12px;
+}
+
+.designers-item__related-pill-icon--manual {
+  background: #566272;
+  color: #ffffff;
+}
+
+.designers-item__related-pill-icon--auto {
+  background: #aeb8c6;
+  color: #ffffff;
+}
+
+/* Мгновенная подсказка при наведении. */
+[data-tooltip] {
+  position: relative;
+}
+
+[data-tooltip]::after {
+  content: attr(data-tooltip);
+  position: absolute;
+  z-index: 20;
+  bottom: calc(100% + 8px);
+  left: 50%;
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: min(260px, 75vw);
+  padding: 8px 10px;
+  border: 1px solid var(--border-color, #dce2eb);
+  border-radius: 8px;
+  background: var(--surface-raised, #fff);
+  color: var(--text-color, #344054);
+  box-shadow: 0 6px 20px #10182826;
+  font-size: 12px;
+  line-height: 1.4;
+  text-align: center;
+  white-space: normal;
+  pointer-events: none;
+  opacity: 0;
+  visibility: hidden;
+}
+
+[data-tooltip]:hover::after,
+[data-tooltip]:focus-visible::after {
+  opacity: 1;
+  visibility: visible;
 }
 
 .designers-item__more {
