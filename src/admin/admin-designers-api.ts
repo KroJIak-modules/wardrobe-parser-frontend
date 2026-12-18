@@ -84,12 +84,18 @@ export async function fetchAdminDesignerMappings(): Promise<AdminDesignerMapping
 }
 
 export async function saveAdminDesignerMappings(payload: AdminDesignerMappingsPayload): Promise<AdminDesignerMappingsPayload> {
+  const requestPayload = normalizePayload(payload);
   const saved = await apiJson<AdminDesignerMappingsPayload>(`${API_BASE}/admin/designers/editor`, {
     method: "PUT",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(normalizePayload(payload)),
+    body: JSON.stringify(requestPayload),
   });
-  return writeStore(saved);
+  const normalizedSaved = normalizePayload(saved);
+  const savedRowsByBrand = new Map(normalizedSaved.rows.map((row) => [row.source_brand, row]));
+  return writeStore({
+    rows: requestPayload.rows.map((row) => savedRowsByBrand.get(row.source_brand) ?? row),
+    designers: normalizedSaved.designers,
+  });
 }
 
 export async function deleteAdminDesigner(designerId: string): Promise<AdminDesignerMappingsPayload> {
