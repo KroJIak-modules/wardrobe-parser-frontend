@@ -490,7 +490,6 @@ export function AdminDesignersTab({
                         <button
                           type="button"
                           className="designers-item__reset"
-                          data-tooltip="Сбросить ручной запрет и вернуть автоматическое управление"
                           onClick={() => void onResetBrandManualState(row.source_brand)}
                           disabled={saving || resettingBrandNames.has(row.source_brand)}
                         >
@@ -596,7 +595,6 @@ export function AdminDesignersTab({
                         <button
                           type="button"
                           className="designers-item__reset"
-                          data-tooltip="Сбросить выключение дизайнера"
                           onClick={() => void onResetDesignerManualState(item.designer.id)}
                           disabled={resettingDesignerIds.has(item.designer.id)}
                         >
@@ -626,7 +624,6 @@ export function AdminDesignersTab({
                         <button
                           type="button"
                           className="designers-item__delete designers-item__delete--icon"
-                          data-tooltip="Удалить дизайнера"
                           aria-label={`Удалить дизайнера ${normalizeText(item.designer.name) || "без имени"}`}
                           onClick={() => void onDeleteDesigner(item.designer.id)}
                           disabled={saving}

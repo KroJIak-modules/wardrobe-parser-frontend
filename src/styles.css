@@ -7416,6 +7416,7 @@ button:disabled {
 
 .designers-item {
   display: grid;
+  align-content: start;
   gap: 12px;
   padding: 16px;
   border: 1px solid #e3e8ef;
@@ -7472,6 +7473,7 @@ button:disabled {
   grid-template-columns: minmax(0, 1fr);
   gap: 12px;
   align-items: start;
+  align-content: start;
 }
 
 .designers-item__field {
