@@ -67,8 +67,8 @@ function relatedBrandPillClassName(row: AdminDesignerSourceRow) {
   if (row.include_in_designers) {
     return "designers-item__related-pill";
   }
-  // Ручной запрет и автоправило выглядят по-разному: пунктирная рамка
-  // означает, что бренд выключил админ, сплошная — что нет публичных товаров.
+  // Ручной запрет и автоправило выглядят по-разному: знак «×» означает,
+  // что бренд выключил админ, без знака — что нет публичных товаров.
   return row.is_admin_touched
     ? "designers-item__related-pill designers-item__related-pill--muted designers-item__related-pill--manual-off"
     : "designers-item__related-pill designers-item__related-pill--muted designers-item__related-pill--auto-off";
