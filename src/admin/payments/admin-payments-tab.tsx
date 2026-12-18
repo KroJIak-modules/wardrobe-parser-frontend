@@ -208,7 +208,9 @@ export function AdminPaymentsTab({ pushToast }: { pushToast: (message: string) =
                 <td className="payments-table__lifetime">{formatPaymentLinkLifetime(getPaymentLinkRemainingSeconds(payment, now))}</td>
                 <td>
                   <div className="payment-actions">
-                    <button type="button" className="ghost" disabled={!payment.payment_url || busy} onClick={(event) => { event.stopPropagation(); void copyLink(payment); }}>Копировать ссылку</button>
+                    <button type="button" className="ghost" disabled={!payment.payment_url || busy} onClick={(event) => { event.stopPropagation(); void copyLink(payment); }}>
+                      <span className="payment-actions__label">Копировать ссылку</span>
+                    </button>
                   </div>
                 </td>
               </tr>

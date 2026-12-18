@@ -82,7 +82,8 @@
 .payments-table-scroll {
   max-height: 560px;
   min-height: 246px;
-  overflow: auto;
+  overflow-x: hidden;
+  overflow-y: auto;
   border: 1px solid var(--payments-border);
   border-radius: 12px;
   background: #fff;
@@ -90,11 +91,21 @@
 
 .payments-table {
   width: 100%;
-  min-width: 1120px;
+  min-width: 0;
+  table-layout: fixed;
   border-collapse: separate;
   border-spacing: 0;
   color: var(--payments-ink);
 }
+
+.payments-table th:nth-child(1) { width: 7%; }
+.payments-table th:nth-child(2) { width: 15%; }
+.payments-table th:nth-child(3) { width: 10%; }
+.payments-table th:nth-child(4) { width: 13%; }
+.payments-table th:nth-child(5) { width: 8%; }
+.payments-table th:nth-child(6) { width: 17%; }
+.payments-table th:nth-child(7) { width: 13%; }
+.payments-table th:nth-child(8) { width: 17%; }
 
 .payments-table th,
 .payments-table td {
@@ -103,6 +114,9 @@
   text-align: left;
   vertical-align: middle;
   font-size: 13px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .payments-table th {
@@ -129,10 +143,11 @@
 .payments-skeleton-row { height: 60px; overflow-anchor: none; }
 .payments-skeleton-text { height: 14px; max-width: 100%; border-radius: 5px; }
 .payments-skeleton-pill { height: 26px; width: 90px; border-radius: 999px; }
-.payments-skeleton-button { height: 34px; width: 130px; border-radius: 8px; }
+.payments-skeleton-button { height: 34px; width: 130px; max-width: 100%; border-radius: 8px; }
 
 .payments-link {
-  max-width: 260px;
+  display: block;
+  max-width: 100%;
   padding: 0;
   overflow: hidden;
   border: 0;
@@ -159,6 +174,14 @@
   white-space: nowrap;
 }
 
+.payments-table .payment-status {
+  display: inline-block;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  vertical-align: middle;
+}
+
 .payment-status--pending { background: #fff6e5; color: #9a6700; }
 .payment-status--success,
 .payment-status--paid { background: #eaf7ef; color: #167044; }
@@ -166,9 +189,11 @@
 .payment-status--failed,
 .payment-status--create_failed { background: #fff0ef; color: #b42318; }
 
-.payment-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.payment-actions { display: flex; flex-wrap: nowrap; align-items: center; gap: 6px; min-width: 0; }
 .payment-actions .ghost,
 .payments-retry { min-height: 32px; padding: 0 10px; font-size: 12px; }
+.payment-actions .ghost { min-width: 0; max-width: 100%; }
+.payment-actions__label { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .payments-retry { margin-top: 12px; }
 
 @media (max-width: 700px) {
