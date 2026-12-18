@@ -44,7 +44,7 @@ type ProductCreateDraft = {
   variants: ProductCreateVariant[];
 };
 
-type LookupState = "idle" | "loading" | "not_found" | "found";
+type LookupState = "idle" | "loading" | "not_found" | "found" | "error";
 
 type Props = {
   open: boolean;
@@ -52,6 +52,7 @@ type Props = {
   lookup: {
     state: LookupState;
     product: ServiceProduct | null;
+    error?: string | null;
   };
   sourceDomainError: string | null;
   matchedSourceDomain: MatchedSourceDomain | null;
@@ -321,6 +322,13 @@ export function AdminProductCreateModal({
                     </div>
                   ) : null}
 
+                  {lookup.state === "error" ? (
+                    <div className="product-create__lookup-state product-create__lookup-state--error">
+                      <strong>Не удалось загрузить товар по ссылке.</strong>
+                      <span>{lookup.error || "Попробуй ещё раз позже или заполни карточку вручную."}</span>
+                    </div>
+                  ) : null}
+
                   {hasSourcePreview ? (
                     <div className="product-create__lookup-state product-create__lookup-state--success">
                       <strong>Источник распознан.</strong>
@@ -423,6 +431,10 @@ export function AdminProductCreateModal({
               ) : hasSourcePreview ? (
                 <div className="product-create__route-empty product-create__route-empty--centered">
                   <EmptyState compact title="В базе такого товара пока нет." description="Скопировать можно только уже существующий товар." />
+                </div>
+              ) : lookup.state === "error" ? (
+                <div className="product-create__route-empty product-create__route-empty--centered">
+                  <EmptyState compact title="Проверка ссылки не удалась." description="Причина указана в поле ссылки слева." />
                 </div>
               ) : lookup.state === "loading" ? (
                 <div className="product-create__route-empty product-create__route-empty--centered">

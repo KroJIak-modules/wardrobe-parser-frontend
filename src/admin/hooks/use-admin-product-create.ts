@@ -29,7 +29,7 @@ export type ProductCreateVariant = {
   available: boolean;
 };
 
-export type ProductCreateLookupState = "idle" | "loading" | "not_found" | "found";
+export type ProductCreateLookupState = "idle" | "loading" | "not_found" | "found" | "error";
 
 export type ProductCreateLookupResult = {
   state: ProductCreateLookupState;
@@ -476,7 +476,7 @@ export function useAdminProductCreate({
     }
     if (
       lastLookupKeyRef.current === sourceLookupKey
-      && (lookup.state === "not_found" || lookup.state === "found")
+      && (lookup.state === "not_found" || lookup.state === "found" || lookup.state === "error")
     ) {
       return;
     }
@@ -507,7 +507,11 @@ export function useAdminProductCreate({
         const remote = await loadRemotePreview(sourceLookupKey);
         if (!remote.ok || !remote.preview) {
           lastLookupKeyRef.current = sourceLookupKey;
-          setLookup({ state: "not_found", product: null, error: null });
+          setLookup({
+            state: "error",
+            product: null,
+            error: remote.message || "Не удалось проверить ссылку. Попробуй позже или заполни карточку вручную.",
+          });
           return;
         }
         const synthetic = previewToSyntheticProduct(remote.preview, sourceLookupKey);
@@ -552,7 +556,9 @@ export function useAdminProductCreate({
     try {
       const result = await loadRemotePreview(sourceLookupKey);
       if (!result.ok || !result.preview) {
-        onToast(`Не удалось выгрузить товар: ${result.message}`, "error");
+        const errorMessage = result.message || "Не удалось проверить ссылку. Попробуй позже или заполни карточку вручную.";
+        setLookup({ state: "error", product: null, error: errorMessage });
+        onToast(`Не удалось выгрузить товар: ${errorMessage}`, "error");
         return;
       }
       const preview = result.preview;

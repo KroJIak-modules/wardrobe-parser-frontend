@@ -5979,6 +5979,15 @@ button:disabled {
   background: #f6fbf5;
 }
 
+.product-create__lookup-state--error {
+  border-color: #f0c7c7;
+  background: #fff6f6;
+}
+
+.product-create__lookup-state--error strong {
+  color: #8f1d1d;
+}
+
 .product-create__copy-placeholder {
   display: inline-flex;
   align-items: center;
