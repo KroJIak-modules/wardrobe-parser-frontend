@@ -4,6 +4,7 @@ import { API_BASE } from "../admin-auth";
 import { errResult, okResult } from "../action-result";
 import { apiJson } from "../api-client";
 import { normalizeServiceProduct } from "../live-product-normalizer";
+import { patchAdminProductsTableCacheProduct } from "../../admin/admin-products-table-cache";
 import type { ProductStarredCategoryOption, ProductUrlPreview, ProductWriteState, ServiceProduct } from "../live-data-types";
 
 type SetProducts = Dispatch<SetStateAction<ServiceProduct[]>>;
@@ -333,6 +334,7 @@ export function useLiveDataProductActions(params: {
       });
       const normalizedProduct = nextProduct?.id ? normalizeServiceProduct(nextProduct as never) : null;
       if (normalizedProduct?.id) {
+        patchAdminProductsTableCacheProduct(normalizedProduct);
         setProducts((prev) => prev.map((item) => (item.id === normalizedProduct.id ? { ...item, ...normalizedProduct } : item)));
       }
       return { ok: true, message: "Товар обновлен", product: normalizedProduct };
@@ -351,6 +353,7 @@ export function useLiveDataProductActions(params: {
       const nextProduct = payload?.product || null;
       const normalizedProduct = nextProduct?.id ? normalizeServiceProduct(nextProduct as never) : null;
       if (normalizedProduct?.id) {
+        patchAdminProductsTableCacheProduct(normalizedProduct);
         setProducts((prev) => prev.map((item) => (item.id === normalizedProduct.id ? { ...item, ...normalizedProduct } : item)));
       }
       return { ok: true, message: "Варианты товара обновлены", product: normalizedProduct };
@@ -368,6 +371,7 @@ export function useLiveDataProductActions(params: {
       });
       const normalizedProduct = payload?.id ? normalizeServiceProduct(payload as never) : null;
       if (normalizedProduct?.id) {
+        patchAdminProductsTableCacheProduct(normalizedProduct);
         setProducts((prev) => prev.map((item) => (item.id === normalizedProduct.id ? { ...item, ...normalizedProduct } : item)));
       }
       return { ok: true, message: "Статус товара обновлен" };

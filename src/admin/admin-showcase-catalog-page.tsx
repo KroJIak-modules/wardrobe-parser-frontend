@@ -3,6 +3,7 @@ import { useNavigate, useSearchParams } from "react-router-dom";
 import { API_BASE } from "../shared/admin-auth";
 import { apiJson } from "../shared/api-client";
 import { AdminShowcaseProductCard, AdminShowcaseProductCardSkeleton } from "./admin-showcase-product-card";
+import { patchAdminProductsTableCacheProduct } from "./admin-products-table-cache";
 import { useAdminShowcaseCatalog } from "./hooks/use-admin-showcase-catalog";
 import type { CatalogFilterGroup, CatalogFilterOption, CatalogViewKey } from "./showcase-contracts";
 import {
@@ -235,10 +236,25 @@ export function AdminShowcaseCatalogPage({ viewKey }: { viewKey: CatalogViewKey 
     const nextVisibilityStatus = hiddenProductIds.has(productId) ? "visible" : "hidden";
     setUpdatingProductIds((previous) => new Set(previous).add(productId));
     try {
-      await apiJson(`${API_BASE}/products/${productId}`, {
+      const updated = await apiJson<{
+        id?: number;
+        visibility_status?: string | null;
+        availability_mode?: string | null;
+        orderability_status?: string | null;
+        status_reason?: string | null;
+        lifecycle_status?: string | null;
+      }>(`${API_BASE}/products/${productId}`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ visibility_status: nextVisibilityStatus }),
+      });
+      patchAdminProductsTableCacheProduct({
+        id: Number(updated?.id || productId),
+        visibility_status: updated?.visibility_status ?? nextVisibilityStatus,
+        availability_mode: updated?.availability_mode,
+        orderability_status: updated?.orderability_status,
+        status_reason: updated?.status_reason,
+        lifecycle_status: updated?.lifecycle_status,
       });
       setHiddenProductIds((previous) => {
         const next = new Set(previous);

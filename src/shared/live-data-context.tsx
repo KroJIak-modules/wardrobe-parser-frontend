@@ -8,6 +8,7 @@ import { useLiveJobPolling } from "./hooks/use-live-job-polling";
 import { useLiveDataProductActions } from "./hooks/use-live-data-product-actions";
 import { useLiveDataSourceSettingsActions } from "./hooks/use-live-data-source-settings-actions";
 import { normalizeServiceProduct } from "./live-product-normalizer";
+import { patchAdminProductsTableCacheProduct } from "../admin/admin-products-table-cache";
 
 import type {
   AdminCategoryNode,
@@ -312,6 +313,7 @@ export function LiveDataProvider({ children, routePath }: { children: ReactNode;
         return null;
       }
       const payload = normalizeServiceProduct((await res.json()) as never);
+      patchAdminProductsTableCacheProduct(payload);
       setProducts((prev) => {
         const idx = prev.findIndex((item) => item.id === payload.id);
         if (idx >= 0) {
