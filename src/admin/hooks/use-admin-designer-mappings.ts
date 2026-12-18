@@ -506,7 +506,6 @@ export function useAdminDesignerMappings(tab: string, pushToast: (message: strin
 
   return {
     loading,
-    saving,
     resettingDesignerIds,
     resettingBrandNames,
     togglingDesignerIds,

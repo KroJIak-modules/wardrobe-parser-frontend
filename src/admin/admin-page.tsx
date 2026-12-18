@@ -611,7 +611,6 @@ function AdminPageContent({ adminMe }: { adminMe: AdminMePayload | null }) {
   const sourceById = useAdminSourceMap(sources);
   const {
     loading: designersLoading,
-    saving: designersSaving,
     resettingDesignerIds,
     resettingBrandNames,
     togglingDesignerIds,
@@ -716,7 +715,6 @@ function AdminPageContent({ adminMe }: { adminMe: AdminMePayload | null }) {
     },
     designersTabProps: {
       loading: designersLoading,
-      saving: designersSaving,
       resettingDesignerIds,
       resettingBrandNames,
       togglingDesignerIds,

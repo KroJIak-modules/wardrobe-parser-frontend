@@ -33,7 +33,6 @@ type Props = {
   onResetDesignerManualState: (designerId: string) => Promise<void>;
   onToggleDesignerVisible: (designerId: string, visible: boolean) => void;
   onResetBrandManualState: (sourceBrand: string) => Promise<void>;
-  saving: boolean;
   resettingDesignerIds: ReadonlySet<string>;
   resettingBrandNames: ReadonlySet<string>;
   togglingDesignerIds: ReadonlySet<string>;
@@ -169,7 +168,6 @@ export function AdminDesignersTab({
   onResetDesignerManualState,
   onToggleDesignerVisible,
   onResetBrandManualState,
-  saving,
   resettingDesignerIds,
   resettingBrandNames,
   togglingDesignerIds,
@@ -355,7 +353,6 @@ export function AdminDesignersTab({
               <button
                 type="button"
                 className={viewMode === "designers" ? "designers-tab-create" : "designers-tab-create designers-tab-create--hidden"}
-                disabled={saving}
                 tabIndex={viewMode === "designers" ? undefined : -1}
                 aria-hidden={viewMode === "designers" ? undefined : true}
                 onClick={() => onCreateDesigner("")}
@@ -414,7 +411,7 @@ export function AdminDesignersTab({
               <button
                 type="button"
                 onClick={() => onMarkAllViewed(viewMode === "sources" ? "brands" : "designers")}
-                disabled={saving || markAllViewedPending !== null}
+                disabled={markAllViewedPending !== null}
                 data-tooltip={
                   viewMode === "sources"
                     ? "Пометить все бренды-источники как просмотренные"
@@ -491,7 +488,7 @@ export function AdminDesignersTab({
                           type="button"
                           className="designers-item__reset"
                           onClick={() => void onResetBrandManualState(row.source_brand)}
-                          disabled={saving || resettingBrandNames.has(row.source_brand)}
+                          disabled={resettingBrandNames.has(row.source_brand)}
                         >
                           Сбросить
                         </button>
@@ -499,7 +496,7 @@ export function AdminDesignersTab({
                       <ToggleSwitch
                         checked={brandIncluded}
                         onChange={(checked) => onToggleIncludeInDesigners(row.source_brand, checked)}
-                        disabled={saving || resettingBrandNames.has(row.source_brand) || !canEditDesigners || disabledByDesigner}
+                        disabled={resettingBrandNames.has(row.source_brand) || !canEditDesigners || disabledByDesigner}
                         className="designers-item__toggle"
                         ariaLabel={
                           disabledByDesigner
@@ -528,7 +525,7 @@ export function AdminDesignersTab({
                         <input
                           className="input"
                           value={row.designer_name}
-                           disabled={saving || resettingBrandNames.has(row.source_brand) || !canEditDesigners}
+                           disabled={resettingBrandNames.has(row.source_brand) || !canEditDesigners}
                           readOnly={!canEditDesigners}
                           onChange={(event) => onChangeDesignerName(row.source_brand, event.target.value)}
                           placeholder="Например, Rick Owens"
@@ -605,8 +602,7 @@ export function AdminDesignersTab({
                         checked={item.designer.is_enabled !== false}
                         onChange={(checked) => onToggleDesignerVisible(item.designer.id, checked)}
                         disabled={
-                          saving
-                          || resettingDesignerIds.has(item.designer.id)
+                          resettingDesignerIds.has(item.designer.id)
                           || togglingDesignerIds.has(item.designer.id)
                           || !canEditDesigners
                         }
@@ -626,7 +622,6 @@ export function AdminDesignersTab({
                           className="designers-item__delete designers-item__delete--icon"
                           aria-label={`Удалить дизайнера ${normalizeText(item.designer.name) || "без имени"}`}
                           onClick={() => void onDeleteDesigner(item.designer.id)}
-                          disabled={saving}
                         >
                           <Trash2 className="icon-svg" aria-hidden="true" />
                         </button>
@@ -641,7 +636,7 @@ export function AdminDesignersTab({
                         <select
                           className="input"
                           value={item.hasValidName || !normalizeText(item.designer.name) ? item.designer.name : ""}
-                          disabled={saving || resettingDesignerIds.has(item.designer.id) || !canEditDesigners}
+                          disabled={resettingDesignerIds.has(item.designer.id) || !canEditDesigners}
                           onChange={(event) => onChangeFinalDesignerName(item.designer.id, event.target.value)}
                         >
                           <option value="" disabled={item.hasValidName}>
@@ -667,7 +662,7 @@ export function AdminDesignersTab({
                       <textarea
                         rows={4}
                         value={item.designer.description}
-                        disabled={saving || !canEditDesigners}
+                        disabled={!canEditDesigners}
                         onChange={(event) => onChangeFinalDesignerDescription(item.designer.id, event.target.value)}
                         placeholder="Описание дизайнера."
                       />
