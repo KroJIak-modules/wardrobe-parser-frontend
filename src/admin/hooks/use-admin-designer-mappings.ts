@@ -27,6 +27,7 @@ function normalizeRow(row: AdminDesignerSourceRow): AdminDesignerSourceRow {
     source_public_product_count: Number.isFinite(row.source_public_product_count) ? Math.max(0, Math.trunc(row.source_public_product_count)) : 0,
     designer_name: String(row.designer_name || "").trim(),
     include_in_designers: Boolean(row.include_in_designers),
+    is_disabled_by_designer: Boolean(row.is_disabled_by_designer),
     is_admin_touched: Boolean(row.is_admin_touched),
     is_new: Boolean(row.is_new),
     is_again: Boolean(row.is_again),
@@ -89,6 +90,7 @@ function mergeServerRows(
       source_non_public_product_count: server.source_non_public_product_count,
       source_public_product_count: server.source_public_product_count,
       include_in_designers: server.include_in_designers,
+      is_disabled_by_designer: server.is_disabled_by_designer,
       is_admin_touched: server.is_admin_touched,
     };
   });
@@ -261,25 +263,16 @@ export function useAdminDesignerMappings(tab: string, pushToast: (message: strin
     await persistInFlightRef.current;
     setResettingDesignerIds((current) => new Set(current).add(designerId));
     try {
-      const designerName = normalizeText(designers.find((item) => item.id === designerId)?.name);
-      const linkedSourceNames = new Set(rows.filter((row) => normalizeText(row.designer_name) === designerName).map((row) => row.source_brand));
-      setResettingBrandNames((current) => new Set([...current, ...linkedSourceNames]));
       const nextPayload = await resetAdminDesignerManualState(designerId);
-      const nextRowsByBrand = new Map(nextPayload.rows.map((row) => [row.source_brand, normalizeRow(row)]));
       const nextDesigners = nextPayload.designers.map(normalizeDesigner);
-      for (const row of nextPayload.rows) {
-        const next = normalizeRow(row);
-        setRows((current) => current.map((item) => item.source_brand === next.source_brand ? { ...item, ...next } : item));
-      }
-      setBaselineRows((current) => current.map((row) => linkedSourceNames.has(row.source_brand) && nextRowsByBrand.has(row.source_brand)
-        ? { ...row, ...nextRowsByBrand.get(row.source_brand)! }
-        : row));
       setDesigners((current) => current.map((item) => (
         item.id === designerId ? (nextDesigners.find((next) => next.id === designerId) || item) : item
       )));
       setBaselineDesigners((current) => current.map((item) => (
         item.id === designerId ? (nextDesigners.find((next) => next.id === designerId) || item) : item
       )));
+      setRows((prev) => mergeServerRows(prev, nextPayload.rows));
+      setBaselineRows((prev) => mergeServerRows(prev, nextPayload.rows));
     } catch (error) {
       pushToast(error instanceof Error ? error.message : "Не удалось сбросить состояние дизайнера");
     } finally {
@@ -288,13 +281,8 @@ export function useAdminDesignerMappings(tab: string, pushToast: (message: strin
         next.delete(designerId);
         return next;
       });
-      setResettingBrandNames((current) => {
-        const next = new Set(current);
-        for (const sourceBrand of rows.filter((row) => normalizeText(row.designer_name) === normalizeText(designers.find((item) => item.id === designerId)?.name)).map((row) => row.source_brand)) next.delete(sourceBrand);
-        return next;
-      });
     }
-  }, [designers, pushToast, rows]);
+  }, [pushToast]);
 
   const onToggleDesignerVisible = useCallback((designerId: string, visible: boolean) => {
     const previousDesigner = designers.find((designer) => designer.id === designerId);

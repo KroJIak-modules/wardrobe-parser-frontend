@@ -45,6 +45,7 @@ function normalizePayload(payload: AdminDesignerMappingsPayload): AdminDesignerM
       source_public_product_count: Math.max(0, Math.trunc(Number(row.source_public_product_count) || 0)),
       designer_name: normalizeText(row.designer_name),
       include_in_designers: Boolean(row.include_in_designers),
+      is_disabled_by_designer: Boolean(row.is_disabled_by_designer),
       is_admin_touched: Boolean(row.is_admin_touched),
       is_new: Boolean(row.is_new),
       is_again: Boolean(row.is_again),

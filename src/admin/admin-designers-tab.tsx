@@ -63,12 +63,17 @@ function formatProductCount(count: number) {
   return `${count} ${getProductCountLabel(count)}`;
 }
 
+function isBrandIncluded(row: AdminDesignerSourceRow) {
+  return Boolean(row.include_in_designers) && !row.is_disabled_by_designer;
+}
+
 function relatedBrandPillClassName(row: AdminDesignerSourceRow) {
-  if (row.include_in_designers) {
+  if (isBrandIncluded(row)) {
     return "designers-item__related-pill";
   }
   // Ручной запрет и автоправило выглядят по-разному: знак «×» означает,
-  // что бренд выключил админ, без знака — что нет публичных товаров.
+  // что бренд выключил админ, без знака — что нет публичных товаров или
+  // бренд выключен вместе с дизайнером.
   return row.is_admin_touched
     ? "designers-item__related-pill designers-item__related-pill--muted designers-item__related-pill--manual-off"
     : "designers-item__related-pill designers-item__related-pill--muted designers-item__related-pill--auto-off";
@@ -226,10 +231,7 @@ export function AdminDesignersTab({
           .filter(([designerId, selectedKey]) => designerId !== designer.id && selectedKey)
           .map(([, selectedKey]) => selectedKey)
       );
-      const enabledSourceCount = linkedRows.filter((row) => row.include_in_designers).length;
-      const allIncluded = linkedRows.length > 0 && enabledSourceCount === linkedRows.length;
-      // Ручное состояние брендов: автоматическое правило их больше не трогает.
-      const hasManualState = linkedRows.some((row) => row.is_admin_touched);
+      const enabledSourceCount = linkedRows.filter(isBrandIncluded).length;
 
       return {
         designer,
@@ -244,8 +246,6 @@ export function AdminDesignersTab({
           0,
         ),
         enabledSourceCount,
-        allIncluded,
-        hasManualState,
       };
     });
   }, [deferredSearch, designerNameOptions, designers, rowsByDesignerName, viewMode]);
@@ -420,10 +420,13 @@ export function AdminDesignersTab({
               const nextDesignerProductCount = designerProductCountByName.get(exactDesignerNameKey) ?? row.source_product_count;
               const currentDesignerProductCount = Math.max(0, nextDesignerProductCount - row.source_product_count);
 
+              const brandIncluded = isBrandIncluded(row);
+              const disabledByDesigner = Boolean(row.is_disabled_by_designer);
+
               return (
                 <article
                   key={row.source_brand}
-                  className={row.include_in_designers ? "designers-item designers-item--enabled" : "designers-item"}
+                  className={brandIncluded ? "designers-item designers-item--enabled" : "designers-item"}
                 >
                   <div className="designers-item__header designers-item__header--between">
                     <div className="designers-item__actions">
@@ -461,12 +464,24 @@ export function AdminDesignersTab({
                         </button>
                       ) : null}
                       <ToggleSwitch
-                        checked={Boolean(row.include_in_designers)}
+                        checked={brandIncluded}
                         onChange={(checked) => onToggleIncludeInDesigners(row.source_brand, checked)}
-                        disabled={saving || resettingBrandNames.has(row.source_brand) || !canEditDesigners}
+                        disabled={saving || resettingBrandNames.has(row.source_brand) || !canEditDesigners || disabledByDesigner}
                         className="designers-item__toggle"
-                        ariaLabel={row.include_in_designers ? "Исключить бренд из дизайнеров" : "Включить бренд в дизайнеры"}
-                        title={row.include_in_designers ? "Исключить бренд из дизайнеров" : "Включить бренд в дизайнеры"}
+                        ariaLabel={
+                          disabledByDesigner
+                            ? "Бренд выключен вместе с дизайнером"
+                            : brandIncluded
+                              ? "Исключить бренд из дизайнеров"
+                              : "Включить бренд в дизайнеры"
+                        }
+                        title={
+                          disabledByDesigner
+                            ? "Бренд выключен вместе с дизайнером"
+                            : brandIncluded
+                              ? "Исключить бренд из дизайнеров"
+                              : "Включить бренд в дизайнеры"
+                        }
                       />
                     </div>
                   </div>
@@ -549,11 +564,11 @@ export function AdminDesignersTab({
                       </span>
                     </div>
                     <div className="designers-item__actions">
-                      {canEditDesigners && item.hasManualState ? (
+                      {canEditDesigners && item.designer.is_enabled === false ? (
                         <button
                           type="button"
                           className="designers-item__reset"
-                          title="Сбросить ручное выключение и вернуть автоматическое управление"
+                          title="Сбросить выключение дизайнера"
                           onClick={() => void onResetDesignerManualState(item.designer.id)}
                           disabled={resettingDesignerIds.has(item.designer.id)}
                         >
