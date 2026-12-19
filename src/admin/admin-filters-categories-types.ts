@@ -27,6 +27,7 @@ export type AdminCategoryAttachment = {
 export type AdminRuleSet = {
   local_category_keywords: string[];
   title_keywords: string[];
+  manual_product_ids: number[];
   manual_products: AdminRuleManualProduct[];
 };
 
@@ -61,7 +62,16 @@ export type AdminCustomCatalog = {
   label: string;
   description: string;
   is_enabled: boolean;
+  manual_product_ids: number[];
   manual_products: AdminRuleManualProduct[];
+};
+
+export type AdminManualProductsPage = {
+  items: AdminRuleManualProduct[];
+  total: number;
+  offset: number;
+  limit: number;
+  has_more: boolean;
 };
 
 export type AdminDesignerDirectoryItem = {

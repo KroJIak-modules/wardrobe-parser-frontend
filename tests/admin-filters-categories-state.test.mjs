@@ -82,3 +82,81 @@ test("save signature normalizes categories and hidden product order", () => {
   });
   assert.equal(first, second);
 });
+
+
+test("save signature ignores loaded manual product cards and tracks ids", () => {
+  const filterBase = {
+    id: 1,
+    slug: "outerwear",
+    label: "Верхняя одежда",
+    display_label: "",
+    mobile_pair_root_id: null,
+    node_kind: "filter",
+    is_enabled: true,
+    restrict_by_gender: true,
+    product_count: 0,
+    children: [],
+  };
+  const product = {
+    product_id: 7,
+    source_name: "Source",
+    url: "https://example.com/product/7",
+    designer_name: "Designer",
+    title: "Item",
+    image_url: null,
+    visibility_status: "visible",
+    orderability_status: "orderable",
+    assigned_filter_titles: [],
+  };
+  const first = state.buildTaxonomyEditorSaveSignature({
+    filters: [
+      {
+        ...filterBase,
+        rules: {
+          local_category_keywords: [],
+          title_keywords: [],
+          manual_product_ids: [7],
+          manual_products: [product],
+        },
+      },
+    ],
+    categories: [],
+    custom_catalogs: [],
+    hidden_product_ids: [],
+  });
+  const second = state.buildTaxonomyEditorSaveSignature({
+    filters: [
+      {
+        ...filterBase,
+        rules: {
+          local_category_keywords: [],
+          title_keywords: [],
+          manual_product_ids: [7],
+          manual_products: [{ ...product, title: "Another loaded card", assigned_filter_titles: ["X"] }],
+        },
+      },
+    ],
+    categories: [],
+    custom_catalogs: [],
+    hidden_product_ids: [],
+  });
+  assert.equal(first, second);
+
+  const third = state.buildTaxonomyEditorSaveSignature({
+    filters: [
+      {
+        ...filterBase,
+        rules: {
+          local_category_keywords: [],
+          title_keywords: [],
+          manual_product_ids: [7, 8],
+          manual_products: [product],
+        },
+      },
+    ],
+    categories: [],
+    custom_catalogs: [],
+    hidden_product_ids: [],
+  });
+  assert.notEqual(first, third);
+});

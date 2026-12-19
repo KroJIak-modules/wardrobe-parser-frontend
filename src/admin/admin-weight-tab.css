@@ -3,7 +3,6 @@
 .weight-rule-create-field input { width: 100%; }
 .admin .admin-weight-tab .weight-rule-create-row > * { width: auto; min-width: 0; }
 .admin .admin-weight-tab .weight-rule-create-row > label { width: 100%; }
-.weight-rule-right .tag--with-action { padding-right: 3px; }
 @media (max-width: 760px) { .admin .weight-rule-create-row { grid-template-columns: 1fr; } }
 
 /* Название источника не переносится; название товара может переноситься. */

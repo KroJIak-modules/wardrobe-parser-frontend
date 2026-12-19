@@ -28,3 +28,10 @@
   background: rgba(254, 226, 226, 0.98);
   color: #912018;
 }
+
+@media (max-width: 760px) {
+  .taxonomy-fields-grid--filter,
+  .taxonomy-fields-grid--filter.taxonomy-fields-grid--filter-pair {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

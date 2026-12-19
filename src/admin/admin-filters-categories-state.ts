@@ -51,6 +51,29 @@ export function normalizeHiddenProductIds(value: unknown): number[] {
   ).sort((left, right) => left - right);
 }
 
+function filterForSaveSignature(node: AdminFilterTreeNode): object {
+  return {
+    ...node,
+    rules: {
+      local_category_keywords: node.rules.local_category_keywords,
+      title_keywords: node.rules.title_keywords,
+      manual_product_ids: node.rules.manual_product_ids,
+    },
+    children: node.children.map(filterForSaveSignature),
+  };
+}
+
+function catalogForSaveSignature(catalog: AdminCustomCatalog): object {
+  return {
+    id: catalog.id,
+    slug: catalog.slug,
+    label: catalog.label,
+    description: catalog.description,
+    is_enabled: catalog.is_enabled,
+    manual_product_ids: catalog.manual_product_ids,
+  };
+}
+
 export function buildTaxonomyEditorSaveSignature(input: {
   filters: AdminFilterTreeNode[];
   categories: AdminCategoryTreeNode[];
@@ -58,9 +81,9 @@ export function buildTaxonomyEditorSaveSignature(input: {
   hidden_product_ids: number[];
 }): string {
   return JSON.stringify({
-    filters: input.filters,
+    filters: input.filters.map(filterForSaveSignature),
     categories: normalizeShowcaseCategories(input.categories),
-    custom_catalogs: input.custom_catalogs,
+    custom_catalogs: input.custom_catalogs.map(catalogForSaveSignature),
     hidden_product_ids: [...input.hidden_product_ids].sort((left, right) => left - right),
   });
 }

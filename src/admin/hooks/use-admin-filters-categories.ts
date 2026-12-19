@@ -1,6 +1,7 @@
 import { useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import {
   fetchAdminFilterAssignmentRebuildStatus,
+  fetchAdminFiltersCategoriesManualProducts,
   fetchAdminFiltersCategoriesState,
   requestAdminFilterAssignmentRebuild,
   revealAdminProductVisibility,
@@ -29,6 +30,7 @@ type RuleKeywordScope = "local_category_keywords" | "title_keywords";
 
 const DEFAULT_FILTER_LABEL = "Новый фильтр";
 const DEFAULT_CUSTOM_CATALOG_LABEL = "Новый кастомный каталог";
+const MANUAL_PRODUCTS_PAGE_SIZE = 12;
 const DEFAULT_FILTER_ASSIGNMENT_REBUILD_STATUS: AdminFilterAssignmentRebuildStatus = {
   state: "idle",
   target_revision: 0,
@@ -79,6 +81,96 @@ function flattenFilters(nodes: AdminFilterTreeNode[]): AdminFilterTreeNode[] {
     result.push(...flattenFilters(node.children));
   }
   return result;
+}
+
+function normalizeFilterManualProducts(nodes: AdminFilterTreeNode[]): AdminFilterTreeNode[] {
+  return nodes.map((node) => ({
+    ...node,
+    rules: {
+      ...node.rules,
+      manual_product_ids: Array.isArray(node.rules.manual_product_ids)
+        ? node.rules.manual_product_ids
+        : node.rules.manual_products.map((item) => item.product_id),
+    },
+    children: normalizeFilterManualProducts(node.children),
+  }));
+}
+
+function normalizeCatalogManualProducts(catalogs: AdminCustomCatalog[]): AdminCustomCatalog[] {
+  return catalogs.map((catalog) => ({
+    ...catalog,
+    manual_product_ids: Array.isArray(catalog.manual_product_ids)
+      ? catalog.manual_product_ids
+      : catalog.manual_products.map((item) => item.product_id),
+  }));
+}
+
+function mergeManualProducts(
+  productIds: number[],
+  preferred: AdminRuleManualProduct[],
+  fallback: AdminRuleManualProduct[],
+): AdminRuleManualProduct[] {
+  const allowed = new Set(productIds);
+  const byId = new Map<number, AdminRuleManualProduct>();
+  for (const item of fallback) {
+    if (allowed.has(item.product_id)) {
+      byId.set(item.product_id, item);
+    }
+  }
+  for (const item of preferred) {
+    if (allowed.has(item.product_id)) {
+      byId.set(item.product_id, item);
+    }
+  }
+  return productIds.flatMap((productId) => {
+    const item = byId.get(productId);
+    return item ? [item] : [];
+  });
+}
+
+function mergeServerFilters(previous: AdminFilterTreeNode[], server: AdminFilterTreeNode[]): AdminFilterTreeNode[] {
+  const previousById = new Map(flattenFilters(previous).map((node) => [node.id, node]));
+  const previousBySlug = new Map(
+    flattenFilters(previous)
+      .filter((node) => Boolean(node.slug))
+      .map((node) => [String(node.slug), node]),
+  );
+  const mergeNode = (node: AdminFilterTreeNode): AdminFilterTreeNode => {
+    const previousNode = previousById.get(node.id) ?? (node.slug ? previousBySlug.get(node.slug) : undefined);
+    return {
+      ...node,
+      rules: {
+        ...node.rules,
+        manual_products: mergeManualProducts(
+          node.rules.manual_product_ids,
+          node.rules.manual_products,
+          previousNode?.rules.manual_products ?? [],
+        ),
+      },
+      children: node.children.map(mergeNode),
+    };
+  };
+  return server.map(mergeNode);
+}
+
+function mergeServerCatalogs(previous: AdminCustomCatalog[], server: AdminCustomCatalog[]): AdminCustomCatalog[] {
+  const previousById = new Map(previous.map((catalog) => [catalog.id, catalog]));
+  const previousBySlug = new Map(
+    previous
+      .filter((catalog) => Boolean(catalog.slug))
+      .map((catalog) => [String(catalog.slug), catalog]),
+  );
+  return server.map((catalog) => {
+    const previousCatalog = previousById.get(catalog.id) ?? (catalog.slug ? previousBySlug.get(catalog.slug) : undefined);
+    return {
+      ...catalog,
+      manual_products: mergeManualProducts(
+        catalog.manual_product_ids,
+        catalog.manual_products,
+        previousCatalog?.manual_products ?? [],
+      ),
+    };
+  });
 }
 
 function collectRootMultifilterIds(nodes: AdminFilterTreeNode[]): Set<number> {
@@ -468,6 +560,8 @@ export function useAdminFiltersCategories(onToast?: (message: string) => void) {
   const [catalogSearchLoading, setCatalogSearchLoading] = useState<boolean>(false);
   const [catalogSearchResults, setCatalogSearchResults] = useState<AdminRuleManualProduct[]>([]);
   const [hiddenProductIds, setHiddenProductIds] = useState<number[]>([]);
+  const [manualProductsLoadingMore, setManualProductsLoadingMore] = useState<Record<string, boolean>>({});
+  const manualProductsLoadingMoreRef = useRef<Set<string>>(new Set());
   const hasHydratedRef = useRef(false);
   const lastSavedSignatureRef = useRef<string>("");
   const lastSaveErrorMessageRef = useRef<string>("");
@@ -491,9 +585,13 @@ export function useAdminFiltersCategories(onToast?: (message: string) => void) {
         if (!active) {
           return;
         }
-        const nextFilters = normalizeMobileMenuPairs(Array.isArray(payload.filters) ? payload.filters : []);
+        const nextFilters = normalizeMobileMenuPairs(
+          normalizeFilterManualProducts(Array.isArray(payload.filters) ? payload.filters : []),
+        );
         const nextCategories = normalizeShowcaseCategories(Array.isArray(payload.categories) ? payload.categories : []);
-        const nextCustomCatalogs = Array.isArray(payload.custom_catalogs) ? payload.custom_catalogs : [];
+        const nextCustomCatalogs = normalizeCatalogManualProducts(
+          Array.isArray(payload.custom_catalogs) ? payload.custom_catalogs : [],
+        );
         const nextDesignerDirectory = Array.isArray(payload.designer_directory) ? payload.designer_directory : [];
         const nextFilterAssignmentRebuildStatus = normalizeFilterAssignmentRebuildStatus(payload.filter_assignment_rebuild);
         const nextHiddenProductIds = normalizeHiddenProductIds(payload.hidden_product_ids);
@@ -553,9 +651,13 @@ export function useAdminFiltersCategories(onToast?: (message: string) => void) {
     try {
       const payload = await saveAdminFiltersCategoriesState(current.input);
       lastSaveErrorMessageRef.current = "";
-      const serverFilters = normalizeMobileMenuPairs(Array.isArray(payload.filters) ? payload.filters : []);
+      const serverFilters = normalizeMobileMenuPairs(
+        normalizeFilterManualProducts(Array.isArray(payload.filters) ? payload.filters : []),
+      );
       const serverCategories = normalizeShowcaseCategories(Array.isArray(payload.categories) ? payload.categories : []);
-      const serverCatalogs = Array.isArray(payload.custom_catalogs) ? payload.custom_catalogs : [];
+      const serverCatalogs = normalizeCatalogManualProducts(
+        Array.isArray(payload.custom_catalogs) ? payload.custom_catalogs : [],
+      );
       const serverHiddenProductIds = normalizeHiddenProductIds(payload.hidden_product_ids);
       const serverSignature = buildTaxonomyEditorSaveSignature({
         filters: serverFilters,
@@ -569,9 +671,11 @@ export function useAdminFiltersCategories(onToast?: (message: string) => void) {
         // Локальных правок во время запроса не было: принимаем ответ сервера
         // целиком, чтобы получить актуальные id, slug, счётчики и назначения.
         lastSavedSignatureRef.current = serverSignature;
-        setFilters(serverFilters);
+        const mergedFilters = mergeServerFilters(filters, serverFilters);
+        const mergedCatalogs = mergeServerCatalogs(customCatalogs, serverCatalogs);
+        setFilters(mergedFilters);
         setCategories(serverCategories);
-        setCustomCatalogs(serverCatalogs);
+        setCustomCatalogs(mergedCatalogs);
         setHiddenProductIds(serverHiddenProductIds);
         if (Array.isArray(payload.designer_directory)) {
           setDesignerDirectory(payload.designer_directory);
@@ -579,8 +683,8 @@ export function useAdminFiltersCategories(onToast?: (message: string) => void) {
         setSelectedFilterId((prev) => remapFilterIdByTreePosition(current.input.filters, serverFilters, prev));
         setSelectedCustomCatalogId((prev) => remapCustomCatalogIdByPosition(current.input.custom_catalogs, serverCatalogs, prev));
         setProductLookup((prev) => mergeProductLookup(prev, [
-          ...serverFilters.flatMap((node) => flattenFilters([node]).flatMap((item) => item.rules.manual_products)),
-          ...serverCatalogs.flatMap((catalog) => catalog.manual_products),
+          ...mergedFilters.flatMap((node) => flattenFilters([node]).flatMap((item) => item.rules.manual_products)),
+          ...mergedCatalogs.flatMap((catalog) => catalog.manual_products),
         ]));
       } else {
         lastSavedSignatureRef.current = current.signature;
@@ -691,7 +795,7 @@ export function useAdminFiltersCategories(onToast?: (message: string) => void) {
       setManualSearchResults([]);
       return;
     }
-    const assignedIds = new Set(selectedFilter.rules.manual_products.map((item) => item.product_id));
+    const assignedIds = new Set(selectedFilter.rules.manual_product_ids);
     let aborted = false;
     setManualSearchLoading(true);
     const timer = window.setTimeout(() => {
@@ -723,7 +827,7 @@ export function useAdminFiltersCategories(onToast?: (message: string) => void) {
       setCatalogSearchResults([]);
       return;
     }
-    const assignedIds = new Set(selectedCustomCatalog.manual_products.map((item) => item.product_id));
+    const assignedIds = new Set(selectedCustomCatalog.manual_product_ids);
     let aborted = false;
     setCatalogSearchLoading(true);
     const timer = window.setTimeout(() => {
@@ -800,13 +904,14 @@ export function useAdminFiltersCategories(onToast?: (message: string) => void) {
     }
     setFilters((prev) =>
       updateFilterById(prev, selectedFilterId, (node) => {
-        if (isMultifilterNode(node) || node.rules.manual_products.some((item) => item.product_id === productId)) {
+        if (isMultifilterNode(node) || node.rules.manual_product_ids.includes(productId)) {
           return node;
         }
         return {
           ...node,
           rules: {
             ...node.rules,
+            manual_product_ids: [...node.rules.manual_product_ids, productId],
             manual_products: [...node.rules.manual_products, product],
           },
         };
@@ -827,6 +932,7 @@ export function useAdminFiltersCategories(onToast?: (message: string) => void) {
           ...node,
           rules: {
             ...node.rules,
+            manual_product_ids: node.rules.manual_product_ids.filter((id) => id !== productId),
             manual_products: node.rules.manual_products.filter((item) => item.product_id !== productId),
           },
         };
@@ -844,11 +950,12 @@ export function useAdminFiltersCategories(onToast?: (message: string) => void) {
     }
     setCustomCatalogs((prev) =>
       updateCustomCatalogById(prev, selectedCustomCatalogId, (catalog) => {
-        if (catalog.manual_products.some((item) => item.product_id === productId)) {
+        if (catalog.manual_product_ids.includes(productId)) {
           return catalog;
         }
         return {
           ...catalog,
+          manual_product_ids: [...catalog.manual_product_ids, productId],
           manual_products: [...catalog.manual_products, product],
         };
       })
@@ -862,6 +969,7 @@ export function useAdminFiltersCategories(onToast?: (message: string) => void) {
     setCustomCatalogs((prev) =>
       updateCustomCatalogById(prev, selectedCustomCatalogId, (catalog) => ({
         ...catalog,
+        manual_product_ids: catalog.manual_product_ids.filter((id) => id !== productId),
         manual_products: catalog.manual_products.filter((item) => item.product_id !== productId),
       }))
     );
@@ -1017,6 +1125,7 @@ export function useAdminFiltersCategories(onToast?: (message: string) => void) {
       rules: {
         local_category_keywords: [],
         title_keywords: [],
+        manual_product_ids: [],
         manual_products: [],
       },
       children: [],
@@ -1035,6 +1144,7 @@ export function useAdminFiltersCategories(onToast?: (message: string) => void) {
       label: DEFAULT_CUSTOM_CATALOG_LABEL,
       description: "",
       is_enabled: true,
+      manual_product_ids: [],
       manual_products: [],
     };
     setCustomCatalogs((prev) => [...prev, nextCatalog]);
@@ -1211,6 +1321,81 @@ export function useAdminFiltersCategories(onToast?: (message: string) => void) {
     setCustomCatalogs((prev) => moveFlatNodeToEnd(prev, draggedId));
   };
 
+  const loadMoreManualProducts = async (scope: "filter" | "custom_catalog", nodeId: number) => {
+    const key = `${scope}:${nodeId}`;
+    if (manualProductsLoadingMoreRef.current.has(key)) {
+      return;
+    }
+    const target = scope === "filter"
+      ? findFilterById(filters, nodeId)
+      : findCustomCatalogById(customCatalogs, nodeId);
+    if (!target) {
+      return;
+    }
+    const loadedItems = scope === "filter"
+      ? (target as AdminFilterTreeNode).rules.manual_products
+      : (target as AdminCustomCatalog).manual_products;
+    const totalIds = scope === "filter"
+      ? (target as AdminFilterTreeNode).rules.manual_product_ids.length
+      : (target as AdminCustomCatalog).manual_product_ids.length;
+    if (loadedItems.length >= totalIds) {
+      return;
+    }
+    manualProductsLoadingMoreRef.current.add(key);
+    setManualProductsLoadingMore((prev) => ({ ...prev, [key]: true }));
+    try {
+      const page = await fetchAdminFiltersCategoriesManualProducts(
+        scope,
+        nodeId,
+        loadedItems.length,
+        MANUAL_PRODUCTS_PAGE_SIZE,
+      );
+      const normalizedItems = applyVisibility(page.items, hiddenProductIdSet);
+      setProductLookup((prev) => mergeProductLookup(prev, normalizedItems));
+      if (scope === "filter") {
+        setFilters((prev) => updateFilterById(prev, nodeId, (node) => {
+          if (node.children.length > 0) {
+            return node;
+          }
+          const existingIds = new Set(node.rules.manual_products.map((item) => item.product_id));
+          return {
+            ...node,
+            rules: {
+              ...node.rules,
+              manual_products: [
+                ...node.rules.manual_products,
+                ...normalizedItems.filter((item) => !existingIds.has(item.product_id)),
+              ],
+            },
+          };
+        }));
+      } else {
+        setCustomCatalogs((prev) => updateCustomCatalogById(prev, nodeId, (catalog) => {
+          const existingIds = new Set(catalog.manual_products.map((item) => item.product_id));
+          return {
+            ...catalog,
+            manual_products: [
+              ...catalog.manual_products,
+              ...normalizedItems.filter((item) => !existingIds.has(item.product_id)),
+            ],
+          };
+        }));
+      }
+    } catch (error: unknown) {
+      const message = error instanceof Error && error.message.trim()
+        ? error.message
+        : "Не удалось загрузить добавленные товары";
+      onToast?.(message);
+    } finally {
+      manualProductsLoadingMoreRef.current.delete(key);
+      setManualProductsLoadingMore((prev) => {
+        const next = { ...prev };
+        delete next[key];
+        return next;
+      });
+    }
+  };
+
   const requestFilterAssignmentRebuild = async () => {
     if (filterAssignmentRebuildSubmitting || filterAssignmentRebuildStatus.state !== "idle") {
       return;
@@ -1284,6 +1469,8 @@ export function useAdminFiltersCategories(onToast?: (message: string) => void) {
     removeManualProduct,
     addCustomCatalogProduct,
     removeCustomCatalogProduct,
+    loadMoreManualProducts,
+    manualProductsLoadingMore,
     toggleManualProductHidden,
     updateCustomCatalogLabel,
     updateCustomCatalogDescription,

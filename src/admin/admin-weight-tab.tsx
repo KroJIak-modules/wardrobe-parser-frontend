@@ -4,7 +4,7 @@ import { Link } from "react-router-dom";
 import { toExternalHttpUrl } from "../shared/external-links";
 import { EmptyState } from "../shared/empty-state";
 import { AdminWeightSkeleton } from "../shared/skeleton";
-import { TagRemoveButton } from "../shared/tag-remove-button";
+import { TagPill } from "../shared/tag-pill";
 import { ImageWithFallback } from "../shared/image-with-fallback";
 import "./admin-weight-tab.css";
 import type { WeightMissingProduct, WeightRecalcStatus, WeightRule } from "../shared/live-data-types";
@@ -142,12 +142,13 @@ export function AdminWeightTab({
                   <div className="weight-rule-right">
                     <div className="chip-list">
                       {rule.keywords.map((keyword) => (
-                        <span key={`${rule.id}-${keyword}`} className="tag tag--with-action">
-                          <span>{keyword}</span>
-                          {canEditWeight ? (
-                            <TagRemoveButton onClick={() => void onRemoveWeightKeyword(rule.id, keyword)} />
-                          ) : null}
-                        </span>
+                        <TagPill
+                          key={`${rule.id}-${keyword}`}
+                          disabled={!canEditWeight}
+                          onRemove={() => void onRemoveWeightKeyword(rule.id, keyword)}
+                        >
+                          {keyword}
+                        </TagPill>
                       ))}
                     </div>
                     <textarea

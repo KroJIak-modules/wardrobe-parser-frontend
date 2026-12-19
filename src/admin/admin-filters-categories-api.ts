@@ -3,6 +3,7 @@ import { apiJson } from "../shared/api-client";
 import type {
   AdminFilterAssignmentRebuildStatus,
   AdminFiltersCategoriesPayload,
+  AdminManualProductsPage,
   AdminRuleManualProduct,
 } from "./admin-filters-categories-types";
 
@@ -23,6 +24,22 @@ export async function searchAdminFiltersCategoriesProductLibrary(query: string, 
     `${API_BASE}/admin/taxonomy/editor/product-library?${searchParams.toString()}`
   );
   return payload.items;
+}
+
+export async function fetchAdminFiltersCategoriesManualProducts(
+  scope: "filter" | "custom_catalog",
+  nodeId: number,
+  offset: number,
+  limit = 12,
+): Promise<AdminManualProductsPage> {
+  const searchParams = new URLSearchParams();
+  searchParams.set("scope", scope);
+  searchParams.set("node_id", String(nodeId));
+  searchParams.set("offset", String(offset));
+  searchParams.set("limit", String(limit));
+  return apiJson<AdminManualProductsPage>(
+    `${API_BASE}/admin/taxonomy/editor/manual-products?${searchParams.toString()}`
+  );
 }
 
 export async function revealAdminProductVisibility(productId: number): Promise<{
@@ -65,9 +82,7 @@ export function buildAdminFiltersCategoriesWritePayload(payload: AdminFiltersCat
         rules: {
           local_category_keywords: [...node.rules.local_category_keywords],
           title_keywords: [...node.rules.title_keywords],
-          manual_products: node.rules.manual_products.map((item) => ({
-            product_id: item.product_id,
-          })),
+          manual_product_ids: [...node.rules.manual_product_ids],
         },
         children: node.children.map(buildFilter),
       };
@@ -90,9 +105,7 @@ export function buildAdminFiltersCategoriesWritePayload(payload: AdminFiltersCat
       label: catalog.label,
       description: catalog.description,
       is_enabled: catalog.is_enabled,
-      manual_products: catalog.manual_products.map((item) => ({
-        product_id: item.product_id,
-      })),
+      manual_product_ids: [...catalog.manual_product_ids],
     })),
     hidden_product_ids: [...payload.hidden_product_ids],
   };

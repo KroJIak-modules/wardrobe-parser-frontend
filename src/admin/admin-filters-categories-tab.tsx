@@ -13,9 +13,13 @@ import type {
 } from "./admin-filters-categories-types";
 import { useAdminFiltersCategories } from "./hooks/use-admin-filters-categories";
 import { AdminTaxonomySkeleton, SkeletonBlock } from "../shared/skeleton";
-import { IconEye, IconEyeOff } from "../shared/mono-icons";
-import { TagRemoveButton } from "../shared/tag-remove-button";
+import { IconEye, IconEyeOff, IconPlus } from "../shared/mono-icons";
+import { TagPill } from "../shared/tag-pill";
 import { ToggleSwitch } from "../shared/toggle-switch";
+import { ImageWithFallback } from "../shared/image-with-fallback";
+import { optimizeImageUrl } from "../shared/product-image";
+import { toExternalHttpUrl } from "../shared/external-links";
+import { publicProductUrl, publicSiteLabel } from "../shared/public-product-links";
 import "./admin-filters-categories-tab.css";
 
 type TaxonomyNode = AdminFilterTreeNode | AdminCategoryTreeNode | AdminCustomCatalog;
@@ -468,7 +472,7 @@ function TreeNode({
             }}
             aria-label={`Добавить к ${nodeButtonLabel}`}
           >
-            +
+            <IconPlus className="icon-svg" />
           </button>
         ) : null}
       </div>
@@ -590,7 +594,8 @@ function TreeBlock({
           ) : null}
           {showRootCreateButton ? (
             <button type="button" className="tree-plus taxonomy-tree-root-add-btn" onClick={() => onCreate(null)}>
-              {rootCreateLabel ?? "+ Добавить"}
+              <IconPlus className="icon-svg icon-svg--sm" />
+              {rootCreateLabel ?? "Добавить"}
             </button>
           ) : null}
         </div>
@@ -709,7 +714,7 @@ function CategoryTreeNode({
             }}
             aria-label={`Добавить к ${sourceNode.label}`}
           >
-            +
+            <IconPlus className="icon-svg" />
           </button>
         ) : null}
       </div>
@@ -810,14 +815,12 @@ function CategoryTreeBlock({
 function KeywordField({
   title,
   items,
-  placeholder,
   onAdd,
   onRemove,
   disabled,
 }: {
   title: string;
   items: string[];
-  placeholder: string;
   onAdd: (value: string) => void;
   onRemove: (value: string) => void;
   disabled: boolean;
@@ -832,19 +835,20 @@ function KeywordField({
       <h4 className="taxonomy-panel-title">{title}</h4>
       <div className="chip-list">
         {items.map((item) => (
-          <span key={item} className={disabled ? "tag tag--muted" : "tag tag--with-action"}>
-            <span>{item}</span>
-            {!disabled ? (
-              <TagRemoveButton onClick={() => onRemove(item)} aria-label={`Удалить ${item}`} />
-            ) : null}
-          </span>
+          <TagPill
+            key={item}
+            disabled={disabled}
+            onRemove={() => onRemove(item)}
+            removeLabel={`Удалить ${item}`}
+          >
+            {item}
+          </TagPill>
         ))}
       </div>
       <div className="taxonomy-keyword-row taxonomy-keyword-row--compact">
         <input
           value={draft}
           onChange={(event) => setDraft(event.target.value)}
-          placeholder={placeholder}
           disabled={disabled}
           onKeyDown={(event) => {
             if (!canAdd) {
@@ -881,6 +885,9 @@ function ManualProductList({
   onAction,
   onToggleHidden,
   disabled,
+  hasMore = false,
+  loadingMore = false,
+  onLoadMore,
 }: {
   items: AdminRuleManualProduct[];
   actionLabel: string;
@@ -891,12 +898,39 @@ function ManualProductList({
     visibilityStatus?: "visible" | "hidden" | null,
   ) => void;
   disabled: boolean;
+  hasMore?: boolean;
+  loadingMore?: boolean;
+  onLoadMore?: () => void | Promise<void>;
 }) {
+  const loadMoreRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    if (!hasMore || loadingMore || !onLoadMore) {
+      return;
+    }
+    const node = loadMoreRef.current;
+    if (!node) {
+      return;
+    }
+    const observer = new IntersectionObserver((entries) => {
+      const first = entries[0];
+      if (!first?.isIntersecting) {
+        return;
+      }
+      void onLoadMore();
+    }, { root: null, rootMargin: "240px 0px 240px 0px", threshold: 0.01 });
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, [hasMore, loadingMore, onLoadMore]);
+
   return (
     <>
       {items.map((item) => {
         const isUnavailable = String(item.orderability_status || "").trim().toLowerCase() === "unavailable";
         const unavailableTitle = isUnavailable ? unavailableReasonRu(item.status_reason) : null;
+        const externalUrl = toExternalHttpUrl(item.url);
+        const sourceLabel = getSourceDomainLabel(item.url, item.source_name || "Источник");
+        const imageSrc = optimizeImageUrl(item.image_url, { width: 144, height: 192, quality: 70 });
 
         return (
           <div
@@ -908,23 +942,34 @@ function ManualProductList({
             ].filter(Boolean).join(" ")}
           >
             <Link className="manual-product-thumb-link" to={`/product/${item.product_id}`} state={{ fromControlPanel: true }} title={unavailableTitle || undefined}>
-              <div className="manual-product-media">
-                {item.image_url ? <img src={item.image_url} alt={item.title} loading="lazy" decoding="async" /> : <span className="manual-product-media-placeholder photo-placeholder">Нет фото</span>}
-              </div>
+              {imageSrc ? (
+                <ImageWithFallback
+                  src={imageSrc}
+                  alt={item.title}
+                  className="manual-product-thumb"
+                  placeholderClassName="manual-product-thumb manual-product-thumb--placeholder photo-placeholder"
+                  placeholderText="Нет фото"
+                  loadingText="Загружаем..."
+                />
+              ) : (
+                <span className="manual-product-thumb manual-product-thumb--placeholder photo-placeholder">Нет фото</span>
+              )}
             </Link>
             <div className="manual-product-main">
               <a className="btn-link manual-product-title-link" href={`/product/${item.product_id}`} target="_blank" rel="noreferrer" title={unavailableTitle || undefined}>
                 {item.designer_name} {item.title}
               </a>
               <div className="manual-product-meta-stack">
-                <a className="manual-product-meta-link" href={item.url} target="_blank" rel="noreferrer">
-                  {getSourceDomainLabel(item.url, item.source_name)}
+                {externalUrl ? (
+                  <a className="manual-product-meta-link" href={externalUrl} target="_blank" rel="noreferrer">
+                    {sourceLabel}
+                  </a>
+                ) : (
+                  <span className="manual-product-meta-link manual-product-meta-link--muted">{sourceLabel}</span>
+                )}
+                <a className="manual-product-meta-link" href={publicProductUrl(item.product_id)} target="_blank" rel="noreferrer">
+                  {publicSiteLabel()}
                 </a>
-                {item.assigned_filter_titles.length > 0 ? (
-                  <span className="manual-product-meta-link manual-product-meta-link--muted">
-                    {item.assigned_filter_titles.join(" / ")}
-                  </span>
-                ) : null}
               </div>
             </div>
             <div className="manual-product-actions">
@@ -952,6 +997,8 @@ function ManualProductList({
           </div>
         );
       })}
+      {loadingMore ? <ManualProductListSkeleton rows={2} /> : null}
+      {hasMore && !loadingMore ? <div ref={loadMoreRef} className="manual-product-loadmore" aria-hidden="true" /> : null}
     </>
   );
 }
@@ -961,7 +1008,9 @@ export function ManualProductListSkeleton({ rows = 2 }: { rows?: number }) {
     <div className="manual-product-list-skeleton" aria-hidden="true">
       {Array.from({ length: rows }).map((_, index) => (
         <div key={`manual-product-skeleton-${index}`} className="manual-product-row manual-product-row--skeleton">
-          <SkeletonBlock className="manual-product-media manual-product-media--skeleton" />
+          <div className="manual-product-thumb-link">
+            <SkeletonBlock className="manual-product-thumb manual-product-thumb--skeleton" />
+          </div>
           <div className="manual-product-main">
             <SkeletonBlock className="manual-product-title-link manual-product-title-link--skeleton" />
             <div className="manual-product-meta-stack">
@@ -1129,6 +1178,8 @@ function FilterEditor({
   removeKeyword,
   addManualProduct,
   removeManualProduct,
+  loadingManualProductsMore,
+  onLoadMoreManualProducts,
   toggleManualProductHidden,
 }: {
   filter: AdminFilterTreeNode | null;
@@ -1147,6 +1198,8 @@ function FilterEditor({
   removeKeyword: (scope: "local_category_keywords" | "title_keywords", value: string) => void;
   addManualProduct: (productId: number) => void;
   removeManualProduct: (productId: number) => void;
+  loadingManualProductsMore: boolean;
+  onLoadMoreManualProducts: () => void | Promise<void>;
   toggleManualProductHidden: (productId: number) => void;
 }) {
   const canEdit = useAdminEditPermission();
@@ -1165,7 +1218,7 @@ function FilterEditor({
     kind === "multifilter"
     || filter.rules.local_category_keywords.length > 0
     || filter.rules.title_keywords.length > 0
-    || filter.rules.manual_products.length > 0;
+    || filter.rules.manual_product_ids.length > 0;
 
   useEffect(() => {
     setDeleteConfirmOpen(false);
@@ -1183,52 +1236,17 @@ function FilterEditor({
           title={filter.is_enabled ? "Фильтр включён" : "Фильтр выключен"}
         />
       </div>
-      <div className="taxonomy-fields-grid taxonomy-fields-grid--editor">
-        <div className="taxonomy-field-stack">
-          <label className="taxonomy-field">
-            <span>Название</span>
-            <input
-              type="text"
-              value={filter.label}
-              onChange={(event) => updateFilterLabel(event.target.value)}
-              disabled={!canEdit}
-              readOnly={!canEdit}
-            />
-          </label>
-          <div className="taxonomy-field-actions">
-            <div ref={deleteConfirmRef} className="taxonomy-delete-confirm">
-              <button
-                type="button"
-                className="taxonomy-action-btn taxonomy-action-btn--danger"
-                disabled={!canEdit}
-                onClick={() => {
-                  if (!canEdit) {
-                    return;
-                  }
-                  if (!requiresDeleteConfirm) {
-                    deleteSelectedFilter();
-                    onDelete();
-                    return;
-                  }
-                  setDeleteConfirmOpen((prev) => !prev);
-                }}
-              >
-                Удалить
-              </button>
-              <DeleteConfirmPopover
-                anchorRef={deleteConfirmRef}
-                open={deleteConfirmOpen}
-                message="Вы точно хотите удалить? Это действие затронет текущий фильтр и его настройки."
-                onClose={() => setDeleteConfirmOpen(false)}
-                onConfirm={() => {
-                  setDeleteConfirmOpen(false);
-                  deleteSelectedFilter();
-                  onDelete();
-                }}
-              />
-            </div>
-          </div>
-        </div>
+      <div className={`taxonomy-fields-grid taxonomy-fields-grid--editor taxonomy-fields-grid--filter${isRootMultifilter ? " taxonomy-fields-grid--filter-pair" : ""}`}>
+        <label className="taxonomy-field">
+          <span>Название</span>
+          <input
+            type="text"
+            value={filter.label}
+            onChange={(event) => updateFilterLabel(event.target.value)}
+            disabled={!canEdit}
+            readOnly={!canEdit}
+          />
+        </label>
         <label className="taxonomy-field">
           <span>Отображаемое имя</span>
           <input
@@ -1260,12 +1278,44 @@ function FilterEditor({
             </select>
           </label>
         ) : null}
+        <div className="taxonomy-field-actions taxonomy-field-actions--inline">
+          <div ref={deleteConfirmRef} className="taxonomy-delete-confirm">
+            <button
+              type="button"
+              className="taxonomy-action-btn taxonomy-action-btn--danger"
+              disabled={!canEdit}
+              onClick={() => {
+                if (!canEdit) {
+                  return;
+                }
+                if (!requiresDeleteConfirm) {
+                  deleteSelectedFilter();
+                  onDelete();
+                  return;
+                }
+                setDeleteConfirmOpen((prev) => !prev);
+              }}
+            >
+              Удалить
+            </button>
+            <DeleteConfirmPopover
+              anchorRef={deleteConfirmRef}
+              open={deleteConfirmOpen}
+              message="Вы точно хотите удалить? Это действие затронет текущий фильтр и его настройки."
+              onClose={() => setDeleteConfirmOpen(false)}
+              onConfirm={() => {
+                setDeleteConfirmOpen(false);
+                deleteSelectedFilter();
+                onDelete();
+              }}
+            />
+          </div>
+        </div>
       </div>
 
       <KeywordField
         title="Ключевые слова локальных категорий и тегов"
         items={filter.rules.local_category_keywords}
-        placeholder="Например: outerwear"
         onAdd={(value) => addKeyword("local_category_keywords", value)}
         onRemove={(value) => removeKeyword("local_category_keywords", value)}
         disabled={rulesLocked || !canEdit}
@@ -1274,7 +1324,6 @@ function FilterEditor({
       <KeywordField
         title="Ключевые слова по названию товара"
         items={filter.rules.title_keywords}
-        placeholder="Например: bomber"
         onAdd={(value) => addKeyword("title_keywords", value)}
         onRemove={(value) => removeKeyword("title_keywords", value)}
         disabled={rulesLocked || !canEdit}
@@ -1301,13 +1350,16 @@ function FilterEditor({
           onToggleHidden={toggleManualProductHidden}
           disabled={rulesLocked || !canEdit}
         />
-        {filter.rules.manual_products.length > 0 ? <h4 className="taxonomy-panel-title taxonomy-panel-title--manual-products">Добавленные товары</h4> : null}
+        {filter.rules.manual_product_ids.length > 0 ? <h4 className="taxonomy-panel-title taxonomy-panel-title--manual-products">Добавленные товары</h4> : null}
         <ManualProductList
           items={filter.rules.manual_products}
           actionLabel="Удалить"
           onAction={removeManualProduct}
           onToggleHidden={toggleManualProductHidden}
           disabled={rulesLocked || !canEdit}
+          hasMore={filter.rules.manual_products.length < filter.rules.manual_product_ids.length}
+          loadingMore={loadingManualProductsMore}
+          onLoadMore={onLoadMoreManualProducts}
         />
       </div>
     </>
@@ -1427,12 +1479,16 @@ function CategoryLinkedEditor({
   onToggleHidden,
   onSetRestrictByGender,
   onRemove,
+  loadMoreManualProducts,
+  manualProductsLoadingMore,
 }: {
   item: CategoryTreeViewNode | null;
   category: AdminCategoryTreeNode | null;
   onToggleHidden: () => void;
   onSetRestrictByGender: (value: boolean) => void;
   onRemove: () => void;
+  loadMoreManualProducts: (scope: "filter" | "custom_catalog", nodeId: number) => Promise<void>;
+  manualProductsLoadingMore: Record<string, boolean>;
 }) {
   const canEdit = useAdminEditPermission();
   if (!item || !category) {
@@ -1444,6 +1500,8 @@ function CategoryLinkedEditor({
   const hasAttachment = Boolean(item.attachmentId);
   const canRemoveAttachment = Boolean(item.isAttachmentRoot && item.attachmentId);
   const canToggleHidden = hasAttachment && !item.isHiddenByAncestor;
+  const manualProductsScope: "filter" | "custom_catalog" = isFilterNode(sourceNode) ? "filter" : "custom_catalog";
+  const manualProductsLoadingKey = `${manualProductsScope}:${sourceNode.id}`;
 
   return (
     <>
@@ -1527,7 +1585,6 @@ function CategoryLinkedEditor({
           <KeywordField
             title="Ключевые слова локальных категорий и тегов"
             items={sourceNode.rules.local_category_keywords}
-            placeholder=""
             onAdd={() => {}}
             onRemove={() => {}}
             disabled
@@ -1535,19 +1592,21 @@ function CategoryLinkedEditor({
           <KeywordField
             title="Ключевые слова по названию товара"
             items={sourceNode.rules.title_keywords}
-            placeholder=""
             onAdd={() => {}}
             onRemove={() => {}}
             disabled
           />
           <div className="taxonomy-panel-block taxonomy-panel-block--disabled">
-            {sourceNode.rules.manual_products.length > 0 ? <h4 className="taxonomy-panel-title">Добавленные товары</h4> : <p className="muted">Добавленных товаров нет.</p>}
+            {sourceNode.rules.manual_product_ids.length > 0 ? <h4 className="taxonomy-panel-title">Добавленные товары</h4> : <p className="muted">Добавленных товаров нет.</p>}
             <ManualProductList
               items={sourceNode.rules.manual_products}
               actionLabel="Удалить"
               onAction={() => {}}
               onToggleHidden={() => {}}
               disabled
+              hasMore={sourceNode.rules.manual_products.length < sourceNode.rules.manual_product_ids.length}
+              loadingMore={Boolean(manualProductsLoadingMore[manualProductsLoadingKey])}
+              onLoadMore={() => loadMoreManualProducts("filter", sourceNode.id)}
             />
           </div>
         </>
@@ -1555,13 +1614,16 @@ function CategoryLinkedEditor({
 
       {isCustomCatalogNode(sourceNode) ? (
         <div className="taxonomy-panel-block taxonomy-panel-block--disabled">
-          {sourceNode.manual_products.length > 0 ? <h4 className="taxonomy-panel-title">Добавленные товары</h4> : <p className="muted">Добавленных товаров нет.</p>}
+          {sourceNode.manual_product_ids.length > 0 ? <h4 className="taxonomy-panel-title">Добавленные товары</h4> : <p className="muted">Добавленных товаров нет.</p>}
           <ManualProductList
             items={sourceNode.manual_products}
             actionLabel="Удалить"
             onAction={() => {}}
             onToggleHidden={() => {}}
             disabled
+            hasMore={sourceNode.manual_products.length < sourceNode.manual_product_ids.length}
+            loadingMore={Boolean(manualProductsLoadingMore[manualProductsLoadingKey])}
+            onLoadMore={() => loadMoreManualProducts("custom_catalog", sourceNode.id)}
           />
         </div>
       ) : null}
@@ -1582,6 +1644,8 @@ function CustomCatalogEditor({
   onDelete,
   addCustomCatalogProduct,
   removeCustomCatalogProduct,
+  loadingManualProductsMore,
+  onLoadMoreManualProducts,
   toggleManualProductHidden,
 }: {
   customCatalog: AdminCustomCatalog | null;
@@ -1596,6 +1660,8 @@ function CustomCatalogEditor({
   onDelete: () => void;
   addCustomCatalogProduct: (productId: number) => void;
   removeCustomCatalogProduct: (productId: number) => void;
+  loadingManualProductsMore: boolean;
+  onLoadMoreManualProducts: () => void | Promise<void>;
   toggleManualProductHidden: (productId: number) => void;
 }) {
   const canEdit = useAdminEditPermission();
@@ -1701,13 +1767,16 @@ function CustomCatalogEditor({
           onToggleHidden={toggleManualProductHidden}
           disabled={!canEdit}
         />
-        {customCatalog.manual_products.length > 0 ? <h4 className="taxonomy-panel-title taxonomy-panel-title--manual-products">Добавленные товары</h4> : null}
+        {customCatalog.manual_product_ids.length > 0 ? <h4 className="taxonomy-panel-title taxonomy-panel-title--manual-products">Добавленные товары</h4> : null}
         <ManualProductList
           items={customCatalog.manual_products}
           actionLabel="Удалить"
           onAction={removeCustomCatalogProduct}
           onToggleHidden={toggleManualProductHidden}
           disabled={!canEdit}
+          hasMore={customCatalog.manual_products.length < customCatalog.manual_product_ids.length}
+          loadingMore={loadingManualProductsMore}
+          onLoadMore={onLoadMoreManualProducts}
         />
       </div>
     </>
@@ -1764,6 +1833,8 @@ export function AdminFiltersCategoriesTab({ onToast }: { onToast?: (message: str
     removeManualProduct,
     addCustomCatalogProduct,
     removeCustomCatalogProduct,
+    loadMoreManualProducts,
+    manualProductsLoadingMore,
     toggleManualProductHidden,
     updateCustomCatalogLabel,
     updateCustomCatalogDescription,
@@ -1975,7 +2046,7 @@ export function AdminFiltersCategoriesTab({ onToast }: { onToast?: (message: str
               onCreate={() => handleCreateCustomCatalog()}
               note=""
               showRootCreateButton={canEditTaxonomy}
-              rootCreateLabel="+ Добавить"
+              rootCreateLabel="Добавить"
               showNodeCreateButton={false}
               canDrag={canEditTaxonomy}
               dragActiveId={draggedCustomCatalogId}
@@ -2031,6 +2102,10 @@ export function AdminFiltersCategoriesTab({ onToast }: { onToast?: (message: str
                   removeKeyword={removeKeyword}
                   addManualProduct={addManualProduct}
                   removeManualProduct={removeManualProduct}
+                  loadingManualProductsMore={Boolean(manualProductsLoadingMore[`filter:${selectedFilterId}`])}
+                  onLoadMoreManualProducts={() => (
+                    selectedFilterId ? loadMoreManualProducts("filter", selectedFilterId) : Promise.resolve()
+                  )}
                   toggleManualProductHidden={toggleManualProductHidden}
                 />
               ) : null}
@@ -2069,6 +2144,8 @@ export function AdminFiltersCategoriesTab({ onToast }: { onToast?: (message: str
                     setSelectedCategoryTreeKey(`category:${selectedCategoryTreeNode.categoryId}`);
                     setActiveEditor("category");
                   }}
+                  loadMoreManualProducts={loadMoreManualProducts}
+                  manualProductsLoadingMore={manualProductsLoadingMore}
                 />
               ) : null}
               {activeEditor === "customCatalog" ? (
@@ -2085,6 +2162,10 @@ export function AdminFiltersCategoriesTab({ onToast }: { onToast?: (message: str
                   onDelete={() => setActiveEditor(null)}
                   addCustomCatalogProduct={addCustomCatalogProduct}
                   removeCustomCatalogProduct={removeCustomCatalogProduct}
+                  loadingManualProductsMore={Boolean(manualProductsLoadingMore[`custom_catalog:${selectedCustomCatalogId}`])}
+                  onLoadMoreManualProducts={() => (
+                    selectedCustomCatalogId ? loadMoreManualProducts("custom_catalog", selectedCustomCatalogId) : Promise.resolve()
+                  )}
                   toggleManualProductHidden={toggleManualProductHidden}
                 />
               ) : null}
