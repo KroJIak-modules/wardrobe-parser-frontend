@@ -961,13 +961,13 @@ function ManualProductList({
               </a>
               <div className="manual-product-meta-stack">
                 {externalUrl ? (
-                  <a className="manual-product-meta-link" href={externalUrl} target="_blank" rel="noreferrer">
+                  <a className="btn-link" href={externalUrl} target="_blank" rel="noreferrer">
                     {sourceLabel}
                   </a>
                 ) : (
-                  <span className="manual-product-meta-link manual-product-meta-link--muted">{sourceLabel}</span>
+                  <span>{sourceLabel}</span>
                 )}
-                <a className="manual-product-meta-link" href={publicProductUrl(item.product_id)} target="_blank" rel="noreferrer">
+                <a className="btn-link manual-product-public-link" href={publicProductUrl(item.product_id)} target="_blank" rel="noreferrer">
                   {publicSiteLabel()}
                 </a>
               </div>
@@ -1014,8 +1014,8 @@ export function ManualProductListSkeleton({ rows = 2 }: { rows?: number }) {
           <div className="manual-product-main">
             <SkeletonBlock className="manual-product-title-link manual-product-title-link--skeleton" />
             <div className="manual-product-meta-stack">
-              <SkeletonBlock className="manual-product-meta-link manual-product-meta-link--skeleton" />
-              <SkeletonBlock className="manual-product-meta-link manual-product-meta-link--muted manual-product-meta-link--skeleton manual-product-meta-link--wide-skeleton" />
+              <SkeletonBlock className="manual-product-site-link--skeleton" />
+              <SkeletonBlock className="manual-product-site-link--skeleton manual-product-site-link--wide-skeleton" />
             </div>
           </div>
           <div className="manual-product-actions">
