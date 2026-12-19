@@ -117,7 +117,17 @@
 }
 .sync-summary__metric--warning { background: #fff8eb !important; color: #885800; }
 
-.sync-summary__job-error { margin: 12px 0 0; color: #a63232; font-size: 13px; line-height: 1.4; }
+.sync-summary__job-error {
+  margin: 12px 0 0;
+  padding: 10px 12px;
+  border: 1px solid #f0b7b7;
+  border-radius: 10px;
+  background: #fff3f3;
+  color: #a11a1a;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.4;
+}
 .sync-summary__issues { border-left: 1px solid #e6e9ee; padding-left: 18px; }
 .sync-summary__issues-title { margin-bottom: 7px; font-size: 12px; font-weight: 700; }
 .sync-summary__issue { border-top: 1px solid #edf0f3; }

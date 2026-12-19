@@ -33,6 +33,10 @@ function formatElapsedRu(value: string | null | undefined): string {
   return `${parts.join(" ")} назад`;
 }
 
+export function formatSyncErrorText(value: string | null | undefined): string {
+  return String(value || "").trim().replace(/\.+\s*$/, "").trim();
+}
+
 function issueKindLabel(kind: string): string {
   const labels: Record<string, string> = {
     product_validation: "Данные товаров",
@@ -63,7 +67,7 @@ function SyncIssueDetails({ issue }: { issue: SyncSourceIssue }) {
         {issue.affected_products > 0 ? <span className="sync-summary__issue-count">{issue.affected_products}</span> : null}
       </summary>
       <div className="sync-summary__issue-body">
-        <p>{issue.title}</p>
+        <p>{formatSyncErrorText(issue.title)}</p>
         {issue.reasons.length ? (
           <ul>
             {issue.reasons.map((reason) => (
@@ -104,6 +108,7 @@ export function SyncSummary({ latestJob, isSyncInProgress, formatDateTime, forma
   const activityDetail = currentStage?.detail || (status === "queued"
     ? "Сервис готовит выполнение выбранных источников"
     : "Получаем и проверяем данные товаров");
+  const jobError = formatSyncErrorText(latestJob.error);
 
   return (
     <section className="sync-summary" aria-label="Итог синхронизации">
@@ -145,7 +150,7 @@ export function SyncSummary({ latestJob, isSyncInProgress, formatDateTime, forma
                 <div><span>Обработано товаров</span><strong>{latestJob.products_applied}</strong></div>
                 <div className={hasIssues ? "sync-summary__metric--warning" : ""}><span>Требуют внимания</span><strong>{warningProducts || failedProducts}</strong></div>
               </div>
-              {latestJob.error ? <p className="sync-summary__job-error">{latestJob.error}</p> : null}
+              {jobError ? <div className="sync-summary__job-error" role="alert">{jobError}</div> : null}
             </div>
           </div>
         </div>
