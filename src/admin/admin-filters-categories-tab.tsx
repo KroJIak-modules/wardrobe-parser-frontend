@@ -521,6 +521,7 @@ function TreeBlock({
   onDragEnd,
   onDragOver,
   onDrop,
+  headerActions,
 }: {
   title: string;
   nodes: TaxonomyNode[];
@@ -539,6 +540,7 @@ function TreeBlock({
   onDragEnd: () => void;
   onDragOver: (draggedId: number, targetId: number | null, mode: TreeDropMode) => void;
   onDrop: (draggedId: number, targetId: number | null, mode: TreeDropMode) => void;
+  headerActions?: ReactNode;
 }) {
   const isRootDropTarget = dropTarget?.mode === "root";
   return (
@@ -548,6 +550,7 @@ function TreeBlock({
           <h3>{title}</h3>
           {note ? <p className="muted">{note}</p> : null}
         </div>
+        {headerActions ? <div className="taxonomy-tree-actions">{headerActions}</div> : null}
       </div>
       <div className="cat-tree-wrap">
         <div className="cat-tree-column">
@@ -1998,20 +2001,6 @@ export function AdminFiltersCategoriesTab({ onToast }: { onToast?: (message: str
     <div className="card">
       <div className="taxonomy-page-head">
         <h2>Структура витрины</h2>
-        {canEditTaxonomy ? (
-        <div className="taxonomy-page-head-actions">
-          <button
-            type="button"
-            className="taxonomy-action-btn"
-            disabled={isFilterAssignmentRebuildDisabled}
-            onClick={() => {
-              void requestFilterAssignmentRebuild();
-            }}
-          >
-            {filterAssignmentRebuildButtonLabel}
-          </button>
-        </div>
-        ) : null}
       </div>
 
       {loading && filters.length === 0 && categories.length === 0 && customCatalogs.length === 0 ? (
@@ -2037,6 +2026,18 @@ export function AdminFiltersCategoriesTab({ onToast }: { onToast?: (message: str
               onDragEnd={handleFilterDragEnd}
               onDragOver={handleFilterDragOver}
               onDrop={handleFilterDrop}
+              headerActions={canEditTaxonomy ? (
+                <button
+                  type="button"
+                  className="taxonomy-action-btn"
+                  disabled={isFilterAssignmentRebuildDisabled}
+                  onClick={() => {
+                    void requestFilterAssignmentRebuild();
+                  }}
+                >
+                  {filterAssignmentRebuildButtonLabel}
+                </button>
+              ) : null}
             />
             <TreeBlock
               title="Кастомные каталоги"
